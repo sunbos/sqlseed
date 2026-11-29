@@ -236,6 +236,21 @@ function loadFrontend(name, bindings = {}) {
   if (name !== 'segment-motion.js') {
     vm.runInContext(source('segment-motion.js'), context, {filename: 'segment-motion.js'});
   }
+  const componentModules = [
+    ['components/scroll-activity.js', '_scrollActivity', ['trackScrollActivity']],
+    ['components/actions.js', '_actions', ['icon', 'button', 'modal', 'pairedActions', 'createActionGroup']],
+    ['components/number-control.js', '_numberControl', ['guardNumberWheel', 'createNumberControl']],
+    ['components/select-all.js', '_selectAll', ['createSelectAllController']],
+    ['components/disclosure-card.js', '_disclosureCard', ['createDisclosureCard']],
+  ];
+  for (const [file, namespace, exportedNames] of componentModules) {
+    if (name === file) {
+      break;
+    }
+    vm.runInContext(source(file), context, {filename: file});
+    context[namespace] = Object.fromEntries(exportedNames.map(key => [key, context[key]]));
+  }
+  Object.assign(context, bindings);
   if (name === 'workbench/preview.js') {
     vm.runInContext(source('workbench/preview-scroll-layout.js'), context, {filename: 'workbench/preview-scroll-layout.js'});
   }

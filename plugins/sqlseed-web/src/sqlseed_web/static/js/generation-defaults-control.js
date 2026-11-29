@@ -2,10 +2,12 @@ import {tr, formatNumber, setText, setAttr, UserFacingError, errorText} from './
 import './i18n/messages/components.js';
 import {h, api} from './api.js';
 import {button} from './workbench/ui.js';
+import {guardNumberWheel} from './components/number-control.js';
 import {createDropdown} from './dropdown.js';
 import {GENERATION_DEFAULTS, readGenerationDefaults, saveGenerationDefaults, validateGenerationDefaults} from './generation-defaults.js';
 
 function validNumberInput(input, max, optional) {
+  if (input.validity?.badInput) return false;
   if (optional && input.value === '') return true;
   const number = Number(input.value);
   return /^\d+$/.test(String(input.value)) && number >= (optional ? 0 : 1) && number <= max;
@@ -28,6 +30,7 @@ export function createGenerationDefaultsControl() {
     changed(); setText(notice, tr('defaults.resetNotice'));
   });
   const retry = button(tr('defaults.retry'), load, {hidden: true});
+  const wheelGuards = [count, previewCount, seed].map(input => guardNumberWheel(input));
   const el = h('div', {class: 'settings-generation-control'}, h('div', {class: 'settings-fields'},
     field(tr('defaults.provider'), provider.el), field(tr('defaults.locale'), locale.el), field(tr('defaults.count'), count),
     field(tr('defaults.preview'), previewCount), field(tr('defaults.seed'), seed)),
@@ -80,5 +83,5 @@ export function createGenerationDefaultsControl() {
       if (!destroyed && error.name !== 'AbortError') {setText(notice, tr('defaults.loadError')); retry.hidden = false;}
     } finally { loading = false; }
   }
-  return {el, load, close() {provider.close(); locale.close();}, destroy() {destroyed = true; controller?.abort(); provider.destroy(); locale.destroy();}};
+  return {el, load, close() {provider.close(); locale.close();}, destroy() {destroyed = true; controller?.abort(); wheelGuards.forEach(stop => stop()); provider.destroy(); locale.destroy();}};
 }
