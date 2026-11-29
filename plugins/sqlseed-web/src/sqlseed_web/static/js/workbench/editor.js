@@ -6,6 +6,7 @@ import { h } from '../api.js';
 import { createDropdown } from '../dropdown.js';
 import { genLabel, paramLabel, genGuide } from '../labels.js';
 import { createDatePicker } from './date-picker.js';
+import { guardNumberWheel } from '../components/number-control.js';
 const copy = value => structuredClone(value);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const validTimeInput = value => {
@@ -113,6 +114,7 @@ export function createRuleEditor({
   let restoredValues = copy(draft?.invalidValues || {});
   let disposed = false;
   let dropdowns = [];
+  let wheelGuards = [];
   const datePickers = new Map();
   const dateTextDrafts = new Set();
   let summary;
@@ -372,10 +374,14 @@ export function createRuleEditor({
       placeholder,
       ...attributes
     });
+    if (attributes.type === 'number') {
+      wheelGuards.push(guardNumberWheel(control));
+    }
     delete restoredValues[field];
     const check = commit => {
       try {
-        const parsed = validate(control.value);
+        const rawValue = control.type === 'number' && control.validity?.badInput ? 'NaN' : control.value;
+        const parsed = validate(rawValue);
         mark(field, control, null);
         if (commit) {
           apply(parsed);
@@ -724,7 +730,17 @@ export function createRuleEditor({
       placeholder: defaultHint
     };
     if (!json) {
-      options.type = ['integer', 'number'].includes(parameter.type) ? 'number' : 'text';
+      if (['integer', 'number'].includes(parameter.type)) {
+        options.type = 'number';
+        options.step = parameter.type === 'number' ? 'any' : '1';
+        if (['min_length', 'max_length', 'length', 'precision', 'count'].includes(parameter.name)) {
+          options.min = '0';
+        } else if (parameter.name === 'sequence_step') {
+          options.min = '1';
+        }
+      } else {
+        options.type = 'text';
+      }
     }
     return createControl(parameter.name, raw, text => parseParam(parameter, text), write, options);
   }
@@ -971,6 +987,7 @@ export function createRuleEditor({
       value: String((current.null_ratio || 0) * 100),
       disabled: !current.null_ratio
     });
+    wheelGuards.push(guardNumberWheel(ratio));
     const percentageRow = row(tr('editor.nullPercent'), ratio, tr('editor.nullProbabilityHelp'));
     percentageRow.hidden = ratio.disabled;
     const nullable = h('input', {
@@ -992,7 +1009,7 @@ export function createRuleEditor({
     });
     const checkRatio = commit => {
       const value = Number(ratio.value);
-      if (!ratio.value.trim() || !Number.isFinite(value) || value < 0 || value > 100) {
+      if (ratio.validity?.badInput || !ratio.value.trim() || !Number.isFinite(value) || value < 0 || value > 100) {
         mark('null_ratio', ratio, tr('editor.nullRange'));
       } else {
         mark('null_ratio', ratio, null);
@@ -1134,6 +1151,8 @@ export function createRuleEditor({
   function render() {
     dropdowns.forEach(control => control.destroy());
     dropdowns = [];
+    wheelGuards.forEach(stop => stop());
+    wheelGuards = [];
     datePickers.forEach(control => control.destroy());
     datePickers.clear();
     dateTextDrafts.clear();
@@ -1247,6 +1266,8 @@ export function createRuleEditor({
       disposed = true;
       dropdowns.forEach(control => control.destroy());
       dropdowns = [];
+      wheelGuards.forEach(stop => stop());
+      wheelGuards = [];
       datePickers.forEach(control => control.destroy());
       datePickers.clear();
       dateTextDrafts.clear();
