@@ -190,6 +190,7 @@
 @media(forced-colors:active) {
   .wb-guide-stages { border-color:ButtonBorder; background:Canvas; box-shadow:none; }
   .wb-guide-stages button { color:ButtonText; }
+  .wb-guide-stages button .wb-guide-label small { color:inherit; }
   .wb-guide-stages button[aria-current=step],
   .wb-guide-stages button[aria-current=step]:not(:disabled):hover { border-color:Highlight; color:Highlight; background:Canvas; }
   .wb-guide-stages button:focus-visible { outline-color:Highlight; }
