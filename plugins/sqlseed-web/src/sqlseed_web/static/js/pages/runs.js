@@ -2,6 +2,8 @@ import {tr, joinText, formatNumber, formatDate, setText, setAttr, replaceContent
 import '../i18n/messages/runs.js';
 import { h, get } from '../api.js';
 import { download, valueText } from '../workbench/ui.js';
+import { createDisclosureCard } from '../components/disclosure-card.js';
+import { trackScrollActivity } from '../components/scroll-activity.js';
 import { remainingRun } from '../workbench/recovery.js';
 import { openTableData } from '../workbench/table-data.js';
 const labels = {
@@ -22,7 +24,18 @@ let root,
   timer = null,
   selectedId = null;
 let dataViewer = null;
+let listScrollTracker = null,
+  detailScrollTrackers = [],
+  snapshotCard = null;
 const snapshotStates = new Map();
+function clearDetailTrackers() {
+  snapshotCard?.destroy();
+  snapshotCard = null;
+  for (const tracker of detailScrollTrackers) {
+    tracker.destroy();
+  }
+  detailScrollTrackers = [];
+}
 const action = (label, handler, attrs = {}) => h('button', {
   type: 'button',
   class: 'btn',
@@ -31,6 +44,9 @@ const action = (label, handler, attrs = {}) => h('button', {
 }, label);
 export function render() {
   version++;
+  listScrollTracker?.destroy();
+  listScrollTracker = null;
+  clearDetailTrackers();
   snapshotStates.clear();
   selectedId = new URLSearchParams(location.hash.split('?')[1] || '').get('id');
   notice = h('p', {
@@ -42,6 +58,7 @@ export function render() {
     class: 'run-list',
     'aria-label': tr('runs.list')
   });
+  listScrollTracker = trackScrollActivity(list);
   detail = h('section', {
     class: 'run-detail wb-run-detail'
   }, h('p', {
@@ -71,6 +88,9 @@ export function unmount() {
   version++;
   clearTimeout(timer);
   timer = null;
+  listScrollTracker?.destroy();
+  listScrollTracker = null;
+  clearDetailTrackers();
   dataViewer?.close();
   dataViewer = null;
 }
@@ -85,6 +105,7 @@ async function refresh(expected) {
     const runs = Array.isArray(response) ? response : response.runs || [];
     if (!runs.length) {
       selectedId = null;
+      clearDetailTrackers();
       replaceContent(workspace, h('section', {
         class: 'run-empty',
         role: 'status'
@@ -246,6 +267,7 @@ function atomicRunNotices(run, replacement) {
 }
 function drawRun(run) {
   const focusedKey = captureRunView(run);
+  clearDetailTrackers();
   const recovery = remainingRun(run);
   const count = run.rows_inserted;
   const replacement = run.execution?.mode === 'replace_selected';
@@ -294,6 +316,43 @@ function drawRun(run) {
       return null;
     }
   }
+  const tableScroll = h('div', {
+    class: 'run-table-scroll',
+    tabindex: 0,
+    'aria-label': tr('runs.table')
+  }, h('table', {
+    class: 'run-table'
+  }, h('thead', {}, h('tr', {}, ...[tr('runs.table'), tr('runs.status'), tr('runs.plannedRows'), tr('runs.committedColumn'), tr('runs.result')].map(text => h('th', {}, text)))), h('tbody', {}, ...tables.map(table => h('tr', {}, h('td', {
+    class: 'run-table-name'
+  }, table.name), h('td', {}, status(table.status)), h('td', {}, knownCount(plannedCount(table)) ? formatNumber(plannedCount(table)) : tr('runs.notRecorded')), h('td', {}, tableCommittedCount(table)), h('td', {
+    class: table.status === 'error' ? 'run-error' : ''
+  }, h('div', {
+    class: 'run-result-content'
+  }, h('span', {}, tableResult(table)), action(tr('runs.viewData'), () => viewTable(run, table), {
+    class: 'btn run-view-data',
+    'data-run-focus': `table:${table.name}`,
+    disabled: ['queued', 'running'].includes(run.status),
+    title: ['queued', 'running'].includes(run.status) ? tr('runs.viewAfterRun') : tr('runs.viewActualData')
+  }))))))));
+  detailScrollTrackers.push(trackScrollActivity(tableScroll));
+  snapshotCard = createDisclosureCard({
+    class: 'run-snapshot',
+    title: tr('runs.snapshot'),
+    summaryAttrs: { 'data-run-focus': 'snapshot' },
+    description: tr('runs.snapshotHint'),
+    code: JSON.stringify(run.document, null, 2),
+    codeLabel: joinText([tr('runs.snapshot'), ' JSON']),
+    actions: [action(tr('runs.exportSnapshot'), () => download(`sqlseed-run-${run.id}.json`, JSON.stringify({
+      target_key: run.target_key,
+      schema_hash: run.schema_hash,
+      document: run.document,
+      execution: run.execution || {
+        mode: 'append',
+        reset_identity: false
+      },
+      plan_hash: run.plan_hash
+    }, null, 2)), { 'data-run-focus': 'export-snapshot' })]
+  });
   const content = [h('div', {
     class: 'run-heading'
   }, h('h2', {}, run.name || tr('runs.generationTask')), status(run.status)), h('p', {
@@ -316,38 +375,10 @@ function drawRun(run) {
     class: 'muted run-count-explanation'
   }, tr('runs.countHint')), !exact ? h('p', {
     class: 'run-warning'
-  }, tr('runs.uncertainCount')) : null, h('div', {
-    class: 'run-table-scroll'
-  }, h('table', {
-    class: 'run-table'
-  }, h('thead', {}, h('tr', {}, ...[tr('runs.table'), tr('runs.status'), tr('runs.plannedRows'), tr('runs.committedColumn'), tr('runs.result')].map(text => h('th', {}, text)))), h('tbody', {}, ...tables.map(table => h('tr', {}, h('td', {
-    class: 'run-table-name'
-  }, table.name), h('td', {}, status(table.status)), h('td', {}, knownCount(plannedCount(table)) ? formatNumber(plannedCount(table)) : tr('runs.notRecorded')), h('td', {}, tableCommittedCount(table)), h('td', {
-    class: table.status === 'error' ? 'run-error' : ''
-  }, h('div', {
-    class: 'run-result-content'
-  }, h('span', {}, tableResult(table)), action(tr('runs.viewData'), () => viewTable(run, table), {
-    class: 'btn run-view-data',
-    'data-run-focus': `table:${table.name}`,
-    disabled: ['queued', 'running'].includes(run.status),
-    title: ['queued', 'running'].includes(run.status) ? tr('runs.viewAfterRun') : tr('runs.viewActualData')
-  })))))))), errors.length ? h('div', {
+  }, tr('runs.uncertainCount')) : null, tableScroll, errors.length ? h('div', {
     class: 'run-error',
     role: 'alert'
-  }, ...errors.map(error => h('p', {}, error))) : null, runRecoveryCard(), h('details', {
-    class: 'run-snapshot'
-  }, h('summary', {'data-run-focus': 'snapshot'}, tr('runs.snapshot')), h('p', {
-    class: 'muted'
-  }, tr('runs.snapshotHint')), h('pre', {}, JSON.stringify(run.document, null, 2)), action(tr('runs.exportSnapshot'), () => download(`sqlseed-run-${run.id}.json`, JSON.stringify({
-    target_key: run.target_key,
-    schema_hash: run.schema_hash,
-    document: run.document,
-    execution: run.execution || {
-      mode: 'append',
-      reset_identity: false
-    },
-    plan_hash: run.plan_hash
-  }, null, 2)), {'data-run-focus': 'export-snapshot'})), h('div', {
+  }, ...errors.map(error => h('p', {}, error))) : null, runRecoveryCard(), snapshotCard.el, h('div', {
     class: 'run-actions'
   }, h('a', {
     href: `#/workbench?run=${encodeURIComponent(run.id)}`,

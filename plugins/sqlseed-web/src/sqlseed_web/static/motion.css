@@ -66,6 +66,9 @@ html input[type=radio]:checked::before { opacity:1; transform:scale(1); }
   .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active):not(:disabled):hover {
     forced-color-adjust:none; background:Highlight; color:HighlightText; border-color:Highlight;
   }
+  .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active) :is(small,.muted) { color:inherit; }
+  .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active) .wb-guide-number { forced-color-adjust:none; background:HighlightText; color:Highlight; }
+  .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active):focus-visible { outline-color:HighlightText; }
   html input:is([type=checkbox],[type=radio]) { display:inline-block; appearance:auto; }
   html input:is([type=checkbox],[type=radio])::before { display:none; }
   html input[type=checkbox]:checked,html input[type=checkbox]:indeterminate,

@@ -1,14 +1,35 @@
 @layer components {
-/* 仅安排样板页面的布局；材质、字体、状态与控件均来自正式 style.css。 */
+/* 仅安排样板页面的布局；材质、字体、状态与控件均来自正式 style.css / tokens.css / components.css。 */
+.ds-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface-overlay);
+  color: var(--teal);
+  border: 1px solid var(--glass-edge);
+  font-weight: var(--font-weight-emphasis);
+  text-decoration: none;
+}
+.ds-skip-link:focus {
+  left: 12px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .ds-header { gap: 24px; }
 .ds-brand { text-decoration: none; }
 .ds-page { max-width: 1280px; }
+.ds-page:focus { outline: none; }
 .ds-intro { max-width: 800px; }
 .ds-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
 .ds-section { margin: 0 0 24px; padding: 24px; scroll-margin-top: 16px; }
 .ds-section-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .ds-section-heading h2 { margin: 0; }
 .ds-section > p { margin-top: 8px; }
+.ds-section h3 { margin: 20px 0 10px; font-size: 14px; }
+.ds-section h3:first-of-type { margin-top: 14px; }
 .ds-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
 .ds-grid-three { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .ds-grid > * { min-width: 0; }
@@ -25,9 +46,15 @@
 .ds-notes { margin-top: 20px; }
 .ds-notes ul { padding-left: 22px; }
 .ds-notes li { margin: 6px 0; }
-.ds-control { min-width: 0; }
-.ds-control > input { width: 100%; }
-.ds-choice { display: inline-flex; align-items: center; gap: 9px; min-height: 34px; }
+.ds-control { min-width: 0; margin: 0; }
+.ds-control > label,
+.ds-control .editor-control-label,
+.ds-control > small { display: block; }
+.ds-control > small { margin-top: 5px; }
+.ds-control > .wb-number-control { display: flex; margin-top: 8px; }
+.ds-control > input,
+.ds-control > label > input:not([type=checkbox]):not([type=radio]) { width: 100%; }
+.ds-choice { display: inline-flex; align-items: center; gap: 9px; min-height: 34px; cursor: pointer; }
 .ds-choice > input { margin: 0; }
 .ds-status { min-height: 24px; margin: 12px 0 0; overflow-wrap: anywhere; }
 .ds-loading { min-width: 136px; }
@@ -35,6 +62,106 @@
 .ds-reading-table { overflow: auto; margin-top: 20px; }
 .ds-reading-table table { width: 100%; min-width: 380px; }
 .ds-reading-table th,.ds-reading-table td { text-align: left; }
+.ds-paired-box { max-width: 360px; }
+.ds-select-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow: hidden;
+}
+.ds-select-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+}
+.ds-select-filter {
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+.ds-select-count {
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+.ds-select-table-wrap {
+  overflow-x: auto;
+}
+.ds-select-table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+}
+.ds-select-table th:first-child,
+.ds-select-table td:first-child {
+  width: 168px;
+  min-width: 140px;
+}
+.ds-select-table .ds-choice {
+  min-height: 28px;
+}
+.ds-select-table tr[hidden] {
+  display: none;
+}
+.ds-select-empty {
+  padding: 18px 14px;
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.ds-select-empty[hidden] {
+  display: none;
+}
+.ds-scroll-sandbox {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-inset);
+  max-height: 360px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scroll-padding: 8px;
+}
+.ds-scroll-sandbox-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.ds-scroll-sandbox-head h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.ds-scroll-sandbox-head p {
+  margin: 0;
+  font-size: var(--text-caption);
+}
+.ds-scroll-data-list {
+  margin: 0 0 12px;
+  padding: 0 0 0 22px;
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-caption);
+}
+.ds-scroll-data-list li {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+details.wb-disclosure-card.ds-nested-disclosure {
+  margin: 12px 0 4px;
+}
+details.wb-disclosure-card.ds-nested-disclosure pre {
+  max-height: 190px;
+}
 .ds-source-list { display: grid; gap: 12px; padding-left: 20px; }
 .ds-source-list p { margin: 3px 0 0; }
 .ds-code-sample { min-height: 240px; }
@@ -45,5 +172,6 @@
   .ds-grid,.ds-grid-three { grid-template-columns: minmax(0,1fr); gap: 18px; }
   .ds-section { padding: 18px 14px; }
   .ds-surface { min-height: 0; }
+  .ds-select-count { margin-left: 0; }
 }
 }

@@ -1,3 +1,5 @@
+@import url("./tokens.css") layer(components);
+@import url("./components.css") layer(components);
 @import url("./ai.css") layer(components);
 @import url("./configs.css") layer(components);
 @import url("./date-picker.css") layer(components);
@@ -15,245 +17,12 @@
 /* Keep component order and specificity within one layer; semantic overrides follow it. */
 @layer components {
 
-/* 本地中英文圆角界面字体；代码与字段标识仍使用独立等宽字体。 */
-@font-face {
-  font-family: "Sqlseed Rounded";
-  src: url("./fonts/chill-round-gothic/ChillRoundGothic-Regular.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  /* Match hhea/Win metrics; the font's shorter typo metrics clip g/j/p/q/y in native inputs. */
-  ascent-override: 116%;
-  descent-override: 28.8%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Sqlseed Rounded";
-  src: url("./fonts/chill-round-gothic/ChillRoundGothic-Medium.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  ascent-override: 116%;
-  descent-override: 28.8%;
-  line-gap-override: 0%;
-}
-
-/* 正式工作台的唯一主题：清透玻璃。组件沿用现有业务布局与交互。 */
+/* Entry baseline tokens (full light/dark token table lives in tokens.css).
+   Retained here so direct checks on style.css continue to resolve;
+   :root[data-theme=dark] in tokens.css has higher specificity (0,2,0). */
 :root {
-  color-scheme: light;
   --canvas: #e5ebec;
-  --surface-data: #fafcfb;
-  --surface-control: rgba(249,253,251,.58);
-  --surface-overlay: rgba(251,253,252,.94);
-  --surface-shadow: 0 1px 2px #304b4608,0 8px 24px -18px #304b4626;
-  --paper: var(--surface-data);
-  --wash: #f1f5f3;
-  --ink: #293b3e;
-  --muted: #526267;
-  --line: rgba(52,83,67,.12);
-  --navy: #315f50;
   --teal: #24634f;
-  --soft: #e8f0eb;
-  --violet: #6958a4;
-  --radius: 10px;
-  --font-ui: "Sqlseed Rounded","Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif;
-  /* 正文 400、强调 500 对应真实字重，避免以粗体替代柔和的层级。 */
-  --font-weight-emphasis: 500;
-  --mono: "Cascadia Code","SFMono-Regular",Consolas,"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",monospace;
-  --glass-shell: rgba(255,255,255,.18);
-  --glass: var(--surface-control);
-  --glass-dialog: var(--surface-overlay);
-  --glass-picker: rgba(252,254,253,.94);
-  --glass-edge: rgba(69,99,88,.14);
-  --glass-shadow: inset 0 1px 0 #ffffff8c,0 4px 16px -10px #304b462e;
-  --glass-blur: 18px;
-  --control-bg: rgba(255,255,255,.4);
-  --control-surface: linear-gradient(160deg,#ffffffbf,#ffffff70);
-  --control-field-edge: rgba(78,94,99,.16);
-  --control-border: rgba(69,99,88,.23);
-  --control-hover: rgba(255,255,255,.72);
-  --control-rest-shadow: inset 0 1px 0 #ffffffb3,0 1px 3px #26383e12;
-  --control-inset-shadow: inset 0 1px 3px #26383e0c, 0 1px 0 #ffffff8c;
-  --control-shape-edge: #7d8b8e;
-  --control-hover-shadow: 0 3px 12px -3px #26383e26, 0 1px 3px #26383e0a;
-  --option-hover: rgba(71,87,94,.09);
-  --scrollbar-thumb: rgba(78,94,99,.42);
-  --scrollbar-thumb-hover: rgba(78,94,99,.62);
-  --control-selected: rgba(59,125,100,.15);
-  --control-selected-border: rgba(59,125,100,.36);
-  --focus: #3c8168;
-  --surface-inset: rgba(205,220,213,.32);
-  --segment-track: #dce6e1b8;
-  --segment-selected: #f9fcfaf5;
-  --segment-edge: #658c7b66;
-  --segment-shadow: 0 1px 3px #274c3d1f;
-  --table-head: #f1f5f3;
-  --warning: #8b591d;
-  --warning-bg: rgba(248,233,207,.42);
-  --warning-border: rgba(157,111,49,.26);
-  --danger: #a04438;
-  --danger-bg: #fff3ef;
-  --graph-inspect: #487b8c;
-  --graph-other-fill: rgba(255,255,255,.62);
-  --graph-chosen-fill: rgba(226,241,233,.7);
-  --graph-reference-fill: rgba(232,240,246,.7);
-  --graph-chosen-edge: #719889;
-  --graph-reference-edge: #8ca5b1;
-  --radius-control: 6px;
-  --text-body: 13px;
-  --text-caption: 12px;
-  --text-meta: 11px;
-  --solid-surface: #fafcfb;
-  --canvas-background: linear-gradient(135deg,#dfe8e5,#edf2ef 52%,#e7edef);
-  --header-surface: linear-gradient(160deg,#ffffff70,#ffffff24);
-  --active-surface: linear-gradient(135deg,#e5f1e9e8,#f2f8f4c9);
-  --primary-surface: linear-gradient(165deg,#3c7761 0%,#2d6551 55%,#295b49 100%);
-  --primary-hover: linear-gradient(165deg,#417e67 0%,#316d57 55%,#295f4b 100%);
-  --primary-pressed: linear-gradient(165deg,#295b49,#306750);
-  --primary-edge: #34634f;
-  --primary-shadow: inset 0 1px 1px #a1d6bb26,inset 0 -1px 0 #153e352e,0 2px 3px -1px #1c443538,0 5px 12px -5px #1c443533;
-  --primary-hover-shadow: inset 0 1px 1px #a1d6bb2e,inset 0 -1px 0 #153e352e,0 2px 4px -1px #1c443540,0 6px 14px -4px #1c443533;
-  --primary-pressed-shadow: inset 0 2px 4px #123b353d,0 1px 2px #1c44351a;
-  --on-primary: #fff;
-  --picker-shadow: 0 12px 30px -8px #203b3538;
-  --overlay-scrim: #263e3821;
-  --graph-grid: #60776d26;
-  --graph-edge-default: #73878c;
-  --choice-fill: linear-gradient(155deg,#ffffffed,#eff4f2d9);
-  --choice-selected-fill: linear-gradient(155deg,#f7fcf9,#e4efe9);
-  --choice-rim: linear-gradient(155deg,#ffffffb3,var(--control-shape-edge));
-  --choice-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2324634f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 3 3 7-7'/%3E%3C/svg%3E");
-  --disabled-bg: rgba(236,241,240,.4);
-  --disabled-ink: #7b898c;
-}
-/* 相同材质体系的深色取值；偏好与系统监听由 theme.js 管理。 */
-:root[data-theme=dark] {
-  color-scheme: dark;
-  --canvas: #172025;
-  --canvas-background: radial-gradient(ellipse at 7% 8%,#34554b66 0,transparent 50%),radial-gradient(ellipse at 90% 78%,#334f6352 0,transparent 55%),linear-gradient(135deg,#182625,#1b2328 48%,#18212a);
-  --surface-data: #242e33;
-  --surface-control: rgba(49,64,70,.74);
-  --surface-overlay: rgba(35,46,51,.97);
-  --surface-shadow: 0 1px 2px #0002,0 8px 24px -18px #0006;
-  --paper: var(--surface-data);
-  --wash: #29353a;
-  --ink: #e3eeec;
-  --muted: #a8bcbd;
-  --line: rgba(170,196,193,.15);
-  --navy: #a4cdbd;
-  --teal: #9bd4bf;
-  --soft: #30463e;
-  --violet: #b6a5eb;
-  --glass-shell: rgba(25,34,39,.28);
-  --glass: var(--surface-control);
-  --glass-dialog: var(--surface-overlay);
-  --glass-picker: rgba(38,49,55,.98);
-  --glass-edge: rgba(198,220,216,.12);
-  --glass-shadow: inset 0 1px 6px #d4eeea06,0 8px 26px -14px #0007;
-  --control-bg: rgba(64,79,86,.4);
-  --control-surface: linear-gradient(160deg,#56666c55,#35434b66);
-  --control-field-edge: rgba(185,209,208,.13);
-  --control-border: rgba(185,209,208,.24);
-  --control-hover: #42535b;
-  --control-rest-shadow: inset 0 1px 0 #d8ede614,0 1px 3px #0003;
-  --control-inset-shadow: inset 0 1px 3px #0004,0 1px 0 #d8ede608;
-  --control-shape-edge: #8fa4a7;
-  --control-hover-shadow: inset 0 1px 0 #e8f5ef12,0 3px 12px -3px #0006;
-  --option-hover: #a4c2bf1a;
-  --scrollbar-thumb: #9fb7b66b;
-  --scrollbar-thumb-hover: #c1d5d49e;
-  --control-selected: rgba(110,181,153,.16);
-  --control-selected-border: rgba(138,202,175,.4);
-  --focus: #a1d5c6;
-  --surface-inset: rgba(115,140,151,.065);
-  --segment-track: #192a308c;
-  --segment-selected: #364c53;
-  --segment-edge: #a7c2b54d;
-  --segment-shadow: 0 1px 3px #0004;
-  --table-head: #2b373d;
-  --warning: #e8bd82;
-  --warning-bg: rgba(136,97,44,.18);
-  --warning-border: rgba(205,164,104,.38);
-  --danger: #f3aaa1;
-  --danger-bg: #493232;
-  --graph-inspect: #8ac1d7;
-  --graph-other-fill: #2b383f;
-  --graph-chosen-fill: #2e4940;
-  --graph-reference-fill: #2c414e;
-  --graph-chosen-edge: #84bba6;
-  --graph-reference-edge: #8aaec4;
-  --solid-surface: #242e33;
-  --header-surface: linear-gradient(160deg,#758a8c1a,#35434a18);
-  --active-surface: linear-gradient(135deg,#819d9833,#5c747522);
-  --primary-surface: linear-gradient(165deg,#92bdad 0%,#7caa99 55%,#6e9c8b 100%);
-  --primary-hover: linear-gradient(165deg,#a0cbbb 0%,#8bb9a7 55%,#7ba996 100%);
-  --primary-pressed: linear-gradient(165deg,#6e9c8b,#82b19d);
-  --primary-edge: #7da996;
-  --primary-shadow: inset 0 1px 1px #c3eed526,inset 0 -1px 0 #2b5b4640,0 2px 3px -1px #0006,0 5px 12px -5px #0005;
-  --primary-hover-shadow: inset 0 1px 1px #c3eed530,inset 0 -1px 0 #2b5b4640,0 2px 4px -1px #0006,0 6px 14px -4px #0006;
-  --primary-pressed-shadow: inset 0 2px 4px #17392d55,0 1px 2px #0003;
-  --on-primary: #122d24;
-  --picker-shadow: 0 12px 30px -8px #0009;
-  --overlay-scrim: #070f146b;
-  --graph-grid: #abc4bf22;
-  --graph-edge-default: #8da2ad;
-  --choice-fill: linear-gradient(155deg,#4b6067,#34454d);
-  --choice-selected-fill: linear-gradient(155deg,#466759,#344e46);
-  --choice-rim: linear-gradient(155deg,#bdd7d422,var(--control-shape-edge));
-  --choice-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239bd4bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 3 3 7-7'/%3E%3C/svg%3E");
-  --disabled-bg: #6075800d;
-  --disabled-ink: #829598;
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: var(--canvas-background);
-  background-attachment: fixed;
-  background-color: var(--canvas);
-  color: var(--ink);
-  font: 14px/1.6 var(--font-ui);
-}
-button,input,textarea,select {
-  font: inherit;
-}
-button {
-  cursor: pointer;
-  color: inherit;
-  border: 0;
-  background: none;
-}
-button:disabled {
-  cursor: default;
-}
-button:focus-visible,input:focus-visible,textarea:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 3px;
-}
-svg {
-  display: block;
-}
-button svg {
-  flex-shrink: 0;
-}
-a {
-  color: var(--teal);
-}
-.mono {
-  font-family: var(--mono);
-}
-.muted {
-  color: var(--muted);
-}
-.icon {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .top {
   height: 67px;
@@ -368,37 +137,6 @@ h1 {
   gap: 10px;
   flex-wrap: wrap;
   justify-content: flex-end;
-}
-.btn {
-  min-height: 35px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border: 1px solid var(--glass-edge);
-  border-radius: 6px;
-  background: var(--control-surface);
-  box-shadow: var(--control-rest-shadow);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.btn.primary {
-  background: var(--primary-surface);
-  border-color: var(--primary-edge);
-  box-shadow: var(--primary-shadow);
-  color: var(--on-primary);
-}
-.btn.primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-  box-shadow: var(--primary-hover-shadow);
-}
-
-.btn.small {
-  min-height: 29px;
-  padding: 4px 9px;
-  font-size: 12px;
 }
 .workspace {
   display: grid;
@@ -600,33 +338,10 @@ h1 {
   border-color: var(--teal);
 }
 .search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--muted);
-  padding: 4px 8px;
-  border: 1px solid var(--control-field-edge);
-  border-radius: 8px;
-  background: var(--control-surface);
-  min-height: 30px;
   margin-bottom: 4px;
-  transition: border-color .15s,box-shadow .15s;
-}
-.search .icon {
-  width: 14px;
-  height: 14px;
 }
 .search input {
   width: 112px;
-  border: 0;
-  background: transparent;
-  font-size: 11px;
-  outline-offset: 0;
-  color: var(--ink);
-  min-width: 0;
-  padding: 0;
-  border-radius: 5px;
 }
 .sample-guide {
   display: flex;
@@ -973,136 +688,23 @@ from {
   color: var(--muted);
   margin-left: auto;
 }
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--overlay-scrim);
-  display: none;
-  z-index: 20;
-}
-.overlay.open {
-  display: block;
-}
-
-.drawer {
-  position: absolute;
-  right: 22px;
-  top: 20px;
-  bottom: 20px;
-  width: min(410px,calc(100% - 44px));
-  background: var(--glass-dialog);
-  box-shadow: var(--glass-shadow);
-  padding: 29px;
-  display: flex;
-  flex-direction: column;
-  animation: drawer-in .2s ease-out;
-}
-.drawer-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-  padding-bottom: 16px;
-}
-.drawer-head h2 {
-  font: var(--font-weight-emphasis) 17px var(--mono);
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-weight: var(--font-weight-emphasis);
-}
-.close {
-  font-size: 21px;
-  color: var(--muted);
-  width: 32px;
-  height: 32px;
-}
-.drawer-subtitle {
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 18px;
-}
 .control {
   display: block;
   font-size: 12px;
   margin: 20px 0;
   color: var(--muted);
 }
-.control input {
+.control > input,
+.control > label > input:not([type=checkbox]):not([type=radio]) {
   display: block;
   width: 100%;
   padding: 10px 11px;
-  border: 1px solid var(--control-field-edge);
-  border-radius: 6px;
   margin-top: 8px;
-  color: var(--ink);
 }
 .input-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-.segmented {
-  display: flex;
-  padding: 4px;
-  background: var(--surface-inset);
-  border-radius: 9px;
-  gap: 4px;
-  margin-top: 8px;
-  border: 1px solid var(--glass-edge);
-}
-.segmented button {
-  font-size: 12px;
-  flex: 1;
-  padding: 8px 4px;
-  border-radius: 5px;
-  color: var(--muted);
-}
-.segmented button.active {
-  background: var(--control-surface);
-  color: var(--ink);
-  box-shadow: var(--control-rest-shadow);
-}
-.drawer-help {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.9;
-  background: var(--surface-inset);
-  padding: 13px;
-  border-radius: 6px;
-}
-.drawer-footer {
-  margin-top: auto;
-  display: flex;
-  gap: 8px;
-  padding-top: 24px;
-  flex-shrink: 0;
-}
-.drawer-footer .btn {
-  flex: 1;
-}
-.modal {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%,-50%);
-  width: min(520px,calc(100% - 36px));
-  padding: 28px;
-  background: var(--glass-dialog);
-  border-radius: 13px;
-  box-shadow: var(--glass-shadow);
-}
-.modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.modal h2 {
-  font-size: 20px;
-  margin: 0;
-}
-:where(.modal p) {
-  font-size: 13px;
-  color: var(--muted);
 }
 .summary-table {
   width: 100%;
@@ -1113,58 +715,6 @@ from {
 .summary-table td {
   padding: 11px 0;
   border-bottom: 1px solid var(--line);
-}
-
-.modal-note {
-  padding: 12px 14px;
-  background: var(--surface-inset);
-  color: var(--muted);
-  font-size: 12px;
-  border-radius: 6px;
-}
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 20px;
-}
-.toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%) translateY(12px);
-  background: var(--ink);
-  color: var(--canvas);
-  padding: 11px 18px;
-  font-size: 12px;
-  border-radius: 8px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .18s,transform .18s;
-  z-index: 40;
-  box-shadow: var(--picker-shadow);
-}
-.toast.visible {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-.empty {
-  padding: 50px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-.inline-count {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--teal);
-}
-@keyframes drawer-in {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
 }
 @media(min-width:1380px) {
   .page {
@@ -1713,18 +1263,6 @@ from {
   font-size: 11px;
   color: var(--muted);
 }
-select {
-  font: inherit;
-  color: var(--ink);
-  background: var(--control-surface);
-  border: 1px solid var(--control-field-edge);
-  padding: 7px 9px;
-  border-radius: 5px;
-}
-select:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 .schema-graph {
   display: block;
   width: 100%;
@@ -2034,9 +1572,6 @@ select:focus-visible {
   background: var(--control-selected);
   border-radius: 5px;
 }
-.search input:focus-visible {
-  outline: none;
-}
 
 .heading-actions .btn.active {
   border-color: var(--control-selected-border);
@@ -2129,31 +1664,9 @@ select:focus-visible {
 .graph-filters button:disabled {
   opacity: .5;
 }
-.graph-search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 8px;
-  border: 1px solid var(--control-field-edge);
-  border-radius: 8px;
-  background: var(--control-surface);
-}
-.graph-search .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--muted);
-}
 .graph-search input {
   width: 150px;
-  min-width: 0;
-  font-size: 11px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
   padding: 2px;
-}
-.graph-search input:focus-visible {
-  outline: none;
 }
 .graph-meta {
   display: flex;
@@ -3127,17 +2640,7 @@ select:focus-visible {
   }
 }
 
-/* Product shell and shared controls. One visual system; no route theme toggle. */
-textarea {
-  font: inherit;
-  color: inherit;
-}
-a.btn {
-  text-decoration: none;
-}
-.btn:disabled {
-  opacity: .5;
-}
+/* Product shell and feature layouts; base primitives live in components.css. */
 #connection-label {
   max-width: 210px;
   overflow: hidden;
@@ -3207,10 +2710,6 @@ a.btn {
   min-width: 0;
   height: 38px;
   padding: 8px 10px;
-  border: 1px solid var(--control-field-edge);
-  border-radius: 6px;
-  color: var(--ink);
-  background: var(--paper);
 }
 .connection-pair {
   display: grid;
@@ -3262,61 +2761,6 @@ a.btn {
 }
 .connection-file.directory:after {
   content: " /";
-  color: var(--muted);
-}
-.dropdown {
-  position: relative;
-  min-width: 0;
-}
-
-.dropdown-btn:after {
-  content: "⌄";
-  color: var(--muted);
-}
-.dropdown-btn-label {
-  overflow-wrap: anywhere;
-}
-.dropdown-panel {
-  position: absolute;
-  z-index: 80;
-  display: none;
-  left: 0;
-  right: 0;
-  top: calc(100% + 5px);
-  max-height: 260px;
-  overflow: auto;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--paper);
-  box-shadow: var(--picker-shadow);
-}
-.dropdown.open .dropdown-panel {
-  display: block;
-}
-.dropdown-panel.dropdown-floating {
-  display: block;
-  z-index: 1500;
-  box-sizing: border-box;
-}
-.dropdown-item {
-  display: block;
-  width: 100%;
-  padding: 9px 30px 9px 10px;
-  border-radius: 6px;
-  text-align: left;
-  font-size: 13px;
-  position: relative;
-  color: var(--ink);
-}
-.dropdown-item.disabled {
-  color: var(--muted);
-  opacity: .55;
-}
-.dropdown-group,
-.dropdown-empty {
-  padding: 8px;
-  font-size: 11px;
   color: var(--muted);
 }
 
@@ -3467,24 +2911,6 @@ a.btn {
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.run-snapshot {
-  padding: 20px 0;
-  font-size: 12px;
-}
-.run-snapshot summary {
-  cursor: pointer;
-  color: var(--teal);
-}
-.run-snapshot pre {
-  max-height: 320px;
-  overflow: auto;
-  padding: 16px;
-  background: var(--solid-surface);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  font: 11px/1.8 var(--mono);
-  color: var(--ink);
-}
 .run-actions {
   display: flex;
   gap: 8px;
@@ -3579,13 +3005,6 @@ strong,b { font-weight: var(--font-weight-emphasis); }
   border-radius: var(--radius);
   box-shadow: var(--surface-shadow);
 }
-.modal,
-.drawer,
-.dropdown-panel,
-.wb-date-dialog {
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-}
 .table-entry.active,
 .table-entry.active:hover {
   background: var(--active-surface);
@@ -3613,240 +3032,63 @@ strong,b { font-weight: var(--font-weight-emphasis); }
   font-variant-numeric: tabular-nums;
 }
 
-
-
 .wb-page .statusbar { font-size: 12px; }
-.btn.text {
-  background: transparent;
-  border-color: transparent;
-  color: var(--muted);
-  box-shadow: none;
-}
-.wb-page .wb-config-tools .btn,
-.wb-page .selection-actions .btn,
-.wb-page .wb-structure-commands .btn { background: var(--control-surface); border-color: var(--glass-edge); }
 .wb-page :is(.wb-config-tools,.selection-actions,.wb-structure-commands) .btn:where(:not(:disabled)):hover {
   background: var(--control-hover); box-shadow: var(--control-hover-shadow);
 }
-:is(input:not([type=checkbox]):not([type=radio]),textarea),.dropdown-btn {
-  color: var(--ink);
-  font-family: var(--font-ui);
-  background-color: var(--control-bg);
-  border-color: var(--control-border);
-  border-radius: 6px;
-}
-.search input,.graph-search input {
-  background: transparent;
-  font-size: var(--text-caption);
-}
-:is(input:not([type=checkbox]):not([type=radio]),textarea) {
-  background: var(--control-surface);
+/* Harmonize unmodifiable feature stylesheets (ai.css / date-picker.css) with shared glass tokens. */
+.wb-ai-field-search input,
+.wb-ai-business textarea {
   border-color: var(--control-field-edge);
-  box-shadow: var(--control-rest-shadow);
-}
-:is(.search,.graph-search) input:not([type=checkbox]):not([type=radio]) {
-  border: 0; box-shadow: none; background: transparent;
-}
-.wb-code,:is(input:not([type=checkbox]):not([type=radio]),textarea).wb-code { font-family: var(--mono); }
-
-.dropdown-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 36px;
-  padding: 8px 10px;
-  border: 1px solid var(--control-field-edge);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--control-surface);
-  font-size: 13px;
-  text-align: left;
   box-shadow: var(--control-rest-shadow);
-  border-color: var(--glass-edge);
 }
-.dropdown-btn[aria-expanded=true] {
-  background: var(--control-hover);
-  box-shadow: var(--control-hover-shadow);
-}
-.dropdown-panel,.wb-date-dialog {
+.wb-date-dialog {
   background: var(--glass-picker);
   border-color: var(--glass-edge);
-  border-radius: 10px;
+  border-radius: var(--radius);
   box-shadow: var(--picker-shadow);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   font-family: var(--font-ui);
 }
-
-.dropdown-item.selected { background: var(--control-selected); color: var(--teal); }
-.dropdown-item.selected::after {
-  content: '';
-  position: absolute;
-  right: 12px;
-  top: calc(50% - 5px);
-  width: 5px;
-  height: 9px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-.dropdown-item.active:not(.disabled):not(.selected) { background: var(--option-hover); }
-.dropdown-item.active:not(.disabled) { box-shadow: 0 2px 6px -2px #26383e1f; }
-input[type=checkbox] {
-  appearance: none; -webkit-appearance: none;
-  width: 17px; height: 17px; padding: 0; flex-shrink: 0;
-  border: 1px solid transparent; border-radius: 4px;
-  background: var(--choice-fill) padding-box,var(--choice-rim) border-box;
-  vertical-align: middle; cursor: pointer;
-  box-shadow: var(--control-rest-shadow);
-}
-input[type=checkbox]:checked,input[type=checkbox]:indeterminate {
-  background-image: var(--choice-mark),var(--choice-selected-fill),var(--choice-rim);
-  background-position: center; background-size: 13px 13px,auto,auto;
-  background-repeat: no-repeat;
-  background-origin: padding-box,padding-box,border-box;
-  background-clip: padding-box,padding-box,border-box;
-  box-shadow: var(--control-inset-shadow);
-}
-input[type=checkbox]:indeterminate {
-  background-image: linear-gradient(var(--teal),var(--teal)),var(--choice-selected-fill),var(--choice-rim);
-  background-size: 9px 2px,auto,auto;
-}
-input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
-
-
-.modal,.drawer {
-  background: var(--glass-dialog);
-  border: 1px solid var(--glass-edge);
-  border-radius: 10px;
-  box-shadow: 0 22px 65px -20px #203b3552;
-}
-
-
-.drawer-help,.wb-generator-guide,.wb-editor-default,.wb-write-target,.wb-execution-plan {
+.wb-generator-guide,.wb-editor-default,.wb-write-target,.wb-execution-plan {
   background: var(--wash);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   box-shadow: none;
 }
-.modal-footer .btn,.drawer-footer .btn { min-height: 38px; font-size: 13px; }
-.wb-modal-body { line-height: 1.7; }
 
 /* 组件验收基准：同一材质层级、文字角色与交互状态，覆盖所有正式路由。 */
 [role=tab] { transition:color .16s ease, background-color .16s ease; }
 [role=tab].tab-motion-active { position:relative; border-bottom-color:transparent; }
 .tab-motion-marker { position:absolute; bottom:-2px; left:0; height:2px; background:var(--teal); pointer-events:none; }
 @media(prefers-reduced-motion:reduce) { [role=tab] { transition:none; } }
-.wb-overlay .wb-modal .modal-head .close {
-  width:36px; min-height:36px; border:1px solid transparent; background:transparent; box-shadow:none;
-  color:var(--muted);
-}
-.wb-overlay .wb-modal .modal-head .close:hover { background:var(--control-hover); color:var(--ink); box-shadow:none; }
-.wb-overlay .wb-modal .modal-head .close:active { background:var(--control-hover); box-shadow:none; }
-.wb-number-control { display:inline-flex; position:relative; width:92px; }
-.wb-page .count-setting .wb-number-control input { width:100%; padding-right:28px; appearance:textfield; -moz-appearance:textfield; }
-.wb-number-control input::-webkit-inner-spin-button,.wb-number-control input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
-.wb-number-actions { display:flex; flex-direction:column; position:absolute; right:3px; top:3px; bottom:3px; width:22px; }
-.wb-number-actions button { display:grid; place-items:center; flex:1; padding:0; min-height:0; border-radius:3px; color:var(--muted); font:12px/1 var(--font-ui); }
-.wb-number-actions button:not(:disabled):hover { background:var(--control-hover); color:var(--teal); }
-.wb-number-actions button:focus-visible { outline:2px solid var(--teal); }
-.wb-number-actions button:disabled { opacity:.35; cursor:not-allowed; }
-.btn,.dropdown-btn,.search,.graph-search,.wb-setting-tile,.wb-config-document,.wb-param-presets button,.wb-modal .close,
-.segmented button,.connection-card,.generator-options button,.wb-draft-card,
-input,textarea,
+.wb-setting-tile,.wb-config-document,.wb-param-presets button,
+.connection-card,.generator-options button,.wb-draft-card,
 .graph-filters button,.graph-tools button,.path-modes button,
 .graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action {
   transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.btn:where(:not(.primary):not(.text):not(:disabled)):hover,
-.dropdown-btn:where(:not(:disabled)):hover {
-  background: var(--control-hover);
-  box-shadow: var(--control-hover-shadow);
-}
-.btn:not(:disabled):active { box-shadow: inset 0 1px 5px #203b3514; }
-.btn.primary:not(:disabled):active {
-  background: var(--primary-pressed);
-  box-shadow: var(--primary-pressed-shadow);
-}
-.dropdown-btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn.text:hover:not(:disabled) { background: var(--surface-inset); }
-.btn[aria-pressed=true]:not(.primary),.wb-preview-tables .btn[aria-pressed=true] {
+.wb-preview-tables .btn[aria-pressed=true] {
   background: var(--control-selected); border-color: var(--line); color: var(--teal);
   box-shadow: var(--control-inset-shadow);
 }
-.btn:disabled,.btn[aria-pressed=true]:disabled,.wb-preview-tables .btn:disabled,.dropdown-btn:disabled { box-shadow: none; }
-.btn:focus-visible,.dropdown-btn:focus-visible,
+.wb-preview-tables .btn:disabled { box-shadow: none; }
 .wb-modal .dropdown-btn:focus-visible,
 .wb-modal button:focus-visible,.wb-modal input:focus-visible,.wb-modal textarea:focus-visible,
 .configs-page a:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
-.search,.graph-search {
-  min-height: 34px; border-radius: var(--radius-control);
-  background: var(--control-surface); border-color: var(--control-field-edge);
-  box-shadow: var(--control-rest-shadow);
-}
-
-.search:hover,.graph-search:hover { background: var(--control-hover); box-shadow: var(--control-hover-shadow); }
-.search:focus-within,.graph-search:focus-within {
-  border-color: var(--control-field-edge);
-  box-shadow: var(--control-rest-shadow);
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-:is(input:not([type=checkbox]):not([type=radio]),textarea):not(:disabled):not([aria-invalid=true]):hover {
-  background: var(--control-hover); box-shadow: var(--control-hover-shadow);
-}
-:is(.search,.graph-search) input:not([type=checkbox]):not([type=radio]):not(:disabled):hover { background: transparent; box-shadow: none; }
-:is(input:not([type=checkbox]):not([type=radio]),textarea)[aria-invalid=true],.rule-editor [aria-invalid=true] {
+.rule-editor [aria-invalid=true] {
   background: var(--danger-bg); outline-color: var(--danger);
 }
-input:disabled,textarea:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
-:is(input:not([type=checkbox]):not([type=radio]),textarea):disabled {
-  opacity: 1; color: var(--disabled-ink); background: var(--disabled-bg);
-  border-color: transparent; box-shadow: var(--control-inset-shadow);
-}
-input[type=checkbox]:hover:not(:disabled),input[type=radio]:hover:not(:disabled) {
-  box-shadow: 0 2px 5px #26383e26;
-}
-.rule-editor .control input[type=checkbox],.rule-editor .generator-all input,
-.graph-visual .graph-footer input,.wb-ai-scope input,.wb-ai-suggestion input[type=checkbox],
-.config-filter input { width: 17px; height: 17px; min-width: 17px; }
+.settings-clear-key input,.wb-ai-targets input[type=checkbox] { width: 17px; height: 17px; min-width: 17px; }
 .rule-editor .control > label:has(> input[type=checkbox]) {
   display: flex; align-items: center; gap: 9px; min-height: 30px;
 }
 .rule-editor .control > label > input[type=checkbox] { order: -1; margin: 0; }
-input[type=radio] {
-  accent-color: var(--teal);
-  appearance: none;
-  -webkit-appearance: none;
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: var(--choice-fill) padding-box,var(--choice-rim) border-box;
-  box-shadow: var(--control-rest-shadow);
-}
-input[type=radio]:checked {
-  background: radial-gradient(circle,var(--teal) 0 4px,transparent 4.5px) padding-box,var(--choice-selected-fill) padding-box,var(--choice-rim) border-box;
-  box-shadow: var(--control-inset-shadow);
-}
-input[type=checkbox]:disabled,input[type=radio]:disabled { box-shadow: none; }
-
-/* 折叠入口在静止时也呈现可点击的表面，紧凑表格值和侧栏菜单保留原布局。 */
-:is(.wb-page,.settings-page,.configs-page,.runs-page,.wb-overlay) details:where(:not(.wb-table-data-value):not(.wb-structure-menu)) > summary {
-  background: var(--control-surface);
-  box-shadow: var(--control-rest-shadow);
-  color: var(--ink);
-}
-:is(.wb-page,.settings-page,.configs-page,.runs-page,.wb-overlay) details:where(:not(.wb-table-data-value):not(.wb-structure-menu)) > summary:hover {
-  background: var(--control-hover); box-shadow: var(--control-hover-shadow);
-}
-:is(.wb-page,.settings-page,.configs-page,.runs-page,.wb-overlay) details:where(:not(.wb-table-data-value):not(.wb-structure-menu))[open] > summary {
-  background: var(--surface-inset); box-shadow: var(--control-inset-shadow);
-}
-.disclosure-action { margin-inline-start: auto; color: var(--muted); font-size: var(--text-caption); }
 
 .table-entry .table-button .count,.field-type,.rule-meta { color: var(--muted); }
 
@@ -3891,9 +3133,6 @@ input[type=checkbox]:disabled,input[type=radio]:disabled { box-shadow: none; }
 .wb-ai-scope-summary { background: var(--surface-inset); border: 1px solid var(--line); }
 .wb-ai-evidence th { background: var(--table-head); }
 
-
-.drawer-footer,.modal-footer { border-color: var(--line); padding-top: 18px; }
-.wb-overlay .drawer > .drawer-body { padding: 8px 8px 18px; }
 .wb-field-tabs { margin-bottom: 18px; }
 .wb-write-strategy {
   border-color: transparent; border-radius: var(--radius);
@@ -3948,17 +3187,17 @@ input[type=checkbox]:disabled,input[type=radio]:disabled { box-shadow: none; }
   box-shadow: var(--segment-shadow);
   border-color: var(--segment-edge);
 }
-/* 连接与设置复用分段选择的层级，只有当前项凸起。 */
-.segmented,.settings-tabs { background: var(--segment-track); box-shadow: var(--control-inset-shadow); }
+/* 设置标签页复用分段选择的层级，只有当前项凸起。 */
+.settings-tabs { background: var(--segment-track); box-shadow: var(--control-inset-shadow); }
 
-.segmented button,.settings-tabs .btn { border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; box-shadow: none; }
-.segmented button:not(:disabled):hover,.settings-tabs .btn:not(:disabled):hover { background: var(--control-hover); box-shadow: var(--control-hover-shadow); }
-.segmented button.active,.settings-tabs .btn[aria-selected=true] {
+.settings-tabs .btn { border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; box-shadow: none; }
+.settings-tabs .btn:not(:disabled):hover { background: var(--control-hover); box-shadow: var(--control-hover-shadow); }
+.settings-tabs .btn[aria-selected=true] {
   background: var(--segment-selected); border-color: var(--segment-edge); color: var(--teal); box-shadow: var(--segment-shadow);
 }
-.segmented button:not(:disabled):active,.settings-tabs .btn:not(:disabled):active { box-shadow: var(--control-inset-shadow); }
+.settings-tabs .btn:not(:disabled):active { box-shadow: var(--control-inset-shadow); }
 /* 独立操作延续主按钮的轻凸表面；日期格与搜索清空仍保持轻量。 */
-:is(.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button,.wb-modal .close) {
+:is(.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button) {
   border-color: var(--glass-edge); border-radius: var(--radius-control);
   background: var(--control-surface); color: var(--ink); box-shadow: var(--control-rest-shadow);
   font-family: var(--font-ui); font-weight: 500;
@@ -3967,7 +3206,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled { box-shadow: none; }
 .graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable] {
   min-height: 32px; min-width: 32px; padding: 5px 9px; font-size: var(--text-caption);
 }
-:is(.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button,.wb-modal .close):where(:not(:disabled):not([aria-pressed=true])):hover,
+:is(.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button):where(:not(:disabled):not([aria-pressed=true])):hover,
 .wb-date-trigger[aria-expanded=true]:not(:disabled) {
   background: var(--control-hover); border-color: var(--glass-edge); box-shadow: var(--control-hover-shadow);
 }
@@ -3975,14 +3214,14 @@ input[type=checkbox]:disabled,input[type=radio]:disabled { box-shadow: none; }
   background: var(--control-selected); border-color: var(--glass-edge);
   color: var(--teal); box-shadow: var(--control-inset-shadow);
 }
-:is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button,.wb-modal .close):not(:disabled):active {
+:is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button):not(:disabled):active {
   box-shadow: inset 0 1px 5px #203b3514;
 }
-:is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button,.wb-modal .close):disabled {
+:is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button):disabled {
   box-shadow: none; cursor: not-allowed;
 }
 
-:is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button,.wb-modal .close):focus-visible {
+:is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button):focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 .wb-date-navigation { gap: 6px; margin-block: 10px; }
@@ -4005,53 +3244,20 @@ input[type=checkbox]:disabled,input[type=radio]:disabled { box-shadow: none; }
 .graph-controls .graph-search-match,.inspector-field { background: var(--surface-inset); border-color: var(--line); }
 .graph-controls .graph-search-match:hover,.inspector-field:hover { background: var(--control-hover); }
 
-
-
-
 @media(max-width:760px) {
   body > header.top { margin: 8px 8px 0; padding: 0 12px; }
   #app { margin: 0 8px 8px; min-height: calc(100dvh - 125px); }
   .page { padding: 20px 14px; }
   #nav button { gap: 5px; font-size: 12px; }
   #nav .icon { width: 14px; height: 14px; }
-  .drawer { top: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); }
   .wb-page .wb-config-context { padding: 12px; }
 }
 /* Touch targets grow independently of the small visual glyphs. */
 @media(pointer:coarse), (max-width:540px) {
-  .btn,.dropdown-btn,.dropdown-item { min-height:44px; }
   .language-control .dropdown-btn { min-height:40px; }
   .graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable] {
     min-width:44px; min-height:44px;
   }
-  .wb-overlay .wb-modal .modal-head .close { width:44px; min-height:44px; }
-  .modal-footer .btn,.drawer-footer .btn { min-height:44px; }
-}
-@media(prefers-reduced-transparency:reduce) {
-  :root {
-    --surface-control: #f2f6f4; --surface-overlay: #f7faf8;
-    --paper: #fafcfb; --glass-shell: #edf2f0; --glass: #f2f6f4;
-    --glass-dialog: #f7faf8; --glass-picker: #fafcfb; --glass-blur: 0px;
-    --control-bg: #fafcfb; --control-surface: #fafcfb;
-    --surface-inset: #f5f8f6; --control-hover: #fff; --table-head: #eef3f0;
-    --segment-track: #dfe8e3; --segment-selected: #f9fcfa;
-  }
-}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  :root { --surface-control: #f2f6f4; --surface-overlay: #f7faf8; --glass: #f2f6f4; --glass-shell: #edf2f0; --glass-dialog: #f7faf8; --glass-picker: #fafcfb; --paper: #fafcfb; --surface-inset: #f2f6f4; --segment-track: #dfe8e3; --segment-selected: #f9fcfa; }
-}
-@media(prefers-reduced-transparency:reduce) {
-  :root[data-theme=dark] {
-    --surface-control: #29373c; --surface-overlay: #242e33;
-    --paper: #242e33; --glass-shell: #1e292e; --glass: #29373c;
-    --glass-dialog: #242e33; --glass-picker: #2c3940; --glass-blur: 0px;
-    --control-bg: #35434b; --control-surface: #35434b;
-    --surface-inset: #29373c; --control-hover: #42535b; --table-head: #2b373d;
-    --segment-track: #192a30; --segment-selected: #364c53;
-  }
-}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  :root[data-theme=dark] { --surface-control: #29373c; --surface-overlay: #242e33; --glass: #29373c; --glass-shell: #1e292e; --glass-dialog: #242e33; --glass-picker: #2c3940; --paper: #242e33; --surface-inset: #29373c; --segment-track: #192a30; --segment-selected: #364c53; }
 }
 /* 主题选择入口复用下拉；不随选择改变控件尺寸。 */
 .theme-control { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -4067,43 +3273,28 @@ input[type=checkbox]:disabled,input[type=radio]:disabled { box-shadow: none; }
   .ds-header .theme-control .dropdown { min-width: 108px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .btn,.dropdown-btn,.search,.graph-search,.wb-setting-tile,.wb-config-document,.wb-param-presets button,.wb-modal .close,.table-graph-shortcut,
-  .segmented button,.connection-card,.generator-options button,.wb-draft-card,
-  input,textarea,
+  .wb-setting-tile,.wb-config-document,.wb-param-presets button,.table-graph-shortcut,
+  .connection-card,.generator-options button,.wb-draft-card,
   .graph-filters button,.graph-tools button,.path-modes button,
   .graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action { transition: none; }
 }
 @media(forced-colors:active) {
-  body { background: Canvas; }
-  input[type=checkbox],input[type=radio] { appearance: auto; background: none; border-color: ButtonText; }
   .wb-write-strategy { border-color: ButtonText; }
-  :is(input:not([type=checkbox]):not([type=radio]),textarea):disabled { color: GrayText; border-color: GrayText; }
-  input[type=radio]:checked { background: none; }
-  input[type=checkbox]:checked,input[type=checkbox]:indeterminate { background-image: none; }
-  :is(input:not([type=checkbox]):not([type=radio]),textarea),.dropdown-btn { border-color: ButtonText; }
-  .search,.graph-search,:is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button,.wb-modal .close) {
+  :is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button) {
     border: 1px solid ButtonText;
   }
-  :is(.wb-page,.settings-page,.configs-page,.runs-page,.wb-overlay) details > summary { border: 1px solid ButtonText; }
-  button[aria-pressed=true],.segmented button.active,.settings-tabs .btn[aria-selected=true] {
+  :is(.wb-page,.settings-page,.configs-page,.runs-page,.wb-overlay) details:where(:not(.wb-disclosure-card)) > summary { border: 1px solid ButtonText; }
+  .settings-tabs .btn[aria-selected=true] {
     forced-color-adjust: none;
     border-color: Highlight;
   }
-  .dropdown-item.active { outline: 1px solid Highlight; }
-  .btn:where(:not(:disabled)):hover,.dropdown-btn:where(:not(:disabled)):hover { outline: 1px solid ButtonText; }
-  .btn:focus-visible,.dropdown-btn:focus-visible,.wb-modal .dropdown-btn:focus-visible,.table-graph-shortcut:focus-visible,
   .wb-ai-scope-choice:has(input:focus-visible) { outline: 2px solid Highlight; }
+  .table-graph-shortcut:focus-visible { outline: 2px solid Highlight; }
   .table-graph-shortcut[aria-pressed=true]:focus-visible { outline-color: HighlightText; }
-  :is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button,.wb-modal .close):focus-visible { outline-color: Highlight; }
+  :is(.graph-filters button,.graph-tools button,.path-modes button,.graph-controls [data-graph-action=focus-readable],.wb-date-trigger,.wb-date-nav,.wb-date-action,.wb-config-document,.wb-setting-tile,.wb-param-presets button):focus-visible { outline-color: Highlight; }
   #nav button.active { outline: 1px solid ButtonText; }
   #nav button:focus-visible { outline: 2px solid Highlight; outline-offset: 3px; }
 }
-
-/* Numeric fields retain keyboard stepping; avoid platform-specific raised spin buttons. */
-input[type=number] { appearance:textfield; -moz-appearance:textfield; }
-input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
-.wb-page .wb-config-tools .btn { color:var(--ink); font-weight:var(--font-weight-regular,400); }
-.wb-page .wb-config-tools .btn:disabled { color:var(--muted); }
 }
 
 /* Semantic states must survive component display, typography and focus rules. */

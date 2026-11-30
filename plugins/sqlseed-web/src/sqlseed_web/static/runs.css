@@ -41,8 +41,78 @@
 .runs-page .run-table td:nth-child(4),
 .runs-page .run-total strong { font-variant-numeric: tabular-nums; }
 
+/* Snapshot disclosure reuses the shared .wb-disclosure-card outer frame. */
+.runs-page .run-snapshot {
+  margin: 18px 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: var(--text-caption);
+}
+
+.runs-page .run-snapshot[open] {
+  padding-bottom: 2px;
+}
+
+.runs-page .run-snapshot > summary {
+  min-block-size: 40px;
+  padding: 9px 36px 9px 14px;
+  border-radius: calc(var(--radius) - 1px);
+  font-weight: var(--font-weight-emphasis);
+}
+
+.runs-page .run-snapshot[open] > summary {
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.runs-page .run-snapshot > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.runs-page .run-snapshot > :not(summary):not(.wb-disclosure-body) {
+  margin: 12px 14px;
+}
+
+.runs-page .run-snapshot > .muted {
+  line-height: 1.65;
+}
+
+.runs-page .run-snapshot pre {
+  max-height: 320px;
+  overflow: auto;
+  padding: 14px 16px;
+  background: var(--solid-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  font: var(--text-caption)/1.75 var(--mono);
+  color: var(--ink);
+  tab-size: 2;
+  white-space: pre;
+}
+
 @media (max-width: 760px) {
   .runs-page .run-list {
     max-height: min(240px, 45vh);
+  }
+}
+
+@media (forced-colors: active) {
+  .runs-page .run-snapshot {
+    border-color: ButtonText;
+  }
+
+  .runs-page .run-snapshot > summary {
+    border: 0;
+  }
+
+  .runs-page .run-snapshot[open] > summary {
+    border-bottom: 1px solid ButtonText;
+  }
+
+  .runs-page .run-snapshot > summary:focus-visible {
+    outline-color: Highlight;
   }
 }

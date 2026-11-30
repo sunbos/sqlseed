@@ -19,6 +19,8 @@ import { clearRecoveryState, clearScopeCandidate } from '../workbench/clear-reco
 import { createRuleEditor } from '../workbench/editor.js';
 import { createSchemaGraph } from '../workbench/graph.js';
 import { button, icon, modal, download, valueText } from '../workbench/ui.js';
+import { createNumberControl } from '../components/number-control.js';
+import { trackScrollActivity } from '../components/scroll-activity.js';
 
 // The approved v8 workbench is the product surface. Models and HTTP contracts
 // are reusable business logic; no legacy page, wizard or theme is mounted here.
@@ -49,6 +51,9 @@ let tablePreview = null;
 let guidanceCollapsed = true;
 let guidanceIndicator = null;
 let directoryMedia = null;
+let countControlInstance = null;
+let sidebarScrollTracker = null;
+let bodyScrollTrackers = [];
 let providerMetadata = null,
   providerRequest = 0;
 try {
@@ -230,6 +235,12 @@ function readSchema(connId) {
   return pendingSchemas.get(connId);
 }
 function closeComponents() {
+  countControlInstance?.destroy();
+  countControlInstance = null;
+  for (const tracker of bodyScrollTrackers) {
+    tracker.destroy();
+  }
+  bodyScrollTrackers = [];
   tablePreview?.destroy();
   tablePreview = null;
   if (graph?.getView && graphOwner) {
@@ -593,6 +604,8 @@ function restorePreviewReturn(previewOrigin) {
 export function unmount() {
   directoryMedia?.removeEventListener?.('change', syncDirectoryLayout);
   directoryMedia = null;
+  sidebarScrollTracker?.destroy();
+  sidebarScrollTracker = null;
   guidanceIndicator?.destroy();
   guidanceIndicator = null;
   active++;
@@ -1318,7 +1331,10 @@ function drawSidebar() {
     }
   }
   filterTables();
-  sidebar.querySelector('.wb-table-list').scrollTop = scrollTop;
+  const tableList = sidebar.querySelector('.wb-table-list');
+  tableList.scrollTop = scrollTop;
+  sidebarScrollTracker?.destroy();
+  sidebarScrollTracker = trackScrollActivity(tableList);
   const directoryContent = h('div', {class:'wb-table-directory-content'});
   directoryContent.append(...sidebar.childNodes);
   const directory = h('details', {
@@ -1361,6 +1377,7 @@ function viewCurrentData(tableName = null) {
   openedModal = viewer.dialog;
 }
 function generationCountControl(table) {
+  countControlInstance?.destroy();
   const m = model();
   const countHelp = tr("workbench.count.help");
   const changeCount = e => {
@@ -1380,32 +1397,21 @@ function generationCountControl(table) {
     }
     updateStatus();
   };
-  const count = h('input', {
-    type: 'number',
+  countControlInstance = createNumberControl({
     min: 1,
     max: Number.MAX_SAFE_INTEGER,
     step: 1,
+    integer: true,
     value: m.countInput(table.name),
     disabled: !m.selected(table.name) && !m.errors.has(`count:${table.name}`),
     title: m.errors.get(`count:${table.name}`) || countHelp,
-    'aria-invalid': m.errors.has(`count:${table.name}`) ? 'true' : 'false',
-    'aria-label': tr("workbench.count.label", {table: table.name}),
-    oninput: changeCount
+    ariaInvalid: m.errors.has(`count:${table.name}`) ? 'true' : 'false',
+    ariaLabel: tr("workbench.count.label", {table: table.name}),
+    increaseLabel: tr("workbench.count.increase", {table: table.name}),
+    decreaseLabel: tr("workbench.count.decrease", {table: table.name}),
+    onInput: changeCount
   });
-  const stepCount = delta => {
-    const value = Number(count.value);
-    if (!/^\d+$/.test(String(count.value)) || !Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(value + delta)) {
-      count.focus();
-      return;
-    }
-    const next = Math.max(1, value + delta);
-    if (next === value) return;
-    count.value = String(next);
-    changeCount({target:count});
-  };
-  return h('span', {class:'wb-number-control'}, count, h('span', {class:'wb-number-actions'},
-    button('+', () => stepCount(1), {plain:true, disabled:count.disabled, 'aria-label':tr("workbench.count.increase", {table: table.name})}),
-    button('−', () => stepCount(-1), {plain:true, disabled:count.disabled, 'aria-label':tr("workbench.count.decrease", {table: table.name})})));
+  return countControlInstance.el;
 }
 function drawBody({
   autoPreview = true
@@ -1698,9 +1704,7 @@ function drawFields(table, viewbar) {
       class: 'view-only-note'
     }, tr("workbench.field.draftHelp")));
   }
-  appendContent(content, h('div', {
-    class: 'sample-guide'
-  }, h('span', {}, tr("workbench.field.tableHelp"))), previewNote, h('div', {
+  const rulesScroll = h('div', {
     class: 'wb-rules-scroll',
     tabindex: 0,
     'aria-label': tr("workbench.field.scrollLabel", {table: table.name})
@@ -1712,7 +1716,11 @@ function drawFields(table, viewbar) {
     class: 'col-rule'
   })), h('thead', {}, h('tr', {}, ...[tr("workbench.field.name"), tr("workbench.field.valueRule")].map(text => h('th', {
     scope: 'col'
-  }, text)))), rows)));
+  }, text)))), rows));
+  bodyScrollTrackers.push(trackScrollActivity(rulesScroll));
+  appendContent(content, h('div', {
+    class: 'sample-guide'
+  }, h('span', {}, tr("workbench.field.tableHelp"))), previewNote, rulesScroll);
   function drawRows() {
     replaceContent(previewNote, ...(m.previewIssues || []).filter(issue => {
       const names = previewIssueTables(issue);
