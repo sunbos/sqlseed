@@ -617,4 +617,3 @@ test('workbench generationCountControl attaches wheel guard and cleans up on unm
   ui.leave();
   assert.equal(input.listeners.get('wheel')?.size ?? 0, 0);
 });
-
