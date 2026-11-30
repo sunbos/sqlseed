@@ -43,6 +43,42 @@ function normalizeRule(value, name) {
   }
   return rule;
 }
+
+function rawParamText(value, json) {
+  if (value == null) {
+    return '';
+  }
+  return json ? JSON.stringify(value, null, 2) : String(value);
+}
+
+function paramPlaceholder(parameter) {
+  if (parameter.required) {
+    return tr('editor.requiredPlaceholder');
+  }
+  if (parameter.default == null) {
+    return tr('editor.defaultPlaceholder');
+  }
+  return tr('editor.defaultValue', { value: JSON.stringify(parameter.default) });
+}
+
+function scalarInputOptions(parameter, json) {
+  const options = { placeholder: paramPlaceholder(parameter) };
+  if (json) {
+    return options;
+  }
+  if (!['integer', 'number'].includes(parameter.type)) {
+    options.type = 'text';
+    return options;
+  }
+  options.type = 'number';
+  options.step = parameter.type === 'number' ? 'any' : '1';
+  if (['min_length', 'max_length', 'length', 'precision', 'count'].includes(parameter.name)) {
+    options.min = '0';
+  } else if (parameter.name === 'sequence_step') {
+    options.min = '1';
+  }
+  return options;
+}
 function withoutNative(rule) {
   delete rule.faker_method;
   delete rule.mimesis_method;
@@ -687,39 +723,6 @@ export function createRuleEditor({
         emit();
       }
     });
-  }
-  function rawParamText(value, json) {
-    if (value == null) {
-      return '';
-    }
-    return json ? JSON.stringify(value, null, 2) : String(value);
-  }
-  function paramPlaceholder(parameter) {
-    if (parameter.required) {
-      return tr('editor.requiredPlaceholder');
-    }
-    if (parameter.default == null) {
-      return tr('editor.defaultPlaceholder');
-    }
-    return tr('editor.defaultValue', { value: JSON.stringify(parameter.default) });
-  }
-  function scalarInputOptions(parameter, json) {
-    const options = { placeholder: paramPlaceholder(parameter) };
-    if (json) {
-      return options;
-    }
-    if (!['integer', 'number'].includes(parameter.type)) {
-      options.type = 'text';
-      return options;
-    }
-    options.type = 'number';
-    options.step = parameter.type === 'number' ? 'any' : '1';
-    if (['min_length', 'max_length', 'length', 'precision', 'count'].includes(parameter.name)) {
-      options.min = '0';
-    } else if (parameter.name === 'sequence_step') {
-      options.min = '1';
-    }
-    return options;
   }
   function parameterControl(parameter) {
     const value = current.params[parameter.name];
