@@ -21,6 +21,95 @@ export function guardNumberWheel(input, { ownerDocument = null } = {}) {
   };
 }
 
+function toFiniteBound(bound) {
+  if (bound == null || bound === '') {
+    return null;
+  }
+  const num = Number(bound);
+  return Number.isFinite(num) ? num : null;
+}
+
+function resolveStepValue(step) {
+  const num = Number(step);
+  return step === 'any' || !Number.isFinite(num) || num <= 0 ? 1 : num;
+}
+
+function buildNumberInputAttrs(opts) {
+  const attrs = {
+    type: 'number',
+    step: opts.step === 'any' ? 'any' : opts.stepValue,
+    value: opts.value ?? '',
+    disabled: Boolean(opts.disabled),
+    ...opts.inputAttrs
+  };
+  if (opts.readOnly) {
+    attrs.readonly = true;
+  }
+  if (opts.ariaInvalid != null) {
+    attrs['aria-invalid'] = opts.ariaInvalid;
+  }
+  const optionalFields = {
+    min: opts.min,
+    max: opts.max,
+    placeholder: opts.placeholder,
+    title: opts.title,
+    name: opts.name,
+    id: opts.id,
+    'aria-label': opts.ariaLabel,
+    'aria-describedby': opts.ariaDescribedby
+  };
+  for (const [key, val] of Object.entries(optionalFields)) {
+    if (val != null && val !== '') {
+      attrs[key] = val;
+    }
+  }
+  return attrs;
+}
+
+function numericPattern(integer, minBound) {
+  if (!integer) {
+    return /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
+  }
+  return minBound !== null && minBound >= 0 ? /^\d+$/ : /^-?\d+$/;
+}
+
+function withinBounds(parsed, minBound, maxBound) {
+  if (minBound !== null && parsed < minBound) {
+    return false;
+  }
+  return maxBound === null || parsed <= maxBound;
+}
+
+function parseNumericDraft(input, raw, { integer, minBound, maxBound }) {
+  if (input.validity?.badInput) {
+    return null;
+  }
+  const text = String(raw);
+  const candidate = integer ? text : text.trim();
+  if (!numericPattern(integer, minBound).test(candidate)) {
+    return null;
+  }
+  const parsed = Number(candidate);
+  const valid = integer ? Number.isSafeInteger(parsed) : Number.isFinite(parsed);
+  return valid && withinBounds(parsed, minBound, maxBound) ? parsed : null;
+}
+
+function resolveSteppedValue(current, delta, { integer, precision, minBound, maxBound }) {
+  const rawNext = current + delta;
+  const validNext = integer ? Number.isSafeInteger(rawNext) : Number.isFinite(rawNext);
+  if (!validNext) {
+    return null;
+  }
+  let next = precision > 0 ? Number(rawNext.toFixed(precision)) : rawNext;
+  if (minBound !== null) {
+    next = Math.max(minBound, next);
+  }
+  if (maxBound !== null) {
+    next = Math.min(maxBound, next);
+  }
+  return next === current ? null : next;
+}
+
 /**
  * Create a shared `.wb-number-control` (`input[type=number]` + explicit `+`/`−`
  * stepper buttons) that preserves raw invalid drafts, protects focused wheel
@@ -49,117 +138,28 @@ export function createNumberControl({
   onChange = null,
   onStep = null
 } = {}) {
-  const minBound = min !== null && min !== '' && Number.isFinite(Number(min)) ? Number(min) : null;
-  const maxBound = max !== null && max !== '' && Number.isFinite(Number(max)) ? Number(max) : null;
-  const stepValue = step === 'any' || !Number.isFinite(Number(step)) || Number(step) <= 0 ? 1 : Number(step);
+  const minBound = toFiniteBound(min);
+  const maxBound = toFiniteBound(max);
+  const stepValue = resolveStepValue(step);
   const precision = integer ? 0 : (String(stepValue).split('.')[1] || '').length;
 
-  const attrs = {
-    type: 'number',
-    step: step === 'any' ? 'any' : stepValue,
-    value: value ?? '',
-    disabled: Boolean(disabled),
-    ...inputAttrs
-  };
-  if (min !== null && min !== '') {
-    attrs.min = min;
-  }
-  if (max !== null && max !== '') {
-    attrs.max = max;
-  }
-  if (readOnly) {
-    attrs.readonly = true;
-  }
-  if (placeholder) {
-    attrs.placeholder = placeholder;
-  }
-  if (title !== null && title !== '') {
-    attrs.title = title;
-  }
-  if (name) {
-    attrs.name = name;
-  }
-  if (id) {
-    attrs.id = id;
-  }
-  if (ariaLabel !== '' && ariaLabel != null) {
-    attrs['aria-label'] = ariaLabel;
-  }
-  if (ariaInvalid !== null && ariaInvalid !== undefined) {
-    attrs['aria-invalid'] = ariaInvalid;
-  }
-  if (ariaDescribedby) {
-    attrs['aria-describedby'] = ariaDescribedby;
-  }
-
-  const input = h('input', attrs);
+  const input = h('input', buildNumberInputAttrs({
+    value, min, max, step, stepValue, disabled, readOnly, placeholder, title, name, id, ariaLabel, ariaInvalid, ariaDescribedby, inputAttrs
+  }));
   const stopWheelGuard = guardNumberWheel(input);
   let destroyed = false;
-
-  const parseNumeric = raw => {
-    if (input.validity?.badInput) {
-      return null;
-    }
-    const text = String(raw);
-    if (integer) {
-      const pattern = minBound !== null && minBound >= 0 ? /^\d+$/ : /^-?\d+$/;
-      if (!pattern.test(text)) {
-        return null;
-      }
-      const parsed = Number(text);
-      if (!Number.isSafeInteger(parsed)) {
-        return null;
-      }
-      if (minBound !== null && parsed < minBound) {
-        return null;
-      }
-      if (maxBound !== null && parsed > maxBound) {
-        return null;
-      }
-      return parsed;
-    }
-    if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text.trim())) {
-      return null;
-    }
-    const parsed = Number(text);
-    if (!Number.isFinite(parsed)) {
-      return null;
-    }
-    if (minBound !== null && parsed < minBound) {
-      return null;
-    }
-    if (maxBound !== null && parsed > maxBound) {
-      return null;
-    }
-    return parsed;
-  };
 
   function stepBy(delta) {
     if (destroyed || input.disabled || readOnly) {
       return false;
     }
-    const current = parseNumeric(input.value);
+    const current = parseNumericDraft(input, input.value, { integer, minBound, maxBound });
     if (current === null) {
       input.focus?.({ preventScroll: true });
       return false;
     }
-    const rawNext = current + delta;
-    if (integer && !Number.isSafeInteger(rawNext)) {
-      input.focus?.({ preventScroll: true });
-      return false;
-    }
-    if (!Number.isFinite(rawNext)) {
-      input.focus?.({ preventScroll: true });
-      return false;
-    }
-    let next = precision > 0 ? Number(rawNext.toFixed(precision)) : rawNext;
-    if (minBound !== null) {
-      next = Math.max(minBound, next);
-    }
-    if (maxBound !== null) {
-      next = Math.min(maxBound, next);
-    }
-    if (next === current) {
+    const next = resolveSteppedValue(current, delta, { integer, precision, minBound, maxBound });
+    if (next === null) {
       return false;
     }
     input.value = String(next);

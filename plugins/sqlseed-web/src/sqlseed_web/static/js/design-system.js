@@ -49,7 +49,7 @@ function section(id, title, description, glyph, ...children) {
 }
 function field(label, control, hint) {
   const controlInput = control?.classList?.contains('wb-number-control') ? control.querySelector('input') : null;
-  if (controlInput && controlInput.id) {
+  if (controlInput?.id) {
     return h('div', { class: 'control ds-control' },
       h('label', { for: controlInput.id }, h('span', { class: 'editor-control-label' }, label)),
       control,
@@ -267,6 +267,16 @@ const disabledControl = createNumberControl({
 });
 disposables.push(disabledControl);
 
+const describeRawCountStatus = (rawValue, valid, badInput) => {
+  if (valid) {
+    return `原生数字输入当前值：${rawValue}。`;
+  }
+  if (badInput) {
+    return '原生数字输入包含非数字字符，已保留原始输入。';
+  }
+  return `原生数字输入无效：「${rawValue}」。`;
+};
+
 const countError = h('small', { id: 'ds-count-error', class: 'editor-error' }, '请输入 1 至 1,000,000 的整数。');
 const countInput = h('input', {
   type: 'number',
@@ -282,11 +292,7 @@ const countInput = h('input', {
     if (valid) countInput.removeAttribute('aria-invalid');
     else countInput.setAttribute('aria-invalid', 'true');
     countError.textContent = valid ? '' : '请输入 1 至 1,000,000 的整数。';
-    numberStatus.textContent = valid
-      ? `原生数字输入当前值：${countInput.value}。`
-      : badInput
-        ? '原生数字输入包含非数字字符，已保留原始输入。'
-        : `原生数字输入无效：「${countInput.value}」。`;
+    numberStatus.textContent = describeRawCountStatus(countInput.value, valid, badInput);
   }
 });
 const stopCountWheel = guardNumberWheel(countInput);
@@ -336,18 +342,14 @@ function showDangerConfirm() {
     button('确认删除', () => { confirmed = true; dialog.close(); }, { danger: true }));
 }
 
-let settingsDraftDirty = true;
 const settingsActionGroup = createActionGroup([
   { label: '保存设置', action: () => {
-    settingsDraftDirty = false;
     actionGroupStatus.textContent = '设置操作组：已模拟保存设置（未写入磁盘或接口）。';
   }, primary: true, glyph: 'save' },
   { label: '撤销修改', action: () => {
-    settingsDraftDirty = false;
     actionGroupStatus.textContent = '设置操作组：已模拟撤销未保存修改。';
   } },
   { label: '恢复默认值', action: () => {
-    settingsDraftDirty = true;
     actionGroupStatus.textContent = '设置操作组：已模拟恢复默认参数（待保存）。';
   }, text: true }
 ], { class: 'settings-actions', label: '设置表单操作组' });
@@ -422,7 +424,10 @@ const selectAllController = createSelectAllController({
   rowSelector: 'input[data-row-item]',
   formatCount: ({ selectedCount, totalCount }) => `可见已选 ${selectedCount} / ${totalCount}`,
   onChange: ({ state, selectedCount, totalCount, action }) => {
-    const actionText = action === 'select-all' ? '全选可见项' : action === 'clear' ? '清空可见项' : '切换单项';
+    const actionText = {
+      'select-all': '全选可见项',
+      clear: '清空可见项'
+    }[action] || '切换单项';
     selectAllStatus.textContent = `${actionText}：当前可见 ${selectedCount} / ${totalCount} 已选（表头状态：${state}）。`;
   }
 });

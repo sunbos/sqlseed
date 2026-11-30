@@ -64,11 +64,12 @@ export function createSelectAllController({
         selectedCount++;
       }
     }
-    const state = totalCount === 0 || selectedCount === 0
-      ? 'none'
-      : selectedCount === totalCount
-        ? 'all'
-        : 'some';
+    let state = 'some';
+    if (totalCount === 0 || selectedCount === 0) {
+      state = 'none';
+    } else if (selectedCount === totalCount) {
+      state = 'all';
+    }
     return { items, totalCount, selectedCount, state };
   }
 

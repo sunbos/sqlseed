@@ -655,6 +655,72 @@ export function createRuleEditor({
       emit();
     }), custom);
   }
+  function writeParam(paramName, parsed) {
+    if (parsed === undefined) {
+      delete current.params[paramName];
+    } else {
+      current.params[paramName] = parsed;
+    }
+    if (['start_year', 'end_year'].includes(paramName)) {
+      const dateField = paramName.replace('_year', '_date');
+      const input = el.querySelector(`[data-field="${dateField}"]`);
+      if (input && current.params[dateField] == null && !dateTextDrafts.has(dateField)) {
+        datePickers.get(dateField)?.setValue(dateDefault(dateField));
+      }
+    }
+  }
+  function booleanParamControl(parameter, value) {
+    return h('input', {
+      type: 'checkbox',
+      'data-field': parameter.name,
+      checked: value ?? parameter.default ?? false,
+      onchange: event => {
+        writeParam(parameter.name, event.target.checked);
+        if (parameter.name === 'all_day') {
+          for (const name of ['start_time', 'end_time']) {
+            const input = el.querySelector(`[data-field="${name}"]`);
+            if (input) {
+              input.disabled = event.target.checked;
+            }
+          }
+        }
+        emit();
+      }
+    });
+  }
+  function rawParamText(value, json) {
+    if (value == null) {
+      return '';
+    }
+    return json ? JSON.stringify(value, null, 2) : String(value);
+  }
+  function paramPlaceholder(parameter) {
+    if (parameter.required) {
+      return tr('editor.requiredPlaceholder');
+    }
+    if (parameter.default == null) {
+      return tr('editor.defaultPlaceholder');
+    }
+    return tr('editor.defaultValue', { value: JSON.stringify(parameter.default) });
+  }
+  function scalarInputOptions(parameter, json) {
+    const options = { placeholder: paramPlaceholder(parameter) };
+    if (json) {
+      return options;
+    }
+    if (!['integer', 'number'].includes(parameter.type)) {
+      options.type = 'text';
+      return options;
+    }
+    options.type = 'number';
+    options.step = parameter.type === 'number' ? 'any' : '1';
+    if (['min_length', 'max_length', 'length', 'precision', 'count'].includes(parameter.name)) {
+      options.min = '0';
+    } else if (parameter.name === 'sequence_step') {
+      options.min = '1';
+    }
+    return options;
+  }
   function parameterControl(parameter) {
     const value = current.params[parameter.name];
     if (['start_date', 'end_date', 'start_time', 'end_time'].includes(parameter.name)) {
@@ -666,83 +732,27 @@ export function createRuleEditor({
     if (parameter.name === 'charset') {
       return charsetControl();
     }
-    const write = parsed => {
-      if (parsed === undefined) {
-        delete current.params[parameter.name];
-      } else {
-        current.params[parameter.name] = parsed;
-      }
-      if (['start_year', 'end_year'].includes(parameter.name)) {
-        const dateField = parameter.name.replace('_year', '_date');
-        const input = el.querySelector(`[data-field="${dateField}"]`);
-        if (input && current.params[dateField] == null && !dateTextDrafts.has(dateField)) {
-          datePickers.get(dateField)?.setValue(dateDefault(dateField));
-        }
-      }
-    };
     if (parameter.choices?.length) {
       return dropdown(parameter.name, JSON.stringify(value ?? parameter.default), parameter.choices.map(choice => ({
         value: JSON.stringify(choice),
         label: String(choice)
       })), selected => {
-        write(JSON.parse(selected));
+        writeParam(parameter.name, JSON.parse(selected));
         emit();
       });
     }
     if (parameter.type === 'boolean') {
-      return h('input', {
-        type: 'checkbox',
-        'data-field': parameter.name,
-        checked: value ?? parameter.default ?? false,
-        onchange: event => {
-          write(event.target.checked);
-          if (parameter.name === 'all_day') {
-            for (const name of ['start_time', 'end_time']) {
-              const input = el.querySelector(`[data-field="${name}"]`);
-              if (input) {
-                input.disabled = event.target.checked;
-              }
-            }
-          }
-          emit();
-        }
-      });
+      return booleanParamControl(parameter, value);
     }
     const json = ['object', 'array', 'json'].includes(parameter.type);
-    let raw;
-    if (value === undefined || value === null) {
-      raw = '';
-    } else if (json) {
-      raw = JSON.stringify(value, null, 2);
-    } else {
-      raw = String(value);
-    }
-    let defaultHint;
-    if (parameter.required) {
-      defaultHint = tr('editor.requiredPlaceholder');
-    } else if (parameter.default == null) {
-      defaultHint = tr('editor.defaultPlaceholder');
-    } else {
-      defaultHint = tr('editor.defaultValue', {value: JSON.stringify(parameter.default)});
-    }
     const createControl = json ? multilineControl : textControl;
-    const options = {
-      placeholder: defaultHint
-    };
-    if (!json) {
-      if (['integer', 'number'].includes(parameter.type)) {
-        options.type = 'number';
-        options.step = parameter.type === 'number' ? 'any' : '1';
-        if (['min_length', 'max_length', 'length', 'precision', 'count'].includes(parameter.name)) {
-          options.min = '0';
-        } else if (parameter.name === 'sequence_step') {
-          options.min = '1';
-        }
-      } else {
-        options.type = 'text';
-      }
-    }
-    return createControl(parameter.name, raw, text => parseParam(parameter, text), write, options);
+    return createControl(
+      parameter.name,
+      rawParamText(value, json),
+      text => parseParam(parameter, text),
+      parsed => writeParam(parameter.name, parsed),
+      scalarInputOptions(parameter, json)
+    );
   }
   function renderSource() {
     const entry = entries.get(current.generator);

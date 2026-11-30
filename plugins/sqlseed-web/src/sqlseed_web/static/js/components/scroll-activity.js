@@ -8,7 +8,7 @@ export function trackScrollActivity(target, {
   attribute = 'data-scrolling',
   targetElement = null
 } = {}) {
-  const el = targetElement || (target && target.nodeType === 9 ? target.documentElement : target);
+  const el = targetElement || (target?.nodeType === 9 ? target.documentElement : target);
   if (!target || !el || typeof target.addEventListener !== 'function') {
     return {
       isScrolling: () => false,

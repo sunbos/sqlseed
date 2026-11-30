@@ -950,6 +950,7 @@ textarea {
   input,
   textarea,
   .drawer,
+  .wb-drawer,
   .toast {
     animation: none;
     transition: none;
