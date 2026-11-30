@@ -156,10 +156,10 @@
   border-radius: var(--radius-control);
   background: var(--paper);
 }
-.ds-nested-disclosure {
+details.wb-disclosure-card.ds-nested-disclosure {
   margin: 12px 0 4px;
 }
-.ds-nested-disclosure pre {
+details.wb-disclosure-card.ds-nested-disclosure pre {
   max-height: 190px;
 }
 .ds-source-list { display: grid; gap: 12px; padding-left: 20px; }
