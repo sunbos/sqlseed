@@ -345,6 +345,8 @@ sqlseed replay "/path/to/saved-snapshot.yaml"
 
 ### `ai-suggest`
 
+流式生成时，CLI 显示收到的文本块数。若后端提供最终响应的输出 token 数，结束时会单独显示该用量。
+
 通过大语言模型分析数据库结构，生成 YAML 配置建议。需要安装 `sqlseed-ai` 插件。
 
 ```bash

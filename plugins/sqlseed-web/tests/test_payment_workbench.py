@@ -654,3 +654,20 @@ def test_accepted_payment_has_unknown_commit_until_receipt_is_durable(
         finally:
             release.set()
         assert wait_receipt(client, base, plan["id"])["committed"] is True
+
+
+def test_cancel_releases_pending_approval_while_connection_is_reading_schema(business_db: Path) -> None:
+    """Leaving payments can cancel its plan while the general workbench is loading the same connection."""
+    from sqlseed_web.state import state
+
+    before = snapshot(business_db)
+    with TestClient(create_app()) as client, connected(client, str(business_db)) as conn_id:
+        base = f"/api/workbench/payments/{conn_id}"
+        response = client.post(f"{base}/plan", json={"keys": [["1", "91001"]], "receipt": "detail"})
+        assert response.status_code == 200, response.text
+        identity = {"id": response.json()["id"]}
+        with state.connection_operation(conn_id):
+            cancelled = client.post(f"{base}/cancel", json=identity)
+            assert cancelled.status_code == 200, cancelled.text
+        assert client.post(f"{base}/apply", json=identity).status_code in {404, 409}
+    assert snapshot(business_db) == before

@@ -400,6 +400,8 @@ Use cases:
 
 ### `ai-suggest`
 
+While streaming, the CLI shows the number of received chunks. On completion it displays the final response’s completion-token count when the backend supplies it.
+
 Generate YAML config suggestions using LLM-powered schema analysis. Requires
 the `sqlseed-ai` plugin.
 

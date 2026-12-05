@@ -37,7 +37,11 @@ _BROKEN_JSON = "PRIVATE_RESPONSE_MARKER " + _VALID_JSON.replace('"min_value"', '
 
 @contextmanager
 def _completion_server(
-    replies: list[tuple[str | None, str]], requests: list[dict[str, object]], *, split_finish_chunk: bool = False
+    replies: list[tuple[str | None, str]],
+    requests: list[dict[str, object]],
+    *,
+    split_finish_chunk: bool = False,
+    completion_tokens: int | None = None,
 ) -> Iterator[str]:
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:
@@ -73,6 +77,17 @@ def _completion_server(
                     payload = f"data: {json.dumps(chunk)}\n\ndata: {json.dumps(terminal)}\n\ndata: [DONE]\n\n".encode()
                 else:
                     payload = f"data: {json.dumps(chunk)}\n\ndata: [DONE]\n\n".encode()
+                if completion_tokens is not None:
+                    usage = {
+                        **chunk,
+                        "choices": [],
+                        "usage": {
+                            "prompt_tokens": 10,
+                            "completion_tokens": completion_tokens,
+                            "total_tokens": completion_tokens + 10,
+                        },
+                    }
+                    payload = payload.replace(b"data: [DONE]", f"data: {json.dumps(usage)}\n\ndata: [DONE]".encode())
                 content_type = "text/event-stream"
             self.send_response(200)
             self.send_header("Content-Type", content_type)

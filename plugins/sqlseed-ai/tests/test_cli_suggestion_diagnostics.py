@@ -209,3 +209,28 @@ def test_verified_streaming_rejects_output_limit_without_overwriting_existing_fi
     assert all(request["stream"] is True for request in requests)
     assert output.read_text(encoding="utf-8") == "user-owned output"
     assert database.read_bytes() == before
+
+
+@pytest.mark.parametrize("completion_tokens", [26, None])
+def test_verified_stream_displays_only_reported_completion_tokens(
+    files: tuple[Path, Path, bytes], monkeypatch: pytest.MonkeyPatch, completion_tokens: int | None
+) -> None:
+    """Validation preserves backend usage and leaves unreported usage unspecified."""
+    database, output, before = files
+    monkeypatch.setenv("SQLSEED_AI_BACKEND", "openai_compat")
+    monkeypatch.setenv("SQLSEED_AI_API_KEY", "test")
+    monkeypatch.setenv("SQLSEED_AI_TOOL_CALLING_PROTOCOL", "none")
+    requests: list[dict[str, object]] = []
+    with _completion_server([(_VALID_JSON, "stop")], requests, completion_tokens=completion_tokens) as base_url:
+        result = CliRunner().invoke(
+            ai_suggest, _arguments(database, output, base_url, ["--verify", "--model", "synthetic"])
+        )
+    assert result.exit_code == 0, result.output
+    assert len(requests) == 1 and requests[0]["stream"] is True
+    assert "Done" in result.output
+    if completion_tokens is None:
+        assert "tokens)" not in result.output
+    else:
+        assert f"Done ({completion_tokens} completion tokens)" in result.output
+    assert yaml.safe_load(output.read_text())["tables"][0]["name"] == "events"
+    assert database.read_bytes() == before

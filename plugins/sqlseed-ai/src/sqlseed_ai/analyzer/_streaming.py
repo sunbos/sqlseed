@@ -144,7 +144,7 @@ class StreamingHandlerMixin(_InteractionLoggingMixin):
         on_progress: ProgressCallback | None,
         *,
         strict_json: bool = False,
-    ) -> tuple[str, int]:
+    ) -> tuple[str, int, int | None]:
         """Collect content from a streaming response.
 
         Args:
@@ -153,14 +153,19 @@ class StreamingHandlerMixin(_InteractionLoggingMixin):
             strict_json: Reject streams explicitly terminated by an output limit.
 
         Returns:
-            (collected_content, token_count)
+            The content, number of content chunks and backend-reported completion tokens.
         """
         collected_content: list[str] = []
-        token_count = 0
+        chunk_count = 0
         reasoning_count = 0
         truncated = False
+        completion_tokens: int | None = None
 
         for chunk in stream:
+            # Some providers send usage in a separate final chunk with no choices.
+            reported = getattr(getattr(chunk, "usage", None), "completion_tokens", None)
+            if type(reported) is int and reported >= 0:
+                completion_tokens = reported
             if not chunk.choices:
                 continue
             if strict_json and chunk.choices[0].finish_reason == "length":
@@ -176,12 +181,12 @@ class StreamingHandlerMixin(_InteractionLoggingMixin):
                 continue
             token = delta.content
             collected_content.append(token)
-            token_count += 1
-            _report_stream_progress(on_progress, token, token_count)
+            chunk_count += 1
+            _report_stream_progress(on_progress, token, chunk_count)
 
         if truncated:
             raise JSONResponseError("truncated_response")
-        return "".join(collected_content), token_count
+        return "".join(collected_content), chunk_count, completion_tokens
 
     def _parse_stream_content(self, content: str, *, preserve_names: bool, strict_json: bool) -> dict[str, Any]:
         """Apply the caller-selected parsing policy to collected stream content."""
@@ -230,10 +235,12 @@ class StreamingHandlerMixin(_InteractionLoggingMixin):
             stream = self._create_streaming_response(client, kwargs, strict_json=strict_json)
             resources.callback(stream.close)
 
-            content, token_count = self._collect_stream_chunks(stream, on_progress, strict_json=strict_json)
+            content, chunk_count, completion_tokens = self._collect_stream_chunks(
+                stream, on_progress, strict_json=strict_json
+            )
 
             if on_progress:
-                on_progress("parsing", {"tokens": token_count})
+                on_progress("parsing", {"tokens": chunk_count})
 
             actual_model = model or (self._config.model if self._config else "unknown")
             elapsed = time.time() - start_time
@@ -271,7 +278,10 @@ class StreamingHandlerMixin(_InteractionLoggingMixin):
             result = self._parse_stream_content(content, preserve_names=preserve_names, strict_json=strict_json)
 
             if on_progress:
-                on_progress("done", {"tokens": token_count, "model": actual_model})
+                info: dict[str, Any] = {"tokens": chunk_count, "model": actual_model}
+                if completion_tokens is not None:
+                    info["completion_tokens"] = completion_tokens
+                on_progress("done", info)
 
             return result
 

@@ -131,7 +131,10 @@ def payment_plan(conn_id: str, body: PaymentPlanRequest) -> dict[str, Any]:
 
 @router.post("/payments/{conn_id}/cancel")
 def cancel_payment(conn_id: str, body: PaymentPlanIdentity) -> dict[str, bool]:
-    with _request_errors(), state.connection_operation(conn_id):
+    with _request_errors():
+        # This operation only changes workspace consent. The store binds the
+        # exact plan to its connection and serializes cancellation with claim.
+        state.get_connection(conn_id)
         get_store().cancel_payment_plan(body.id, conn_id)
         return {"ok": True}
 
