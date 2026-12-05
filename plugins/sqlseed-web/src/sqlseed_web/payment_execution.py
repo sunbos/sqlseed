@@ -6,11 +6,14 @@ import json
 import re
 import sqlite3
 import time
+from _thread import LockType
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import datetime
 from pathlib import Path
+from threading import Lock
 from typing import TYPE_CHECKING, Any
+from weakref import WeakValueDictionary
 
 import yaml
 from sqlseed._utils.logger import get_logger
@@ -23,13 +26,13 @@ from sqlseed_web.messages import message as tr
 from sqlseed_web.payment_scenario import (
     MAX_SAFE_CENTS,
     _schema_block,
-    order_reason,
+    order_state,
     read_rules,
     valid_time,
     writable_file,
 )
 from sqlseed_web.runtime_lifecycle import start_background
-from sqlseed_web.sqlite_target import existing_sqlite_connection_target
+from sqlseed_web.sqlite_target import existing_sqlite_connection_target, sqlite_target
 from sqlseed_web.state import ConnectionBusyError, state
 from sqlseed_web.workbench_runtime import WorkbenchError
 from sqlseed_web.workbench_schema import _digest, _target_identity
@@ -76,17 +79,19 @@ def numeric_keys(keys: list[list[str | int]]) -> list[list[int]]:
     return result
 
 
+def _selected_rows(db: sqlite3.Connection, keys: list[list[int]]) -> list[dict[str, Any]]:
+    return [
+        order_state(tenant, order, status, cents, paid_at, captured, used, found=found is not None)
+        for tenant, order, found, status, cents, paid_at, captured, used in db.execute(PREFLIGHT, (json.dumps(keys),))
+    ]
+
+
 def _orders(db: sqlite3.Connection, keys: list[list[int]]) -> list[dict[str, Any]]:
     orders = []
-    for tenant, order, found, status, cents, paid_at, captured, used in db.execute(PREFLIGHT, (json.dumps(keys),)):
-        reason = (
-            order_reason(tenant, order, status, cents, paid_at, captured, used)
-            if found is not None
-            else tr("backend.payments.missing_order")
-        )
-        if reason:
-            raise conflict("rejected", tenant=str(tenant), order=str(order), reason=reason)
-        orders.append({"tenant_id": str(tenant), "order_id": str(order), "amount_cents": cents, "paid_at": paid_at})
+    for row in _selected_rows(db, keys):
+        if not row["eligible"]:
+            raise conflict("rejected", tenant=row["tenant_id"], order=row["order_id"], reason=row["reason"])
+        orders.append({field: row[field] for field in ("tenant_id", "order_id", "amount_cents", "paid_at")})
     if sum(row["amount_cents"] for row in orders) > MAX_SAFE_CENTS:
         raise conflict("total")
     return orders
@@ -170,6 +175,7 @@ def prepare(
         target_key, label = _target_identity(conn)
         store = get_store()
         store.begin_payment_review(conn_id, target_key, draft_id=draft_id, expected_revision=revision)
+        name = store.get_draft(draft_id)["name"] if draft_id else str(tr("backend.payments.task_name"))
         keys = numeric_keys(requested)
         file = _file(conn)
         stamp = _stamp(file)
@@ -189,7 +195,7 @@ def prepare(
                 "target_label": label,
                 "schema_hash": schema_hash,
                 "config_hash": config_hash,
-                "name": str(tr("backend.payments.task_name")),
+                "name": name,
                 "document": document,
                 "orders": orders,
                 "receipt": receipt,
@@ -386,12 +392,13 @@ def receipt(run: dict[str, Any]) -> dict[str, Any]:
             for k in ("id", "draft_id", "revision", "count", "receipt", "rule_id", "rule_source", "table", "yaml")
         },
         "status": run["status"],
-        "committed": False if run["status"] != "interrupted" else None,
+        "committed": False if run["status"] in {"error", "cancelled", "skipped"} else None,
         "committed_total_cents": None,
         "total_cents": plan["total_cents"],
         "rows": [],
         "audit_ok": False,
         "error": run.get("error"),
+        **{k: run[k] for k in ("error_key", "error_params") if k in run},
     }
 
 
@@ -459,7 +466,10 @@ def get_payment_run(conn_id: str, run_id: str, *, verify: bool = False) -> dict[
         if run["status"] not in {"done", "interrupted"}:
             raise conflict("not_ready")
         with state.connection_operation(conn_id) as conn:
-            path = _file(conn)
+            target = sqlite_target(conn.target, conn.conn_id)
+            if target is None or target.kind != "sqlite":
+                raise conflict("file_only")
+            path = Path(target.value)
             if _stamp(path) != run["payment_plan"]["target_stamp"]:
                 raise conflict("stale")
             with _snapshot(path) as db:
@@ -467,7 +477,23 @@ def get_payment_run(conn_id: str, run_id: str, *, verify: bool = False) -> dict[
     return result
 
 
+_CLAIM_LOCK = Lock()
+_CLAIMS: WeakValueDictionary[str, LockType] = WeakValueDictionary()
+
+
 def apply(conn_id: str, plan_id: str) -> dict[str, Any]:
+    # Serialize the short reservation-to-run-record window only for the same
+    # reviewed identity. The lifetime of the write remains owned by UIState.
+    with _CLAIM_LOCK:
+        lock = _CLAIMS.get(plan_id)
+        if lock is None:
+            lock = Lock()
+            _CLAIMS[plan_id] = lock
+    with lock:
+        return _accept(conn_id, plan_id)
+
+
+def _accept(conn_id: str, plan_id: str) -> dict[str, Any]:
     store = get_store()
     plan = store.get_payment_plan(plan_id)
     conn = state.get_connection(conn_id)
@@ -504,3 +530,59 @@ def apply(conn_id: str, plan_id: str) -> dict[str, Any]:
         state.complete_job(job.job_id, error=detail)
         raise
     return receipt(run)
+
+
+def _empty_selection(draft: dict[str, Any]) -> dict[str, Any]:
+    tables = draft["document"].get("tables", [])
+    reviewed = tables[0]["foreign_key_targets"]["keys"] if tables else []
+    return {
+        **{k: draft[k] for k in ("id", "revision", "target_key", "name", "receipt", "rule_id")},
+        "kind": "payment",
+        "reviewed_keys": [[str(tenant), str(order)] for tenant, order in reviewed],
+        "count": len(reviewed),
+        "yaml": draft["yaml"],
+        "draft_id": draft["id"],
+        "keys": [],
+    }
+
+
+def payment_draft(conn_id: str, draft_id: str, *, include_orders: bool = False) -> dict[str, Any]:
+    with state.connection_operation(conn_id) as conn:
+        record = get_store().get_draft(draft_id)
+        if record.get("kind") != "payment" or record["target_key"] != _target_identity(conn)[0]:
+            raise conflict("wrong_target")
+        draft = _empty_selection(record)
+        if include_orders:
+            draft["reviewed_orders"] = []
+            if draft["reviewed_keys"]:
+                target = sqlite_target(conn.target, conn.conn_id)
+                if target is None or target.kind != "sqlite":
+                    raise conflict("file_only")
+                with _snapshot(Path(target.value)) as db:
+                    if blocked := _schema_block(db):
+                        raise WorkbenchError(blocked, code="payment_ineligible", status=409)
+                    draft["reviewed_orders"] = _selected_rows(db, numeric_keys(draft["reviewed_keys"]))
+        return draft
+
+
+def reuse(conn_id: str, run_id: str | None, draft_id: str | None, revision: int | None) -> dict[str, Any]:
+    with state.connection_operation(conn_id) as conn:
+        record = get_store().new_payment_template(
+            conn_id, _target_identity(conn)[0], run_id=run_id, draft_id=draft_id, expected_revision=revision
+        )
+        return _empty_selection(record)
+
+
+def history(target_key: str) -> list[dict[str, Any]]:
+    result = []
+    for run in get_store().list_payment_runs(target_key):
+        data = receipt(run)
+        result.append(
+            {
+                **{k: data[k] for k in ("id", "status", "count", "receipt", "committed", "committed_total_cents")},
+                "total_cents": data["committed_total_cents"],
+                "planned_total_cents": run["payment_plan"]["total_cents"],
+                "created_at": run["created_at"],
+            }
+        )
+    return result

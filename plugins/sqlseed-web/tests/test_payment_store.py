@@ -96,3 +96,25 @@ def test_payment_draft_cannot_be_rebound_or_overwritten_by_a_generic_save(tmp_pa
         store.save_payment_plan(dict(payload(), target_key="other"), draft_id=plan["draft_id"], expected_revision=1)
     assert store.get_draft(plan["draft_id"]) == original
     assert store.get_payment_plan(plan["id"]) == plan
+
+
+def test_payment_export_keeps_exact_yaml_and_json_numbers_offline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    import yaml
+
+    from sqlseed_web import workbench
+
+    store = WorkspaceStore(tmp_path / "workspace.sqlite3")
+    monkeypatch.setattr(workbench, "get_store", lambda: store)
+    key = 2**53 + 1
+    document = {"tables": [{"foreign_key_targets": {"columns": ["tenant_id", "order_id"], "keys": [[1, key]]}}]}
+    raw_yaml = yaml.safe_dump(document)
+    safe = json.loads(json.dumps(document).replace(str(key), f'"{key}"'))
+    plan = store.save_payment_plan(dict(payload(), document=safe, yaml=raw_yaml))
+    exported = workbench.export_draft(plan["draft_id"])
+    assert exported["yaml"] == raw_yaml
+    assert json.loads(exported["json_text"]) == document
+    assert exported["json"] == safe

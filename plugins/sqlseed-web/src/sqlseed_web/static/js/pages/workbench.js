@@ -481,9 +481,8 @@ export async function mount() {
   directoryMedia?.removeEventListener?.('change', syncDirectoryLayout);
   directoryMedia = window.matchMedia?.('(max-width: 760px)') || null;
   directoryMedia?.addEventListener?.('change', syncDirectoryLayout);
-  const version = ++active,
-    mountedRoot = root,
-    requestedHash = location.hash;
+  const version = ++active, mountedRoot = root;
+  let requestedHash = location.hash;
   const currentMount = () => version === active && root === mountedRoot && root?.isConnected && location.hash === requestedHash;
   try {
     if (!store.connId) {
@@ -494,7 +493,13 @@ export async function mount() {
     }
     if (new URLSearchParams(requestedHash.split('?')[1]).get('task') === 'payments') {
       session = null;
-      paymentView = mountPayments({root, taskBar, connId: store.connId, currentMount, requestedHash});
+      const replaceRoute = suffix => {
+        if (!currentMount()) return;
+        const next = '#/workbench?task=payments' + suffix;
+        history.replaceState(history.state, '', next);
+        requestedHash = next;
+      };
+      paymentView = mountPayments({root, taskBar, connId:store.connId, currentMount, requestedHash, replaceRoute});
       await paymentView.ready;
       return;
     }

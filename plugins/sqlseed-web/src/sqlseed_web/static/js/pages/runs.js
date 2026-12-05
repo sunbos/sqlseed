@@ -1,5 +1,6 @@
 import {tr, appendContent, joinText, formatNumber, formatDate, setText, setAttr, replaceContent, errorText, serverText, serverMessages, isLocalized} from '../i18n.js';
 import '../i18n/messages/runs.js';
+import '../i18n/messages/payments.js';
 import { h, get } from '../api.js';
 import { button, createDisclosureCard, download, valueText } from '../workbench/ui.js';
 import { trackScrollActivity } from '../components/scroll-activity.js';
@@ -300,6 +301,20 @@ function atomicRunNotices(run, replacement) {
   return notices;
 }
 function drawRun(run) {
+  if (run.kind === 'payment') {
+    clearDetailTrackers();
+    const plan = run.payment_plan || {};
+    const snapshot = run.payment_receipt;
+    const href = '#/workbench?task=payments&run=' + encodeURIComponent(run.id);
+    replaceContent(detail, h('div', {class:'run-heading'}, h('h2', {}, run.name || tr('payments.title')), status(run.status)),
+      h('p', {class:'run-target'}, run.target_label),
+      h('p', {}, snapshot?.committed ? tr('payments.submitted', {count:snapshot.count, amount:formatNumber(snapshot.committed_total_cents)})
+        : tr('payments.planFacts', {count:plan.count ?? 0, amount:formatNumber(plan.total_cents ?? 0)})),
+      h('p', {}, tr('payments.configFacts',{rule:plan.rule_id || '—'})),
+      h('a',{href, class:'btn wb-button primary wb-primary'}, tr('payments.openReceipt')));
+    detail.dataset.runId = String(run.id);
+    return;
+  }
   const focusedKey = captureRunView(run);
   tableScrollTracker?.destroy();
   const recovery = remainingRun(run);

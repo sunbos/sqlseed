@@ -172,23 +172,40 @@ def order_reason(
     return ""
 
 
+def order_state(
+    tenant: Any,
+    order: Any,
+    status: Any,
+    cents: Any,
+    paid_at: Any,
+    captured: Any,
+    number_used: Any,
+    *,
+    found: bool = True,
+) -> dict[str, Any]:
+    reason = (
+        order_reason(tenant, order, status, cents, paid_at, captured, number_used)
+        if found
+        else tr("backend.payments.missing_order")
+    )
+    return {
+        "tenant_id": str(tenant),
+        "order_id": str(order),
+        "amount_cents": cents if type(cents) is int and abs(cents) <= MAX_SAFE_CENTS else None,
+        "paid_at": paid_at if isinstance(paid_at, str) else None,
+        "status": status if isinstance(status, str) else "",
+        "eligible": not reason,
+        "reason": reason,
+    }
+
+
 def read_orders(db: sqlite3.Connection, offset: int, limit: int) -> tuple[list[dict[str, Any]], bool]:
-    orders = []
-    for tenant, order, status, cents, paid_at, captured, number_used in db.execute(
-        ORDER_ROWS + " ORDER BY o.paid_at IS NULL, o.paid_at, o.tenant_id, o.id", (limit + 1, offset)
-    ):
-        reason = order_reason(tenant, order, status, cents, paid_at, captured, number_used)
-        orders.append(
-            {
-                "tenant_id": str(tenant),
-                "order_id": str(order),
-                "amount_cents": cents if type(cents) is int and abs(cents) <= MAX_SAFE_CENTS else None,
-                "paid_at": paid_at if isinstance(paid_at, str) else None,
-                "status": status if isinstance(status, str) else "",
-                "eligible": not reason,
-                "reason": reason,
-            }
+    orders = [
+        order_state(*row)
+        for row in db.execute(
+            ORDER_ROWS + " ORDER BY o.paid_at IS NULL, o.paid_at, o.tenant_id, o.id", (limit + 1, offset)
         )
+    ]
     has_more = len(orders) > limit
     orders = orders[:limit]
     orders.sort(key=lambda row: not row["eligible"])

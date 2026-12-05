@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http import HTTPStatus
@@ -153,10 +154,32 @@ def verify_payment(conn_id: str, run_id: str) -> dict[str, Any]:
         return payment_execution.get_payment_run(conn_id, run_id, verify=True)
 
 
+class PaymentOriginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run_id: str | None = Field(default=None, min_length=1, max_length=128)
+    draft_id: str | None = Field(default=None, min_length=1, max_length=128)
+    revision: int | None = Field(default=None, ge=1, strict=True)
+
+
+@router.get("/payments/{conn_id}/drafts/{draft_id}")
+def payment_draft(conn_id: str, draft_id: str, include_orders: bool = False) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.payment_draft(conn_id, draft_id, include_orders=include_orders)
+
+
+@router.post("/payments/{conn_id}/reuse")
+def reuse_payment(conn_id: str, body: PaymentOriginRequest) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.reuse(conn_id, body.run_id, body.draft_id, body.revision)
+
+
 @router.get("/payments/{conn_id}/state")
 def payments_state(conn_id: str) -> dict[str, Any]:
     with _request_errors(), state.connection_operation(conn_id) as conn:
-        return payment_state(conn)
+        result = payment_state(conn)
+        recent = payment_execution.history(result["target_key"])
+        result.update(runs=recent, active_run=recent[0]["id"] if recent else None)
+        return result
 
 
 @router.get("/payments/{conn_id}/orders")
@@ -318,6 +341,18 @@ def export_draft(draft_id: str) -> dict[str, Any]:
     """Export the saved document without reopening a business database."""
     with _request_errors():
         record = get_store().get_draft(draft_id)
+        if record.get("kind") == "payment":
+            # The UI document represents SQLite IDs as decimal strings. Export
+            # the original Core types without round-tripping integers through JS.
+            original = record["yaml"]
+            return {
+                "id": record["id"],
+                "name": record["name"],
+                "revision": record["revision"],
+                "json": record["document"],
+                "yaml": original,
+                "json_text": json.dumps(yaml.safe_load(original), ensure_ascii=False, indent=2),
+            }
         return {
             "id": record["id"],
             "name": record["name"],

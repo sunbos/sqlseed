@@ -1,5 +1,6 @@
 import {tr, t, joinText, formatNumber, formatDate, setText, setAttr, appendContent, replaceContent, errorText} from '../i18n.js';
 import '../i18n/messages/configurations.js';
+import '../i18n/messages/payments.js';
 import { h, get, api, store, safeTargetLabel } from '../api.js';
 import { button, createSearchControl, modal, download, icon } from '../workbench/ui.js';
 import { createSelectAllController } from '../components/select-all.js';
@@ -251,13 +252,13 @@ function drawList() {
       class: 'config-target'
     }, icon('database'), record.target_label || tr('configurations.unknownTarget')), h('p', {
       class: 'config-facts'
-    }, tr('configurations.facts', {count: tables.length, value: formatNumber(tables.length), rows: planned, provider, locale: document.locale || tr('configurations.unsetLocale')})), h('p', {
+    }, record.kind === 'payment' ? tr('payments.configFacts', {rule:record.rule_id}) : tr('configurations.facts', {count: tables.length, value: formatNumber(tables.length), rows: planned, provider, locale: document.locale || tr('configurations.unsetLocale')})), h('p', {
       class: 'config-updated muted'
     }, tr('configurations.lastSaved', {date: savedTime(record.updated_at)}))), h('div', {
       class: 'config-card-actions',
       role: 'group',
       'aria-label': tr('configurations.recordActions', {name: record.name})
-    }, workbenchLink(tr('configurations.open'), `draft=${encodeURIComponent(record.id)}`), button(tr('configurations.copy'), () => editName(record, true), {text: true, 'data-config-mutation': true}), button(tr('configurations.rename'), () => editName(record, false), {text: true, 'data-config-mutation': true}), button(tr('configurations.export'), () => exportConfig(record), {
+    }, workbenchLink(tr('configurations.open'), `${record.kind === 'payment' ? 'task=payments&' : ''}draft=${encodeURIComponent(record.id)}`), button(tr('configurations.copy'), () => editName(record, true), {text: true, 'data-config-mutation': true}), button(tr('configurations.rename'), () => editName(record, false), {text: true, 'data-config-mutation': true}), button(tr('configurations.export'), () => exportConfig(record), {
       glyph: 'download'
     }), button(tr('configurations.delete'), () => deleteConfig(record), {
       danger: true, class: 'config-delete', 'data-config-mutation': true
@@ -587,7 +588,7 @@ function exportConfig(record) {
         return;
       }
       const name = String(saved.name || 'sqlseed').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 80) || 'sqlseed';
-      download(`${name}.${format === 'JSON' ? 'json' : 'yaml'}`, format === 'JSON' ? JSON.stringify(saved.json, null, 2) : saved.yaml, format === 'JSON' ? 'application/json' : 'application/yaml');
+      download(`${name}.${format === 'JSON' ? 'json' : 'yaml'}`, format === 'JSON' ? saved.json_text ?? JSON.stringify(saved.json, null, 2) : saved.yaml, format === 'JSON' ? 'application/json' : 'application/yaml');
       setText(result, tr('configurations.exported', {revision: saved.revision, format}));
     } catch (error) {
       if (context.current()) {

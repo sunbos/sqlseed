@@ -29,6 +29,11 @@ def connected(client: TestClient, target: str) -> Iterator[str]:
         assert client.delete(f"/api/connections/{connection_id}").status_code == 200
 
 
+@pytest.fixture(autouse=True)
+def isolated_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SQLSEED_WEB_WORKSPACE_PATH", str(tmp_path / "workspace.db"))
+
+
 @pytest.fixture
 def business_db(tmp_path: Path) -> Path:
     from examples.scenario_lab.build import build_database
@@ -301,7 +306,7 @@ def test_concurrent_http_confirmations_and_second_set(
         with ThreadPoolExecutor(2) as pool:
             attempts = [pool.submit(client.post, f"{base}/apply", json={"id": plan["id"]}) for _ in range(2)]
             statuses = [future.result().status_code for future in attempts]
-        assert 202 in statuses and set(statuses) <= {202, 409}
+        assert statuses == [202, 202]
         assert wait_receipt(client, base, plan["id"])["committed_total_cents"] == 15864
         more = client.post(
             f"{base}/plan", json={"keys": [["2", "92501"], ["1", "91501"]], "receipt": "tenant_summary"}
@@ -387,3 +392,265 @@ def test_failed_reselection_invalidates_only_current_approval(
             assert submitted.status_code in {404, 409}
         with sqlite_connection(business_db) as db:
             assert db.execute("SELECT COUNT(*) FROM payments").fetchone() == ((5 if stale else 2),)
+
+
+def test_simultaneous_confirmation_during_reservation_before_run_is_durable(
+    business_db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event, Lock
+
+    from sqlseed_web import payment_execution
+    from sqlseed_web.workbench_store import WorkspaceStore
+
+    monkeypatch.setenv("SQLSEED_WEB_WORKSPACE_PATH", str(tmp_path / "workspace.db"))
+    reserved, contender = Event(), Event()
+    original = WorkspaceStore.claim_payment_plan
+
+    def paused_claim(self, *args):
+        reserved.set()
+        assert contender.wait(5)
+        return original(self, *args)
+
+    class ObservedLock:
+        def __init__(self):
+            self.lock = Lock()
+
+        def __enter__(self):
+            if self.lock.locked():
+                contender.set()
+            self.lock.acquire()
+
+        def __exit__(self, *_):
+            self.lock.release()
+
+    monkeypatch.setattr(WorkspaceStore, "claim_payment_plan", paused_claim)
+    with TestClient(create_app()) as client, connected(client, str(business_db)) as conn:
+        base = f"/api/workbench/payments/{conn}"
+        plan = client.post(f"{base}/plan", json=THREE).json()
+        lock = ObservedLock()
+        payment_execution._CLAIMS[plan["id"]] = lock
+        with ThreadPoolExecutor(2) as pool:
+            one = pool.submit(client.post, base + "/apply", json={"id": plan["id"]})
+            assert reserved.wait(5)
+            two = pool.submit(client.post, base + "/apply", json={"id": plan["id"]})
+            replies = [one.result(), two.result()]
+        assert [reply.status_code for reply in replies] == [202, 202]
+        assert [reply.json()["id"] for reply in replies] == [plan["id"]] * 2
+        assert wait_receipt(client, base, plan["id"])["committed_total_cents"] == 15864
+    with sqlite_connection(business_db) as db:
+        assert db.execute("SELECT count(*) FROM payments").fetchone() == (5,)
+
+
+@contextmanager
+def process_client(directory: Path) -> Iterator:
+    """Start a fresh interpreter, UIState registry and WorkspaceStore against the same files."""
+    import subprocess
+    import sys
+    import time
+
+    import httpx
+
+    port_file = directory / "http-port"
+    port_file.unlink(missing_ok=True)
+    cmd = """
+import pathlib,socket,sys,uvicorn
+with socket.socket() as server:
+    server.bind(('127.0.0.1',0))
+    server.listen(64)
+    pathlib.Path(sys.argv[1]).write_text(str(server.getsockname()[1]))
+    config=uvicorn.Config('sqlseed_web._application:create_app',factory=True,log_level='error')
+    uvicorn.Server(config).run(sockets=[server])
+"""
+    with (directory / "server.log").open("ab") as log:
+        process = subprocess.Popen([sys.executable, "-c", cmd, str(port_file)], stdout=log, stderr=log)
+        try:
+            for _ in range(400):
+                assert process.poll() is None, (directory / "server.log").read_text()
+                if port_file.exists() and (port := port_file.read_text()).isdigit():
+                    url = "http://127.0.0.1:" + port
+                    try:
+                        with httpx.Client(base_url=url, trust_env=False, timeout=0.4) as ping:
+                            if ping.get("/api/health").status_code == 200:
+                                break
+                    except httpx.TransportError:
+                        pass
+                time.sleep(0.05)
+            else:
+                pytest.fail("Web worker did not become ready")
+            with httpx.Client(base_url=url, trust_env=False, timeout=10) as client:
+                yield client
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+
+
+def test_real_restart_recovers_facts_and_empty_reusable_templates(business_db: Path, tmp_path: Path) -> None:
+    import yaml
+
+    with process_client(tmp_path) as client, connected(client, str(business_db)) as conn:
+        old = f"/api/workbench/payments/{conn}"
+        review = client.post(old + "/plan", json=THREE).json()
+        assert client.post(old + "/apply", json={"id": review["id"]}).status_code == 202
+        submitted = wait_receipt(client, old, review["id"])
+        pending = client.post(old + "/plan", json={"keys": [["2", "92501"]], "receipt": "detail"}).json()
+    with sqlite_connection(business_db) as db:
+        db.execute("UPDATE payments SET amount_cents=5801 WHERE order_id=91002")
+    with (
+        process_client(tmp_path) as client,
+        connected(client, str(business_db)) as conn,
+        connected(client, str(tmp_path / "other.db")) as other,
+    ):
+        base = f"/api/workbench/payments/{conn}"
+        assert client.get(base + "/state").json()["active_run"] == review["id"]
+        assert client.get(base + "/runs/" + review["id"]).json() == submitted
+        assert client.post(base + "/apply", json={"id": review["id"]}).status_code == 409
+        assert client.post(base + "/apply", json={"id": pending["id"]}).status_code in {404, 409}
+        assert client.get(old + "/state").status_code == 404
+        foreign = f"/api/workbench/payments/{other}"
+        assert client.get(foreign + "/runs/" + review["id"]).status_code == 409
+        assert client.get(foreign + "/drafts/" + review["draft_id"]).status_code == 409
+        assert client.post(foreign + "/reuse", json={"run_id": review["id"]}).status_code == 409
+        opened = client.get(base + "/drafts/" + review["draft_id"]).json()
+        assert opened["keys"] == [] and opened["receipt"] == "detail"
+        assert opened["reviewed_keys"] == THREE["keys"] and opened["count"] == 3 and opened["yaml"] == review["yaml"]
+        by_run = client.post(base + "/reuse", json={"run_id": review["id"]}).json()
+        assert by_run["keys"] == [] and by_run["draft_id"] != review["draft_id"]
+        assert client.post(base + "/apply", json={"id": by_run["draft_id"]}).status_code in {404, 409}
+        exported = client.get("/api/workbench/drafts/" + by_run["id"] + "/export").json()
+        assert (
+            yaml.safe_load(exported["yaml"])
+            == exported["json"]
+            == {"provider": "base", "optimize_pragma": False, "tables": []}
+        )
+        assert client.post(base + "/reuse", json={"draft_id": review["draft_id"], "revision": 123}).status_code == 409
+        actual = client.post(
+            base + "/reuse", json={"draft_id": review["draft_id"], "revision": review["revision"]}
+        ).json()
+        assert actual["keys"] == [] and actual["id"] != by_run["id"]
+        ro = client.post(
+            "/api/connections",
+            json={"provider": "base", "url": "sqlite:///" + business_db.as_uri() + "?mode=ro&uri=true"},
+        ).json()["conn_id"]
+        try:
+            readonly = f"/api/workbench/payments/{ro}"
+            assert not client.get(readonly + "/state").json()["compatible"]
+            audit = client.get(readonly + "/runs/" + review["id"] + "/verify").json()
+            assert audit["committed_total_cents"] == 15864 and audit["total_cents"] == 15865
+            assert client.get(readonly + "/runs/" + review["id"]).json() == submitted
+        finally:
+            client.delete("/api/connections/" + ro)
+        next_review = client.post(
+            base + "/plan",
+            json={
+                "keys": [["2", "92501"], ["1", "91501"]],
+                "receipt": actual["receipt"],
+                "draft_id": actual["id"],
+                "revision": actual["revision"],
+            },
+        ).json()
+        assert next_review["revision"] == actual["revision"] + 1 and next_review["total_cents"] == 6878
+    with sqlite_connection(business_db) as db:
+        assert db.execute("SELECT count(*) FROM payments").fetchone() == (5,)
+
+
+def test_reconciliation_counts_captures_with_null_payment_id(tmp_path: Path) -> None:
+    from sqlseed_web.payment_execution import reconcile
+    from sqlseed_web.payment_scenario import _schema_block
+
+    stamp = "2026-01-01 13:14:15"
+    with sqlite_connection(tmp_path / "nullable.db") as db:
+        db.executescript("""
+            CREATE TABLE orders (id INTEGER PRIMARY KEY,tenant_id INTEGER NOT NULL,status TEXT,
+                                 paid_at TEXT,total_cents INTEGER,UNIQUE(tenant_id,id));
+            CREATE TABLE payments (id INT,tenant_id INTEGER,order_id INTEGER,payment_no TEXT,
+                                   status TEXT,method TEXT,paid_at TEXT,amount_cents INTEGER,
+                                   UNIQUE(tenant_id,payment_no),FOREIGN KEY(tenant_id,order_id) REFERENCES orders(tenant_id,id));
+        """)
+        db.execute("INSERT INTO orders VALUES(9,1,'paid',?,100)", (stamp,))
+        db.executemany(
+            "INSERT INTO payments VALUES(?,1,9,?,'captured','card',?,?)",
+            [
+                (1, "P2-1-9", stamp, 100),
+                (None, "other", stamp, 50),
+            ],
+        )
+        assert _schema_block(db) is None
+        current = reconcile(
+            db, {"orders": [{"tenant_id": "1", "order_id": "9", "amount_cents": 100, "paid_at": stamp}]}
+        )
+        assert not current["audit_ok"]
+        assert (current["total_cents"], current["rows"][0]["delta_cents"], current["rows"][0]["matched"]) == (
+            150,
+            50,
+            False,
+        )
+
+
+def test_current_draft_orders_include_missing_ineligible_and_beyond_first_page(business_db: Path) -> None:
+    keys = [["2", "92501"], ["1", "91501"], ["1", "91002"]]
+    with TestClient(create_app()) as client, connected(client, str(business_db)) as conn:
+        base = "/api/workbench/payments/" + conn
+        review = client.post(base + "/plan", json={"keys": keys, "receipt": "detail"}).json()
+        with sqlite_connection(business_db) as db:
+            db.execute("UPDATE orders SET subtotal_cents=4510 WHERE id=92501")
+            db.execute("""INSERT INTO payments(tenant_id,order_id,payment_no,method,amount_cents,status,paid_at)
+                SELECT tenant_id,id,'late-capture','card',total_cents,'captured',paid_at FROM orders WHERE id=91501""")
+            db.execute("DELETE FROM order_items WHERE order_id=91002")
+            db.execute("DELETE FROM orders WHERE id=91002")
+            db.executemany(
+                """INSERT INTO orders(id,tenant_id,customer_id,shipping_address_id,order_no,status,
+                ordered_at,promised_at,paid_at,subtotal_cents) VALUES(?,1,1021,1031,?,'paid',
+                '2024-01-01 00:00:00','2024-02-01 00:00:00','2024-01-01 00:01:00',100)""",
+                [(80000 + i, f"earlier-{i}") for i in range(102)],
+            )
+        initial = client.get(base + "/state").json()
+        assert initial["has_more"] and not {row["order_id"] for row in initial["orders"]}.intersection(
+            k[1] for k in keys
+        )
+        url = f"{base}/drafts/{review['draft_id']}"
+        assert "reviewed_orders" not in client.get(url).json()
+        draft = client.get(url, params={"include_orders": True}).json()
+        assert draft["keys"] == [] and draft["reviewed_keys"] == keys
+        rows = draft["reviewed_orders"]
+        assert [[row["tenant_id"], row["order_id"]] for row in rows] == keys
+        assert [(r["eligible"], r["amount_cents"]) for r in rows] == [(True, 4510), (False, 2371), (False, None)]
+        assert [r["reason_key"] for r in rows[1:]] == ["backend.payments.captured", "backend.payments.missing_order"]
+
+
+def test_accepted_payment_has_unknown_commit_until_receipt_is_durable(
+    business_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from threading import Event
+
+    from sqlseed_web.workbench_store import WorkspaceStore
+
+    committed, release = Event(), Event()
+    original = WorkspaceStore.update_run
+
+    def delay_receipt(self, run_id, changes):
+        if "payment_receipt" in changes:
+            committed.set()
+            assert release.wait(10)
+        return original(self, run_id, changes)
+
+    monkeypatch.setattr(WorkspaceStore, "update_run", delay_receipt)
+    with TestClient(create_app()) as client, connected(client, str(business_db)) as conn:
+        base = "/api/workbench/payments/" + conn
+        plan = client.post(base + "/plan", json=THREE).json()
+        try:
+            ack = client.post(base + "/apply", json={"id": plan["id"]}).json()
+            assert ack["status"] == "queued" and ack["committed"] is None
+            assert committed.wait(10)
+            with sqlite_connection(business_db) as db:
+                assert db.execute("SELECT count(*) FROM payments").fetchone() == (5,)
+            now = client.get(base + "/runs/" + plan["id"]).json()
+            replay = client.post(base + "/apply", json={"id": plan["id"]}).json()
+            assert all(r["status"] == "running" and r["committed"] is None for r in (now, replay))
+        finally:
+            release.set()
+        assert wait_receipt(client, base, plan["id"])["committed"] is True

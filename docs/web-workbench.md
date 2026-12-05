@@ -103,6 +103,8 @@ The task checks the schema of `orders` and `payments`. Order IDs must be globall
 
 Select orders, open the plan and review each tenant, order, amount in cents and expected count before confirming. The plan binds the registered connection, draft revision, physical target and rule. Eligibility checks, exact-key generation and reconciliation run together in a SQLite write transaction. Confirming the same accepted request refers to the original run. Changed connections, drafts or order amounts require a fresh review.
 
+Saved payment configurations are available in Configs and accepted requests in Runs. A receipt records the amount and row count at commit. Rechecking reads the current target, so a later correction appears as a difference against that immutable receipt. Use the original target to inspect live data. Reuse starts a separate draft with an empty order selection. After a restart an interrupted run can have an unknown commit outcome. Inspect its stored plan and recheck the target before taking another action.
+
 ## From rules to a run
 
 1. Connect in **Workbench** to load the real schema. Select the tables to generate in the left sidebar and set their row counts beside the current table's title.

@@ -490,3 +490,15 @@ test('configuration table and row counts pluralize independently and retain form
   assert.equal(multiple.document.tables[0].count, 999);
   ui.leave();
 });
+
+test('saved payment configuration exports server JSON text without rounding exact order keys', async () => {
+  const ui = harness({connected:false, records:[config('A', {kind:'payment',rule_id:'ORD-v1'})]});
+  const expected = '{"tables":[{"foreign_key_targets":{"keys":[[9007199254740993,9007199254740995]]}}]}';
+  ui.routes.set('GET /api/workbench/drafts/A/export', () => ({name:'payments',revision:2,
+    json_text:expected, json:JSON.parse(expected), yaml:'tables: []'}));
+  await ui.mount();
+  assert.ok(ui.card('A').querySelector('a[href="#/workbench?task=payments&draft=A"]'));
+  await ui.button('导出', ui.card('A')).click();
+  await ui.button('下载 JSON', ui.dialog()).click();
+  assert.equal(await ui.downloads[0].text(), expected);
+});

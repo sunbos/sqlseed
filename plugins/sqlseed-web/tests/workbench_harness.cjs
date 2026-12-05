@@ -78,7 +78,7 @@ function harness({connected = true, timers = {}, generationDefaults = null} = {}
     throw new Error(`Unexpected network request: ${url}`);
   };
   const bindings = {
-    document, window, store, location, URLSearchParams, TextDecoder, AbortController, ...timers,
+    document, window, store, location, history:{state:null, replaceState:(_state, _title, hash) => {location.hash = hash;}}, URLSearchParams, TextDecoder, AbortController, ...timers,
     ResizeObserver: class {observe() {} disconnect() {}},
     restoreConnection: async () => {},
     fetch: async (url, options = {}) => {

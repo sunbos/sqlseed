@@ -93,6 +93,8 @@ async function paymentFlow(ctx) {
       await call('Fetch.disable');
       const competing = await competingTab;
       assert.equal(competing.data.id,receipt.id,JSON.stringify(competing));
+      note('two independent tabs race the initial claim and receive the same run',
+        {firstRun:receipt.id,secondRun:competing.data.id,secondHttpStatus:competing.status});
       assert.equal(events().slice(mark).filter(e => e.method === 'Fetch.requestPaused').length,1);
     }
     await step('audit');
@@ -115,6 +117,12 @@ async function paymentFlow(ctx) {
   }), first.map(check));
   report.geometry.firstRows = front;
   assert.ok(front.every(r => r.top >= 0 && r.bottom <= r.viewport && r.hittable), JSON.stringify(front));
+  const actionInView = await evaluate(sel => {
+    const button = document.querySelector(sel);
+    const b = button.getBoundingClientRect();
+    return b.top >= 0 && b.bottom <= innerHeight && button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+  },main);
+  assert.ok(actionInView,'primary selection action starts inside viewport');
   await photo('07-order-selection');
   await keyboardFocus(source);
   await key('Enter');

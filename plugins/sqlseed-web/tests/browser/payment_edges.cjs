@@ -57,6 +57,7 @@ async function transactionChecks(ctx) {
   }
   const retry = await request('/apply',{id:prepared.body.id},root);
   assert.equal(retry.status,202);
+  assert.equal(retry.body.id,prepared.body.id);
   await until(async () => (await request('/runs/' + retry.body.id,null,root)).body.status === 'done','same accepted payment run completes');
   verify('lost acceptance response and retried plan produce exactly one reviewed batch','first',interrupted);
   const many = path.join(dir,'long-orders.sqlite3');
@@ -73,9 +74,10 @@ async function transactionChecks(ctx) {
     let host = document.querySelector(sel);
     while (host && !(host.scrollHeight > host.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(host).overflowY))) host = host.parentElement;
     if (!host) host = document.scrollingElement;
-    const header = document.querySelector('thead');
+    const header = host.querySelector('thead th');
     const rect = header?.getBoundingClientRect();
     return {offset:host.scrollTop, name:host.className, height:host.clientHeight, header:rect?.top,
+      hostTop:host.getBoundingClientRect().top, hitTop:rect ? header.contains(document.elementFromPoint(rect.left+10,rect.top+10)) : false,
       page:document.scrollingElement.scrollTop, count:document.querySelectorAll('[data-testid^="select-"]').length};
   },list);
   const before = await measure();
@@ -86,6 +88,7 @@ async function transactionChecks(ctx) {
     return next.offset > before.offset && next;
   },'real wheel movement inside the payment order list');
   assert.equal(after.page,before.page,'scrolling the order list leaves the page in place');
+  assert.ok(Math.abs(after.header-before.header)<=1 && after.hitTop,'column header remains pinned and hit-testable');
   await shot('17-actual-long-order-scroll');
   ctx.note('45 additional real orders exercise native wheel scrolling',{before,after});
 }

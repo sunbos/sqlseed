@@ -95,11 +95,14 @@ async function attachPage(cdp) {
   const point = selector => wait(sel => {
     const node = document.querySelector(sel);
     if (!node || node.disabled || node.closest('[inert]')) return false;
-    node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    const bounds = node.getBoundingClientRect();
-    const x = bounds.x + bounds.width / 2;
-    const y = bounds.y + bounds.height / 2;
-    return bounds.width && bounds.height && node.contains(document.elementFromPoint(x, y)) ? { x, y } : false;
+    for (const block of ['nearest','center']) {
+      node.scrollIntoView({ block, inline: 'nearest', behavior: 'instant' });
+      const bounds = node.getBoundingClientRect();
+      const x = bounds.x + bounds.width / 2;
+      const y = bounds.y + bounds.height / 2;
+      if (bounds.width && bounds.height && node.contains(document.elementFromPoint(x,y))) return {x,y};
+    }
+    return false;
   }, `visible hit target ${selector}`, selector);
   const mouseClick = async ({ x, y }, clickCount = 1) => {
     await call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount });

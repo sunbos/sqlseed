@@ -65,6 +65,8 @@ test('installed workbench payment task against disposable SQLite', {timeout: 900
     if (page) {
       report.http = page.events().filter(e => e.method === 'Network.responseReceived')
         .map(({params: {response:r}}) => ({url:new URL(r.url).pathname, status:r.status}));
+      report.console = page.events().filter(e => e.method === 'Runtime.consoleAPICalled')
+        .map(({params}) => ({level:params.type,message:params.args.map(a => a.value || a.description).join(' ')}));
       report.jsErrors = page.events().filter(e => e.method === 'Runtime.exceptionThrown')
         .map(e => e.params.exceptionDetails.exception?.description || e.params.exceptionDetails.text);
     }
@@ -190,6 +192,11 @@ test('installed workbench payment task against disposable SQLite', {timeout: 900
     }
     const jsErrors = page.events().filter(e => e.method === 'Runtime.exceptionThrown');
     assert.deepEqual(jsErrors, []);
+    const consoleErrors = page.events().filter(e => e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error');
+    assert.deepEqual(consoleErrors, []);
+    const external = page.events().filter(e => e.method === 'Network.requestWillBeSent' &&
+      /^https?:/.test(e.params.request.url) && new URL(e.params.request.url).origin !== origin);
+    assert.deepEqual(external, []);
     report.passed = true;
   } catch (error) {
     report.passed = false;

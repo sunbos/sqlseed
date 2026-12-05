@@ -87,16 +87,41 @@ async function readSaved(ctx) {
   const link = `a[href*="task=payments"][href*="draft=${reviewed.draft_id}"]`;
   await present(link);
   await shot('14-saved-configuration');
+  async function newEmptyDraft() {
+    const mark = page.events().length;
+    await click(tid('reuse'));
+    const response = await until(() => page.events().slice(mark).find(e => e.method === 'Network.responseReceived' &&
+      new URL(e.params.response.url).pathname.endsWith('/reuse')), 'persisted empty draft creation');
+    const fresh = await page.response(new URL(response.params.response.url).pathname,mark);
+    assert.ok(fresh.status >= 200 && fresh.status < 300);
+    assert.notEqual(fresh.body.draft_id,reviewed.draft_id);
+    assert.deepEqual(fresh.body.keys,[]);
+    assert.equal(fresh.body.receipt,reviewed.receipt);
+    await present(tid('search-orders'));
+    assert.deepEqual(await ctx.readChecked(),[]);
+    assert.ok(await page.evaluate(s=>document.querySelector(s).disabled,tid('main-action')));
+    return fresh.body.draft_id;
+  }
+  const opening = page.events().length;
   await click(link);
-  await step('select');
+  await present(tid('reuse'));
+  const savedContent = await page.text(tid('page-step'));
+  for (const order of ['91001','91002','92001']) assert.ok(savedContent.includes(order),savedContent);
+  assert.equal(page.events().slice(opening).some(e => e.method === 'Network.requestWillBeSent' &&
+    e.params.request.method === 'POST'),false,'opening a saved configuration is read-only');
+  await shot('14b-read-only-saved-scope');
+  const fromConfig = await newEmptyDraft();
+  await click('#nav [data-page="configs"]');
+  await click(link);
+  await present(tid('reuse'));
+  for (const order of ['91001','91002','92001']) assert.ok((await page.text(tid('page-step'))).includes(order));
   await openRun({click,present,id:receipt.id});
   await step('audit');
   await reload(page);
   await step('audit');
   await shot('15-restored-receipt');
-  await click(tid('reuse'));
-  await step('select');
-  assert.deepEqual(await ctx.readChecked(),[]);
+  const fromRun = await newEmptyDraft();
+  assert.notEqual(fromConfig,fromRun);
   report.checks.push({event:'receipt and YAML downloaded and validated, saved config and receipt open from their official navigation'});
 }
 
@@ -117,13 +142,15 @@ async function restartAndReconcile(ctx) {
   const previousURL = await page.evaluate(() => location.href);
   await stopServer();
   await start(Number(new URL(origin).port));
-  await page.call('Page.navigate',{url:origin + '/#/runs'});
+  await reload(page);
+  await step('audit');
   await openRun({click,present,id:receipt.id});
   await step('audit');
   assert.match((await text('body')).replace(/[,，]/g,''), /15864/);
   const explicitTarget = await page.evaluate(sel => Boolean(document.querySelector(sel)?.disabled), tid('reconcile'));
   if (explicitTarget) {
     await connect(mismatch);
+    await present(tid('payment-capability') + '[data-status="compatible"]');
     await openRun({click,present,id:receipt.id});
     await step('audit');
   }
@@ -135,6 +162,19 @@ async function restartAndReconcile(ctx) {
   const observed = (await text('body')).replace(/[,，\s]/g,'');
   for (const v of ['15864','15865']) assert.ok(observed.includes(v),observed);
   await shot('16-one-cent-after-restart');
+  const directory = path.join(dir,'verified-download');
+  fs.mkdirSync(directory);
+  await ctx.chrome.cdp.call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:directory});
+  await click(tid('receipt-download'));
+  const name = await until(() => fs.readdirSync(directory).find(file => file.endsWith('.json')), 'verified receipt download');
+  const serialized = fs.readFileSync(path.join(directory,name),'utf8');
+  const artifact = JSON.parse(serialized);
+  assert.equal(artifact.committed_snapshot.committed_total_cents,15864);
+  assert.equal(artifact.current_verification.total_cents,15865);
+  const changed = artifact.current_verification.rows.filter(item => item.delta_cents !== 0);
+  assert.deepEqual(changed.map(r=>[r.tenant_id,r.order_id,r.expected_cents,r.actual_cents,r.delta_cents]),
+    [['1','91002',5800,5801,1]]);
+  ctx.writeArtifact('download-verified-receipt.json',serialized);
   await page.viewport(390,844,true);
   await page.call('Emulation.setEmulatedMedia',{features:[
     {name:'forced-colors',value:'active'},{name:'prefers-reduced-motion',value:'reduce'},
@@ -143,11 +183,23 @@ async function restartAndReconcile(ctx) {
   assert.deepEqual(await page.evaluate(() => [innerWidth,innerHeight,document.documentElement.scrollWidth]),[390,844,390]);
   const fallback = await page.evaluate(() => getComputedStyle(document.querySelector('.pay-bar')).backdropFilter);
   assert.equal(fallback,'none');
+  await page.call('Emulation.setTouchEmulationEnabled',{enabled:true});
+  const detail = row(first[1]) + ' button';
+  await page.evaluate(sel => document.querySelector(sel).scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}),detail);
+  const tap = await page.point(detail);
+  const textLines = await page.evaluate(sel => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector(sel));
+    return new Set([...range.getClientRects()].filter(r => r.width).map(r => r.top)).size;
+  },detail);
+  assert.equal(textLines,1,'the 5-digit order key fits on one line at 390 CSS pixels');
   await shot('18-mobile-one-cent-forced-reduced');
-  await click(row(first[1]) + ' button');
+  await page.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[tap]});
+  await page.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await present('[role="dialog"]');
   await shot('19-mobile-payment-detail');
   await page.key('Escape');
+  await page.call('Emulation.setTouchEmulationEnabled',{enabled:false});
   await page.viewport(983,868);
   await page.call('Emulation.setEmulatedMedia',{features:[]});
   verify('fresh worker reads the original receipt and current cents without rewriting payments','mismatch',mismatch);

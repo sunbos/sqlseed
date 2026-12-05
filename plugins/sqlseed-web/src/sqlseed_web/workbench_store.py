@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
+import yaml
+
 from sqlseed_web.messages import legacy_message as tr_en
 from sqlseed_web.messages import materialize_messages
 from sqlseed_web.messages import message as tr
@@ -370,6 +372,36 @@ class WorkspaceStore:
                 (plan["id"], conn_id, encoded),
             )
         return _decode(encoded)
+
+    def new_payment_template(
+        self, conn_id: str, target_key: str, *, run_id: str | None, draft_id: str | None, expected_revision: int | None
+    ) -> dict[str, Any]:
+        """Start an empty, non-executable draft from an immutable run or the displayed draft revision."""
+        with self._connection(write=True) as db:
+            if run_id is not None and draft_id is None and expected_revision is None:
+                run_row = db.execute("SELECT payload FROM workspace_runs WHERE id=?", (run_id,)).fetchone()
+                if run_row is None:
+                    raise KeyError(run_id)
+                run = _decode(run_row[0])
+                source = run.get("payment_plan", {})
+            elif run_id is None and draft_id is not None and expected_revision is not None:
+                source = self._draft_at_revision(db, draft_id, expected_revision)
+            else:
+                raise ValueError(tr_en("backend.payments.origin"))
+            if source.get("kind") != "payment" or source.get("target_key") != target_key:
+                raise RevisionConflict(tr_en("backend.payments.wrong_target"))
+            document: dict[str, Any] = {"provider": "base", "optimize_pragma": False, "tables": []}
+            template = {
+                **_snapshot({**source, "document": document}),
+                "name": source["name"],
+                "kind": "payment",
+                "receipt": source["receipt"],
+                "rule_id": source["rule_id"],
+                "view_state": {},
+                "yaml": yaml.safe_dump(document, sort_keys=False, allow_unicode=True),
+            }
+            db.execute("DELETE FROM workspace_payment_plans WHERE conn_id=?", (conn_id,))
+            return self._write_draft(db, template, None, None)
 
     def get_payment_plan(self, plan_id: str) -> dict[str, Any]:
         """Locate an outstanding approval or the immutable copy of an accepted request."""

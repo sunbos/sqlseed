@@ -1893,5 +1893,9 @@
   "backend.payments.busy": [
     "目标正在处理另一操作，请检查该运行的状态。",
     "The target is processing another request. Check the run status."
+  ],
+  "backend.payments.origin": [
+    "请选择一份运行记录，或指定配置及其版本。",
+    "Choose a run, or supply a configuration and its revision."
   ]
 }
