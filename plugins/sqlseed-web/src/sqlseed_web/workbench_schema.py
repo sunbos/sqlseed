@@ -21,6 +21,7 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlseed.database.sqlalchemy_adapter import SQLAlchemyAdapter
 from sqlseed.generators._dispatch import GeneratorDispatchMixin
+from sqlseed.generators._protocol import ConfigurationError
 from sqlseed.generators.base_provider import BaseProvider
 
 from sqlseed_web.sqlite_target import sqlite_target
@@ -150,7 +151,7 @@ def _table_schema(conn: Connection, adapter: SQLAlchemyAdapter, inspector: Inspe
             column: jsonable_encoder(asdict(spec))
             for column, spec in conn.orchestrator.get_column_mapping(name).items()
         }
-    except (RuntimeError, ValueError, KeyError, SQLAlchemyError) as exc:
+    except (ConfigurationError, RuntimeError, ValueError, KeyError, SQLAlchemyError) as exc:
         # Reflection must remain useful if the mapping resolver cannot handle
         # one table; exception text can contain credentials or sampled values.
         table["mapping_error"] = f"Generator mapping unavailable ({type(exc).__name__})."

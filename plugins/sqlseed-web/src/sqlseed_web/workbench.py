@@ -10,10 +10,12 @@ from typing import Annotated, Any
 import yaml
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from sqlseed_web.messages import MessageRoute
 from sqlseed_web.messages import message as tr
+from sqlseed_web.payment_scenario import payment_state
 from sqlseed_web.state import ConnectionBusyError, state
 from sqlseed_web.workbench_runtime import (
     WorkbenchError,
@@ -104,6 +106,30 @@ def _request_errors() -> Iterator[None]:
 def connection_schema(conn_id: str) -> dict[str, Any]:
     with _request_errors(), state.connection_operation(conn_id) as conn:
         return inspect_connection(conn)
+
+
+@router.get("/payments/{conn_id}/state")
+def payments_state(conn_id: str) -> dict[str, Any]:
+    with _request_errors(), state.connection_operation(conn_id) as conn:
+        return payment_state(conn)
+
+
+@router.get("/payments/{conn_id}/orders")
+def payment_orders(
+    conn_id: str, offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=200)] = 100
+) -> dict[str, Any]:
+    with _request_errors(), state.connection_operation(conn_id) as conn:
+        result = payment_state(conn, offset=offset, limit=limit)
+        return {key: result[key] for key in ("orders", "has_more", "blocked")}
+
+
+@router.get("/payments/{conn_id}/sources/{fingerprint}", response_class=PlainTextResponse)
+def payment_source(conn_id: str, fingerprint: str) -> PlainTextResponse:
+    with _request_errors(), state.connection_operation(conn_id) as conn:
+        for policy in payment_state(conn, limit=1)["rules"]:
+            if policy["source"] == f"/api/workbench/payments/{conn_id}/sources/{fingerprint}":
+                return PlainTextResponse(policy["source_text"], headers={"X-Content-Type-Options": "nosniff"})
+        raise HTTPException(404)
 
 
 @router.get(

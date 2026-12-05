@@ -1,5 +1,6 @@
 {
   "workbench": {
+    "schema.mappingUnavailable": ["可浏览 {table} 的完整结构。通用生成暂不支持此表的规则映射。", "You can browse the full schema of {table}. General generation does not support its rule mapping yet."],
     "field.resize": ["调整字段抽屉宽度", "Resize field drawer"],
     "field.resizeHelp": ["拖动左缘或使用方向键调整宽度", "Drag the left edge or use the arrow keys to resize"],
     "field.drawerWidth": ["{width} 像素", "{width} pixels"],

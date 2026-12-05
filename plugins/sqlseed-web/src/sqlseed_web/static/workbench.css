@@ -675,3 +675,25 @@ table.wb-clear-scope-review { width:100%; table-layout:fixed; }
 .wb-cycle-references li > p { margin:0 0 7px; font-size:11px; overflow-wrap:anywhere; }
 .wb-cycle-help .btn { max-width:100%; white-space:normal; text-align:left; }
 @media(forced-colors:active) { .wb-cycle-references > li { border-color:CanvasText; } }
+
+.wb-task-switch {
+  display: flex;
+  gap: 4px;
+  inline-size: fit-content;
+  padding: 3px;
+  margin-block-end: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-inset);
+}
+.wb-task-switch .btn { min-height: 30px; }
+.wb-task-switch .btn[aria-pressed="true"] {
+  font-weight: 500;
+  background: var(--surface-raised, var(--paper));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wb-payment-entry { max-width: 68rem; min-width: 0; margin-inline: auto; overflow-wrap: anywhere; }
+.wb-payment-entry h1 { margin-block: 0 0.5em; }
+@media (forced-colors: active) {
+  .wb-task-switch .btn[aria-pressed="true"] { border-color: Highlight; }
+}

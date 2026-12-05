@@ -1,0 +1,5 @@
+ORD-v1 · 每单一笔全额实收 / One full capture per order
+
+每个请求按输入顺序列出完整的 `(tenant_id, order_id)`。每单生成一笔 `captured` 的银行卡支付，金额为该订单的 `total_cents`，时间为该订单的 `paid_at`，单号为 `P2-<tenant_id>-<order_id>`。只接受状态为 `paid`、已有付款时间、应付金额大于零且没有任何 `captured` 流水的订单。已收部分款、既有同号支付、缺失订单及重复目标会让整组请求失败。此夹具的 `orders.id` 全局唯一，两个 `lookup` 以该列读取金额和时间。选单、预检及对账均使用完整租户键。
+
+Use the full (tenant_id, order_id) key. For each paid order with a valid payment time, a positive amount due and no prior capture, append one captured card payment for orders.total_cents at orders.paid_at. Use the reference P2-<tenant_id>-<order_id>. An existing capture, a reused reference, a missing order or a duplicate key rejects the entire group. The amount and time lookups require globally unique order IDs.

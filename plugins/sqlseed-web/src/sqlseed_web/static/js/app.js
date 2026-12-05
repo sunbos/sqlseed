@@ -165,7 +165,8 @@ window.addEventListener('sqlseed:connection-changed', event => {
     // explicit mismatch-recovery picker may continue the exact pending link.
     const keepRequest = store.connId && event.detail?.workbenchRequest === location.hash;
     if (location.hash.split('?')[0] === '#/workbench' && !keepRequest) {
-      history.replaceState(history.state, '', '#/workbench');
+      const paymentTask = new URLSearchParams(location.hash.split('?')[1]).get('task') === 'payments';
+      history.replaceState(history.state, '', paymentTask ? '#/workbench?task=payments' : '#/workbench');
     }
     setConnBadge();
     return render();

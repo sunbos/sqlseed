@@ -5,6 +5,7 @@ import { genLabel, paramLabel } from '../labels.js';
 import { createDropdown } from '../dropdown.js';
 import { readGenerationDefaults } from '../generation-defaults.js';
 import { createSegmentIndicator } from '../segment-motion.js';
+import { mountPayments, taskSwitcher } from '../workbench/payments.js';
 import { WorkbenchSession } from '../workbench/session.js';
 import { openConnectionDialog } from '../workbench/connection.js';
 import { openAIAssistant } from '../workbench/ai.js';
@@ -36,6 +37,7 @@ const pendingSchemas = new Map(),
   pendingActions = new WeakMap(),
   disabledBeforeBusy = new WeakMap();
 const databaseActions = new Map([[save, tr("workbench.action.save")], [showDependencies, tr("workbench.action.checkDependencies")], [showPlan, tr("workbench.action.checkDependencies")], [summary, tr("workbench.action.preparePlan")], [refreshSchema, tr("workbench.action.readSchema")], [configDocument, tr("workbench.action.readDocument")]]);
+let taskBar, paymentView;
 let root,
   session,
   catalog,
@@ -438,9 +440,11 @@ export function render() {
   guidanceIndicator = null;
   active++;
   providerMetadata = null;
+  const paymentTask = new URLSearchParams(location.hash.split('?')[1]).get('task') === 'payments';
+  taskBar = taskSwitcher(paymentTask);
   root = h('div', {
     class: 'page wb-page'
-  }, h('p', {
+  }, taskBar, h('p', {
     class: 'empty wb-empty'
   }, tr("workbench.schema.loading")));
   return root;
@@ -463,7 +467,7 @@ function showMountFailure(error, requestedHash) {
     button(tr("workbench.action.returnDatabase"), () => {location.hash = '#/workbench';}, {primary:true}),
     button(tr("workbench.action.matchDatabase"), () => openConnectionDialog({workbenchRequest:requestedHash}), {glyph:'database'})
   ] : [button(tr("workbench.action.retry"), mount, {primary:true}), button(tr("workbench.action.selectDatabase"), () => openConnectionDialog({}), {glyph:'database'})];
-  replaceContent(root, h('section', {
+  replaceContent(root, taskBar, h('section', {
     class: 'wb-welcome'
   }, h('h2', {}, mismatched ? tr("workbench.welcome.mismatch") : tr("workbench.welcome.failed")), h('p', {
     role: 'alert'
@@ -488,8 +492,14 @@ export async function mount() {
     if (!currentMount()) {
       return;
     }
+    if (new URLSearchParams(requestedHash.split('?')[1]).get('task') === 'payments') {
+      session = null;
+      paymentView = mountPayments({root, taskBar, connId: store.connId, currentMount, requestedHash});
+      await paymentView.ready;
+      return;
+    }
     if (!store.connId) {
-      replaceContent(root, h('section', {
+      replaceContent(root, taskBar, h('section', {
         class: 'wb-welcome'
       }, icon('database'), h('h1', {}, tr("workbench.welcome.title")), h('p', {}, tr("workbench.welcome.help")), h('div', {class:'wb-welcome-actions'}, button(tr("workbench.action.connect"), () => openConnectionDialog({workbenchRequest:requestedHash}), {
         primary: true,
@@ -632,6 +642,8 @@ function restorePreviewReturn(previewOrigin) {
   }
 }
 export function unmount() {
+  paymentView?.destroy();
+  paymentView = null;
   directoryMedia?.removeEventListener?.('change', syncDirectoryLayout);
   directoryMedia = null;
   document.removeEventListener('scroll', trackWorkbenchScroll, true);
@@ -666,7 +678,7 @@ function draw(options = {}) {
   content = h('div', {
     class: 'main wb-content'
   });
-  replaceContent(root, h('section', {
+  replaceContent(root, taskBar, h('section', {
     class: 'heading'
   }, h('div', {
     class: 'title-line'
@@ -1504,6 +1516,10 @@ function drawBody({
   })] : []), h('label', {
     class: 'count-setting'
   }, tr("workbench.count.title"), countControl, h('span', {}, tr("workbench.count.unit"))))));
+  if (table.mapping_error) {
+    appendContent(content, h('p', {class:'wb-notice', 'data-generation-limitation':''},
+      tr('workbench.schema.mappingUnavailable', {table:table.name})));
+  }
   const pages = [['fields', tr("workbench.tab.rules")], ['preview', tr("workbench.tab.preview")], ['graph', tr("workbench.tab.graph")]];
   const tabs = h('div', {
     class: 'tabs',

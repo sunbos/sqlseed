@@ -1,0 +1,113 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { until } = require('./chrome.cjs');
+const tid = name => `[data-testid="${name}"]`;
+
+async function openRun({click, present, id}) {
+  await click('#nav [data-page="runs"]');
+  await present(`[data-run-id="${id}"]`);
+  await click(`[data-run-id="${id}"]`);
+  await click(`a[href*="task=payments"][href*="run=${id}"]`);
+}
+
+async function reload(page) {
+  const token = await page.evaluate(() => {
+    const value = crypto.randomUUID();
+    window.__paymentBrowserDocument = value;
+    return value;
+  });
+  await page.call('Page.reload');
+  await until(async () => {
+    try { return (await page.evaluate(() => window.__paymentBrowserDocument)) !== token; }
+    catch (err) {
+      if (/context/i.test(err.message)) return false;
+      throw err;
+    }
+  }, 'fresh page document');
+}
+
+async function readSaved(ctx) {
+  const {page, chrome, present, click, receipt, reviewed, step, shot, report, dir, writeArtifact} = ctx;
+  const downloadDir = path.join(dir, 'downloads');
+  fs.mkdirSync(downloadDir);
+  await chrome.cdp.call('Browser.setDownloadBehavior', {behavior:'allow', downloadPath:downloadDir, eventsEnabled:true});
+  for (const [control, extension] of [['receipt-download','json'],['yaml-download','yaml']]) {
+    const before = new Set(fs.readdirSync(downloadDir));
+    await click(tid(control));
+    const filename = await until(() => fs.readdirSync(downloadDir).find(name => !before.has(name) && name.endsWith('.' + extension)), 'completed browser download ' + extension);
+    const contents = fs.readFileSync(path.join(downloadDir, filename), 'utf8');
+    if (extension === 'json') {
+      const saved = JSON.parse(contents);
+      const facts = saved.committed_snapshot || saved.snapshot || saved;
+      assert.equal(facts.committed_total_cents ?? facts.total_cents, 15864);
+      assert.equal(facts.count ?? facts.rows.length, 3);
+      for (const entry of [['1','91001',1299],['1','91002',5800],['2','92001',8765]]) {
+        const item = (facts.rows || facts.orders).find(r => r.tenant_id === entry[0] && r.order_id === entry[1]);
+        assert.equal(item.expected_cents ?? item.amount_cents, entry[2]);
+      }
+    } else {
+      for (const expected of ['91001','91002','92001']) assert.match(contents,new RegExp(expected));
+    }
+    writeArtifact('download-' + control + '.' + extension,contents);
+  }
+  await click('#nav [data-page="configs"]');
+  const link = `a[href*="task=payments"][href*="draft=${reviewed.draft_id}"]`;
+  await present(link);
+  await shot('14-saved-configuration');
+  await click(link);
+  await step('select');
+  await openRun({click,present,id:receipt.id});
+  await step('audit');
+  await reload(page);
+  await step('audit');
+  await shot('15-restored-receipt');
+  await click(tid('reuse'));
+  await step('select');
+  assert.deepEqual(await ctx.readChecked(),[]);
+  report.checks.push({event:'receipt and YAML downloaded and validated, saved config and receipt open from their official navigation'});
+}
+
+async function restartAndReconcile(ctx) {
+  const {page, dir, target, base, connect, plan, step, toggleOrder, submit, first, shot, sql, verify, origin,
+    stopServer, start, present, row, note} = ctx;
+  const {click, wait, text} = page;
+  const mismatch = path.join(dir,'postcommit-drift.sqlite3');
+  fs.copyFileSync(base,mismatch);
+  await connect(mismatch);
+  await step('select');
+  for (const item of first) await toggleOrder(item);
+  await plan(first,15864);
+  const receipt = await submit(first,15864);
+  verify('independent drift target initially commits the same reviewed three payments','first',mismatch);
+  sql(mismatch,"UPDATE payments SET amount_cents=5801 WHERE tenant_id=1 AND order_id=91002 AND status='captured'");
+  verify('external one-cent change affects only 91002 in its own fixture','mismatch',mismatch);
+  const previousURL = await page.evaluate(() => location.href);
+  await stopServer();
+  await start(Number(new URL(origin).port));
+  await page.call('Page.navigate',{url:origin + '/#/runs'});
+  await openRun({click,present,id:receipt.id});
+  await step('audit');
+  assert.match((await text('body')).replace(/[,，]/g,''), /15864/);
+  const explicitTarget = await page.evaluate(sel => Boolean(document.querySelector(sel)?.disabled), tid('reconcile'));
+  if (explicitTarget) {
+    await connect(mismatch);
+    await openRun({click,present,id:receipt.id});
+    await step('audit');
+  }
+  await click(tid('reconcile'));
+  await wait(sel => {
+    const r = document.querySelector(sel)?.innerText?.replace(/[,，\s]/g,'');
+    return r && r.includes('5801') && r.includes('+1');
+  }, 'read-only recheck names the exact one-cent discrepancy', row(first[1]));
+  const observed = (await text('body')).replace(/[,，\s]/g,'');
+  for (const v of ['15864','15865']) assert.ok(observed.includes(v),observed);
+  await shot('16-one-cent-after-restart');
+  verify('fresh worker reads the original receipt and current cents without rewriting payments','mismatch',mismatch);
+  verify('second fixture and restart leave primary two confirmed batches untouched','both',target);
+  note('server restart preserved original 15,864 and a live reconciliation identified 15,865 (+1 on 91002)',{previousURL:new URL(previousURL).hash});
+}
+
+module.exports = {readSaved, restartAndReconcile};

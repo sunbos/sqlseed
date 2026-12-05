@@ -49,7 +49,7 @@ test('a queued connection change cannot receive the previous mount after documen
     await ui.mount();
     assert.equal(ui.store.connId, 'B');
     assert.equal(ui.root().querySelectorAll('.wb-field-name').length, 0);
-    assert.equal(ui.root().textContent, '正在读取数据库结构…');
+    assert.equal(ui.root().querySelector('.wb-empty').textContent, '正在读取数据库结构…');
   } finally {
     ui.leave();
     nextSchema.resolve(schema('B'));

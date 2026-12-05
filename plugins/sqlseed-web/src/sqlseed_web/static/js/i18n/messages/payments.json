@@ -1,0 +1,14 @@
+{
+  "payments": {
+    "tasks": ["工作台任务", "Workbench task"],
+    "generic": ["通用生成", "General generation"],
+    "title": ["支付补录", "Record payments"],
+    "choose": ["选择数据库", "Choose database"],
+    "disconnected": ["连接 SQLite 履约数据库后，可查看可补录的订单。", "Connect a SQLite fulfillment database to see eligible orders."],
+    "checking": ["正在检查当前数据库的订单结构和支付口径…", "Checking the order schema and payment rules…"],
+    "compatible": ["{database} 支持按订单补录支付。", "You can record payments for orders in {database}."],
+    "incompatible": ["当前连接无法补录支付", "Payments are unavailable on this connection"],
+    "failed": ["无法读取支付任务", "Could not load the payment task"],
+    "retry": ["重试", "Retry"]
+  }
+}

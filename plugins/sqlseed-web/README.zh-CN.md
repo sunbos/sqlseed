@@ -34,6 +34,8 @@ sqlseed-web
 
 打开 `http://127.0.0.1:8630`。wheel 包含前端，使用时无需 Node 或 npm 构建。PostgreSQL 还需安装 `"sqlseed[postgres]==0.2.7"`。Core 0.2.4 及更早版本缺少本版本所需的共享连接和诊断接口。
 
+当前源码候选可通过 `sqlseed-web --port 0` 启动独立的本机实例，并显示实际监听地址。
+
 开发源码从仓库根同时安装 Core 与 Web：
 
 ```bash

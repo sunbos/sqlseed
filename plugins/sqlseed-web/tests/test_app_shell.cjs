@@ -87,7 +87,7 @@ function routerHarness(hash = '', maintenance = false, supervisedMaintenance = f
   const store = api.store;
   const events = [], loads = [], modules = new Map();
   const location = {hash};
-  const bindings = {document, window, location, store, Event: class {constructor(type) {this.type = type;}},
+  const bindings = {document, window, location, store, URLSearchParams, Event: class {constructor(type) {this.type = type;}},
     history: {state:null, replaceState: (_state, _title, hash) => {location.hash=hash;}},
     openConnectionDialog: () => events.push('connect'), setConnBadge: api.setConnBadge,
     __loadPage: async file => {
@@ -359,3 +359,11 @@ for (const leave of [false, true]) {
     else assert.match(content, /page load failed/);
   });
 }
+
+test('switching the target in payments preserves the task and drops the old receipt intent', async () => {
+  const ui = routerHarness('#/workbench?task=payments&run=old-target');
+  await flush();
+  ui.store.connId = 'B';
+  await ui.window.dispatchEvent('sqlseed:connection-changed');
+  assert.equal(ui.location.hash, '#/workbench?task=payments');
+});

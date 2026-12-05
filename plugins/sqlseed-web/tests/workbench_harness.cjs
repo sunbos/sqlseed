@@ -121,7 +121,9 @@ function harness({connected = true, timers = {}, generationDefaults = null} = {}
   const aiStream=load('workbench/ai-stream.js');
   const adjustment=load('workbench/ai-adjustment.js',{createRuleEditor:vm.runInContext('createRuleEditor',editor),...vm.runInContext('({button})',ui)});
   const ai = load('workbench/ai.js', {openSuggestionAdjustment:adjustment.openSuggestionAdjustment,requestAISuggestions:vm.runInContext('requestAISuggestions',aiStream),fieldAIEligibility,createDropdown:vm.runInContext('createDropdown',dropdown),genLabel:vm.runInContext('genLabel',labels),...vm.runInContext('({button,modal})',ui),AbortController});
+  const payments = load('workbench/payments.js', {button: vm.runInContext('button', ui), openConnectionDialog:connection.openConnectionDialog});
   const context = load('pages/workbench.js', {
+    ...vm.runInContext('({mountPayments, taskSwitcher})', payments),
     openConnectionDialog: connection.openConnectionDialog,
     readGenerationDefaults:vm.runInContext('readGenerationDefaults',defaults),
     ...handoff,

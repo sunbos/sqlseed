@@ -313,7 +313,7 @@ class Supervisor:
                 self.listener = None
 
 
-def run_supervised() -> None:
+def run_supervised(*, port: int = 8630) -> None:
     """Default console launch: plugin changes and recovery remain in the page."""
     stopped = threading.Event()
 
@@ -321,9 +321,10 @@ def run_supervised() -> None:
         stopped.set()
 
     previous = {sig: signal.signal(sig, stop) for sig in (signal.SIGINT, signal.SIGTERM)}
-    supervisor = Supervisor()
+    supervisor = Supervisor(port=port)
     try:
         supervisor.start()
+        print(f"Serving sqlseed-web at http://{supervisor.host}:{supervisor.port}", flush=True)
         while not stopped.wait(0.25):
             supervisor.ensure_worker()
     finally:

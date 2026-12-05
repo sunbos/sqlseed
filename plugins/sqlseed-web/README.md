@@ -42,6 +42,8 @@ Open `http://127.0.0.1:8630`. The wheel includes the frontend; no Node or npm bu
 is needed to use the app. For PostgreSQL, also install `"sqlseed[postgres]==0.2.7"`.
 Core 0.2.4 and older lack the shared connection and diagnostic interfaces required by this version.
 
+The source candidate also accepts `sqlseed-web --port 0` to start a separate loopback instance and print its assigned address.
+
 For development, install local Core and Web together from the repository root:
 
 ```bash
