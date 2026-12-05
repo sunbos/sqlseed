@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Python 3.10 the Web workbench can reconcile and commit a reviewed SQLite payment with the write guard active for the entire transaction.
 - Leaving a payment review can cancel its pending approval while the general workbench reads the schema of the same connection.
 - Streaming AI progress distinguishes content chunks from completion tokens reported by the backend.
 - Regex pattern generation uses the seeded Xeger API shared by rstr 3 and 4. CLI and MCP installations now require a Core version that implements their execution APIs.

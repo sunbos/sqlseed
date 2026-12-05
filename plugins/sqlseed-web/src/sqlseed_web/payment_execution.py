@@ -341,19 +341,18 @@ def _execute(conn: Connection, plan: dict[str, Any]) -> dict[str, Any]:
         if schema != plan["schema_hash"] or rule_hash != plan["rule_hash"] or _orders(db, keys) != plan["orders"]:
             raise conflict("stale")
         table = config.tables[0]
+        # This transaction owns its connection. Keep the write guard through
+        # reconciliation and commit until the orchestrator disposes the engine.
         db.set_authorizer(_payment_writes)
-        try:
-            result = orch.fill_table(
-                table.name,
-                count=table.count,
-                column_configs=table.columns,
-                foreign_key_targets=table.foreign_key_targets,
-                seed=table.seed,
-                batch_size=table.batch_size,
-                skip_ai=True,
-            )
-        finally:
-            db.set_authorizer(None)
+        result = orch.fill_table(
+            table.name,
+            count=table.count,
+            column_configs=table.columns,
+            foreign_key_targets=table.foreign_key_targets,
+            seed=table.seed,
+            batch_size=table.batch_size,
+            skip_ai=True,
+        )
         if result.errors or result.count != plan["count"]:
             raise conflict("write_failed")
         audit = reconcile(db, plan)
