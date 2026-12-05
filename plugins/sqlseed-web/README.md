@@ -42,14 +42,16 @@ Open `http://127.0.0.1:8630`. The wheel includes the frontend; no Node or npm bu
 is needed to use the app. For PostgreSQL, also install `"sqlseed[postgres]==0.2.7"`.
 Core 0.2.4 and older lack the shared connection and diagnostic interfaces required by this version.
 
+The source candidate also accepts `sqlseed-web --port 0` to start a separate loopback instance and print its assigned address.
+
 For development, install local Core and Web together from the repository root:
 
 ```bash
 python -m pip install -e . -e ./plugins/sqlseed-web
 ```
 
-Version 0.2.7 and its source candidates require Core `>=0.2.5.dev0,<0.3` for
-connection-target parsing and diagnostic redaction. Install matching Core and Web
+The payment workbench source candidate requires Core `>=0.2.8.dev26,<0.3` for
+the exact parent-key configuration and write contract. Install matching Core and Web
 versions; do not disable dependency checks to keep an older Core.
 
 ## Interface language
@@ -114,7 +116,7 @@ and [support boundaries](https://sunbos.github.io/sqlseed/maintainable-release/)
 ## Requirements
 
 - Python `>=3.10`
-- `sqlseed>=0.2.5.dev0,<0.3`
+- `sqlseed>=0.2.8.dev26,<0.3`
 - `fastapi>=0.110`
 - `uvicorn>=0.29`
 - `pyyaml>=6.0`

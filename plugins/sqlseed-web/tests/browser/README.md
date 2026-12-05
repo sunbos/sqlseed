@@ -38,3 +38,27 @@ Failures save a screenshot, rendered HTML and process/error logs to
 artifacts for seven days. Temporary databases and profiles are removed, never
 uploaded. This smoke test does not claim cross-browser, pixel-perfect, real-LLM,
 PostgreSQL, or installed-wheel coverage; those remain separate checks.
+
+## Payment task
+
+`test_payment_workbench.cjs` exercises the payment workflow through the
+`sqlseed-web` console entry point. The harness starts the server from a
+temporary directory, connects using the actual connection dialog, and compares
+each fixture table and SQLite sequence independently. Set `PYTHON` to the
+fixture-building interpreter and `SQLSEED_WEB_BIN` to an isolated installation
+of the Web console script. The default uses the console script beside an
+absolute `PYTHON` path. `CHROME_BIN` can select a Chromium installation.
+
+```bash
+PYTHON="$PWD/.venv/bin/python" \
+SQLSEED_WEB_BIN="/path/to/candidate-venv/bin/sqlseed-web" \
+BROWSER_ARTIFACTS="/tmp/sqlseed-payment-evidence" \
+node --test plugins/sqlseed-web/tests/browser/test_payment_workbench.cjs
+```
+
+`PAYMENT_STAGE=1` exercises the shell and SQLite eligibility. Stage 2 adds
+selection, review, append, independent SQL verification and rejection paths.
+Stage 3 (the default) also opens saved configurations, downloads the receipt
+and YAML, restarts the service and rechecks an independently modified payment.
+The server and Chrome profile belong to the test. Each run chooses an available
+loopback port and removes its temporary databases at completion.

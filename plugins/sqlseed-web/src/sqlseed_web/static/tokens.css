@@ -1,0 +1,300 @@
+/* Shared design tokens and bundled font faces for the SQLSeed Web glass theme.
+   Imported into @layer components at the top of style.css; light and dark modes
+   share the same component hierarchy and contrast contracts. */
+
+/* 本地中英文圆角界面字体；代码与字段标识仍使用独立等宽字体。 */
+@font-face {
+  font-family: "Sqlseed Rounded";
+  src: url("./fonts/chill-round-gothic/ChillRoundGothic-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  /* Match hhea/Win metrics; the font's shorter typo metrics clip g/j/p/q/y in native inputs. */
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Sqlseed Rounded";
+  src: url("./fonts/chill-round-gothic/ChillRoundGothic-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+
+/* ── Light theme (default) ─────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+
+  /* 1. Canvas & Surfaces */
+  --canvas: #e5ebec;
+  --canvas-background: linear-gradient(135deg, #dfe8e5, #edf2ef 52%, #e7edef);
+  --surface-data: #fafcfb;
+  --surface-control: rgba(249, 253, 251, .58);
+  --surface-overlay: rgba(251, 253, 252, .94);
+  --surface-inset: rgba(205, 220, 213, .32);
+  --surface-shadow: 0 1px 2px #304b4608, 0 8px 24px -18px #304b4626;
+  --solid-surface: #fafcfb;
+  --paper: var(--surface-data);
+  --wash: #f1f5f3;
+  --soft: #e8f0eb;
+  --table-head: #f1f5f3;
+  --header-surface: linear-gradient(160deg, #ffffff70, #ffffff24);
+  --active-surface: linear-gradient(135deg, #e5f1e9e8, #f2f8f4c9);
+
+  /* 2. Glass & Overlay Elevation */
+  --glass-shell: rgba(255, 255, 255, .18);
+  --glass: var(--surface-control);
+  --glass-dialog: var(--surface-overlay);
+  --glass-picker: rgba(252, 254, 253, .94);
+  --glass-edge: rgba(69, 99, 88, .14);
+  --glass-shadow: inset 0 1px 0 #ffffff8c, 0 4px 16px -10px #304b462e;
+  --glass-blur: 18px;
+  --picker-shadow: 0 12px 30px -8px #203b3538;
+  --overlay-scrim: #263e3821;
+
+  /* 3. Ink, Brand & Semantic Status */
+  --ink: #293b3e;
+  --muted: #526267;
+  --line: rgba(52, 83, 67, .12);
+  --navy: #315f50;
+  --teal: #24634f;
+  --violet: #6958a4;
+  --focus: #3c8168;
+  --warning: #8b591d;
+  --warning-bg: rgba(248, 233, 207, .42);
+  --warning-border: rgba(157, 111, 49, .26);
+  --danger: #a04438;
+  --danger-bg: #fff3ef;
+  --danger-border: rgba(160, 68, 56, .48);
+
+  /* 4. Radii & Typography Scale */
+  --radius-shell: 14px;
+  --radius: 10px;
+  --radius-control: 6px;
+  --font-ui: "Sqlseed Rounded", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  --font-weight-regular: 400;
+  /* 正文 400、强调 500 对应真实字重，避免以粗体替代柔和的层级。 */
+  --font-weight-emphasis: 500;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", monospace;
+  --text-body: 13px;
+  --text-caption: 12px;
+  --text-meta: 11px;
+
+  /* 5. Control Edges, States, Scrollbars & Choices */
+  --control-bg: rgba(255, 255, 255, .4);
+  --control-surface: linear-gradient(160deg, #ffffffbf, #ffffff70);
+  --control-field-edge: rgba(78, 94, 99, .16);
+  --control-border: rgba(69, 99, 88, .23);
+  --control-hover: rgba(255, 255, 255, .72);
+  --control-rest-shadow: inset 0 1px 0 #ffffffb3, 0 1px 3px #26383e12;
+  --control-inset-shadow: inset 0 1px 3px #26383e0c, 0 1px 0 #ffffff8c;
+  --control-shape-edge: #7d8b8e;
+  --control-hover-shadow: 0 3px 12px -3px #26383e26, 0 1px 3px #26383e0a;
+  --control-selected: rgba(59, 125, 100, .15);
+  --control-selected-border: rgba(59, 125, 100, .36);
+  --option-hover: rgba(71, 87, 94, .09);
+  --scrollbar-thumb: rgba(78, 94, 99, .42);
+  --scrollbar-thumb-hover: rgba(78, 94, 99, .62);
+  --scrollbar-thumb-active: rgba(78, 94, 99, .78);
+  --primary-surface: linear-gradient(165deg, #3c7761 0%, #2d6551 55%, #295b49 100%);
+  --primary-hover: linear-gradient(165deg, #417e67 0%, #316d57 55%, #295f4b 100%);
+  --primary-pressed: linear-gradient(165deg, #295b49, #306750);
+  --primary-edge: #34634f;
+  --primary-shadow: inset 0 1px 1px #a1d6bb26, inset 0 -1px 0 #153e352e, 0 2px 3px -1px #1c443538, 0 5px 12px -5px #1c443533;
+  --primary-hover-shadow: inset 0 1px 1px #a1d6bb2e, inset 0 -1px 0 #153e352e, 0 2px 4px -1px #1c443540, 0 6px 14px -4px #1c443533;
+  --primary-pressed-shadow: inset 0 2px 4px #123b353d, 0 1px 2px #1c44351a;
+  --on-primary: #fff;
+  --choice-fill: linear-gradient(155deg, #ffffffed, #eff4f2d9);
+  --choice-selected-fill: linear-gradient(155deg, #f7fcf9, #e4efe9);
+  --choice-rim: linear-gradient(155deg, #ffffffb3, var(--control-shape-edge));
+  --choice-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2324634f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 3 3 7-7'/%3E%3C/svg%3E");
+  --disabled-bg: rgba(236, 241, 240, .4);
+  --disabled-ink: #7b898c;
+
+  /* 6. Segmented Controls & Schema Graph */
+  --segment-track: #dce6e1b8;
+  --segment-selected: #f9fcfaf5;
+  --segment-edge: #658c7b66;
+  --segment-shadow: 0 1px 3px #274c3d1f;
+  --graph-inspect: #487b8c;
+  --graph-other-fill: rgba(255, 255, 255, .62);
+  --graph-chosen-fill: rgba(226, 241, 233, .7);
+  --graph-reference-fill: rgba(232, 240, 246, .7);
+  --graph-chosen-edge: #719889;
+  --graph-reference-edge: #8ca5b1;
+  --graph-grid: #60776d26;
+  --graph-edge-default: #73878c;
+
+  --tok-key: #1f4f7a;
+  --tok-str: #25684f;
+  --tok-num: #984e18;
+  --tok-bool: #6246a6;
+  --tok-comment: #6e737b;
+  --tok-punct: #666a73;
+}
+
+/* ── Dark theme ────────────────────────────────────────────────────── */
+/* 相同材质体系的深色取值；偏好与系统监听由 theme.js 管理。 */
+:root[data-theme=dark] {
+  color-scheme: dark;
+
+  --canvas: #172025;
+  --canvas-background: radial-gradient(ellipse at 7% 8%, #34554b66 0, transparent 50%), radial-gradient(ellipse at 90% 78%, #334f6352 0, transparent 55%), linear-gradient(135deg, #182625, #1b2328 48%, #18212a);
+  --surface-data: #242e33;
+  --surface-control: rgba(49, 64, 70, .74);
+  --surface-overlay: rgba(35, 46, 51, .97);
+  --surface-inset: rgba(115, 140, 151, .065);
+  --surface-shadow: 0 1px 2px #0002, 0 8px 24px -18px #0006;
+  --solid-surface: #242e33;
+  --paper: var(--surface-data);
+  --wash: #29353a;
+  --soft: #30463e;
+  --table-head: #2b373d;
+  --header-surface: linear-gradient(160deg, #758a8c1a, #35434a18);
+  --active-surface: linear-gradient(135deg, #819d9833, #5c747522);
+
+  --glass-shell: rgba(25, 34, 39, .28);
+  --glass: var(--surface-control);
+  --glass-dialog: var(--surface-overlay);
+  --glass-picker: rgba(38, 49, 55, .98);
+  --glass-edge: rgba(198, 220, 216, .12);
+  --glass-shadow: inset 0 1px 6px #d4eeea06, 0 8px 26px -14px #0007;
+  --picker-shadow: 0 12px 30px -8px #0009;
+  --overlay-scrim: #070f146b;
+
+  --ink: #e3eeec;
+  --muted: #a8bcbd;
+  --line: rgba(170, 196, 193, .15);
+  --navy: #a4cdbd;
+  --teal: #9bd4bf;
+  --violet: #b6a5eb;
+  --focus: #a1d5c6;
+  --warning: #e8bd82;
+  --warning-bg: rgba(136, 97, 44, .18);
+  --warning-border: rgba(205, 164, 104, .38);
+  --danger: #f3aaa1;
+  --danger-bg: #493232;
+  --danger-border: rgba(243, 170, 161, .5);
+
+  --control-bg: rgba(64, 79, 86, .4);
+  --control-surface: linear-gradient(160deg, #56666c55, #35434b66);
+  --control-field-edge: rgba(185, 209, 208, .13);
+  --control-border: rgba(185, 209, 208, .24);
+  --control-hover: #42535b;
+  --control-rest-shadow: inset 0 1px 0 #d8ede614, 0 1px 3px #0003;
+  --control-inset-shadow: inset 0 1px 3px #0004, 0 1px 0 #d8ede608;
+  --control-shape-edge: #8fa4a7;
+  --control-hover-shadow: inset 0 1px 0 #e8f5ef12, 0 3px 12px -3px #0006;
+  --control-selected: rgba(110, 181, 153, .16);
+  --control-selected-border: rgba(138, 202, 175, .4);
+  --option-hover: #a4c2bf1a;
+  --scrollbar-thumb: #9fb7b66b;
+  --scrollbar-thumb-hover: #c1d5d49e;
+  --scrollbar-thumb-active: rgba(193, 213, 212, .82);
+  --primary-surface: linear-gradient(165deg, #92bdad 0%, #7caa99 55%, #6e9c8b 100%);
+  --primary-hover: linear-gradient(165deg, #a0cbbb 0%, #8bb9a7 55%, #7ba996 100%);
+  --primary-pressed: linear-gradient(165deg, #6e9c8b, #82b19d);
+  --primary-edge: #7da996;
+  --primary-shadow: inset 0 1px 1px #c3eed526, inset 0 -1px 0 #2b5b4640, 0 2px 3px -1px #0006, 0 5px 12px -5px #0005;
+  --primary-hover-shadow: inset 0 1px 1px #c3eed530, inset 0 -1px 0 #2b5b4640, 0 2px 4px -1px #0006, 0 6px 14px -4px #0006;
+  --primary-pressed-shadow: inset 0 2px 4px #17392d55, 0 1px 2px #0003;
+  --on-primary: #122d24;
+  --choice-fill: linear-gradient(155deg, #4b6067, #34454d);
+  --choice-selected-fill: linear-gradient(155deg, #466759, #344e46);
+  --choice-rim: linear-gradient(155deg, #bdd7d422, var(--control-shape-edge));
+  --choice-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239bd4bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 3 3 7-7'/%3E%3C/svg%3E");
+  --disabled-bg: #6075800d;
+  --disabled-ink: #829598;
+
+  --segment-track: #192a308c;
+  --segment-selected: #364c53;
+  --segment-edge: #a7c2b54d;
+  --segment-shadow: 0 1px 3px #0004;
+  --graph-inspect: #8ac1d7;
+  --graph-other-fill: #2b383f;
+  --graph-chosen-fill: #2e4940;
+  --graph-reference-fill: #2c414e;
+  --graph-chosen-edge: #84bba6;
+  --graph-reference-edge: #8aaec4;
+  --graph-grid: #abc4bf22;
+  --graph-edge-default: #8da2ad;
+
+  --tok-key: #8ec1f4;
+  --tok-str: #8bd4b1;
+  --tok-num: #f0b878;
+  --tok-bool: #c2b2f5;
+  --tok-comment: #858893;
+  --tok-punct: #9ea2ad;
+}
+
+/* ── Reduced-transparency & unsupported backdrop-filter fallbacks ──── */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface-control: #f2f6f4;
+    --surface-overlay: #f7faf8;
+    --paper: #fafcfb;
+    --glass-shell: #edf2f0;
+    --glass: #f2f6f4;
+    --glass-dialog: #f7faf8;
+    --glass-picker: #fafcfb;
+    --glass-blur: 0px;
+    --control-bg: #fafcfb;
+    --control-surface: #fafcfb;
+    --surface-inset: #f5f8f6;
+    --control-hover: #fff;
+    --table-head: #eef3f0;
+    --segment-track: #dfe8e3;
+    --segment-selected: #f9fcfa;
+  }
+
+  :root[data-theme=dark] {
+    --surface-control: #29373c;
+    --surface-overlay: #242e33;
+    --paper: #242e33;
+    --glass-shell: #1e292e;
+    --glass: #29373c;
+    --glass-dialog: #242e33;
+    --glass-picker: #2c3940;
+    --glass-blur: 0px;
+    --control-bg: #35434b;
+    --control-surface: #35434b;
+    --surface-inset: #29373c;
+    --control-hover: #42535b;
+    --table-head: #2b373d;
+    --segment-track: #192a30;
+    --segment-selected: #364c53;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --surface-control: #f2f6f4;
+    --surface-overlay: #f7faf8;
+    --glass: #f2f6f4;
+    --glass-shell: #edf2f0;
+    --glass-dialog: #f7faf8;
+    --glass-picker: #fafcfb;
+    --paper: #fafcfb;
+    --surface-inset: #f2f6f4;
+    --segment-track: #dfe8e3;
+    --segment-selected: #f9fcfa;
+  }
+
+  :root[data-theme=dark] {
+    --surface-control: #29373c;
+    --surface-overlay: #242e33;
+    --glass: #29373c;
+    --glass-shell: #1e292e;
+    --glass-dialog: #242e33;
+    --glass-picker: #2c3940;
+    --paper: #242e33;
+    --surface-inset: #29373c;
+    --segment-track: #192a30;
+    --segment-selected: #364c53;
+  }
+}

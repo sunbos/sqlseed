@@ -61,6 +61,14 @@
       "每表预览行数",
       "Preview rows per table"
     ],
+    "increaseCount": [
+      "每表增加 1 行预览",
+      "Add 1 preview row per table"
+    ],
+    "decreaseCount": [
+      "每表减少 1 行预览",
+      "Subtract 1 preview row per table"
+    ],
     "currentTable": [
       "当前表 · {table}",
       "Current table · {table}"

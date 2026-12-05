@@ -32,7 +32,12 @@ test('native ES module entrypoints await real JSON catalogs and preserve every n
       }));
       return modules.get(file);
     }
-    const expected = {}, files = fs.readdirSync(resources).filter(name => name.endsWith('.json')).sort();
+    const i18n = load(path.join(root, 'js/i18n.js'));
+    await i18n.link((specifier, parent) => load(path.resolve(path.dirname(parent.identifier), specifier)));
+    await i18n.evaluate();
+    const ui = i18n.namespace;
+    const expected = JSON.parse(JSON.stringify(Object.fromEntries(ui.messageEntries())));
+    const files = fs.readdirSync(resources).filter(name => name.endsWith('.json')).sort();
     assert.ok(files.length > 0);
     for (const name of files) {
       const data = JSON.parse(fs.readFileSync(path.join(resources, name), 'utf8'));
@@ -43,8 +48,7 @@ test('native ES module entrypoints await real JSON catalogs and preserve every n
       await module.link((specifier, parent) => load(path.resolve(path.dirname(parent.identifier), specifier)));
       await module.evaluate();
     }
-    const ui = load(path.join(root, 'js/i18n.js')).namespace;
-    const actual = Object.fromEntries(ui.messageEntries().filter(([key]) => !key.startsWith('common.')));
+    const actual = Object.fromEntries(ui.messageEntries());
     assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
     for (const language of ['zh-CN', 'en', 'zh-CN', 'en']) ui.setLanguage(language);
     for (const file of requests.slice()) await ui.loadMessages(pathToFileURL(file));

@@ -345,6 +345,8 @@ sqlseed replay "/path/to/saved-snapshot.yaml"
 
 ### `ai-suggest`
 
+流式生成时，CLI 显示收到的文本块数。若后端提供最终响应的输出 token 数，结束时会单独显示该用量。
+
 通过大语言模型分析数据库结构，生成 YAML 配置建议。需要安装 `sqlseed-ai` 插件。
 
 ```bash
@@ -465,6 +467,21 @@ tables:
 
 associations: []             # Cross-table column associations
 ```
+
+### 指定父记录 {#exact-parent-keys}
+
+向子表追加数据时，可以按 SQLite 两列组合外键的声明顺序指定已有父记录。下面的配置片段指定三组键。
+
+```yaml
+tables:
+  - name: payments
+    count: 3
+    foreign_key_targets:
+      columns: [tenant_id, order_id]
+      keys: [[1, 91001], [1, 91002], [2, 92001]]
+```
+
+实际生成数量须与键数一致，包括 CLI 的数量覆盖。每组键按输入顺序绑定一行，其他列沿用配置中的生成规则。每组键须唯一、非空且在父表中存在。缺失的组合或与绑定列冲突的规则会触发校验错误。包含精确键的配置要求所有表采用追加模式，因为清理其他表也可能级联删除被引用的父记录。精确绑定使用 SQLite 写事务。该表本次生成失败时，其各批次一起回滚。多表配置中的其他表仍可能独立提交。Web 工作台会在导入时提示此类配置的支持范围。完整配置可通过 `sqlseed fill --config config.yaml --no-ai` 运行。
 
 ### 字段映射 {#column-mapping}
 

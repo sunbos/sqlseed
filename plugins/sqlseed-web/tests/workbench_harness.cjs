@@ -49,6 +49,12 @@ function harness({connected = true, timers = {}, generationDefaults = null} = {}
     const node = new Element(tag);
     node.clientWidth = 800; node.clientHeight = 420;
     node.scrollLeft = 0; node.scrollTop = 0;
+    node.style.setProperty = (name, value) => {node.style[name] = String(value);};
+    node.toggleAttribute = (name, force = node.getAttribute(name) === null) => {
+      if (force) node.setAttribute(name, '');
+      else node.removeAttribute(name);
+      return force;
+    };
     node.setPointerCapture = () => {};
     node.scrollIntoView = () => {};
     node.focus = () => {document.activeElement = node;};
@@ -72,7 +78,7 @@ function harness({connected = true, timers = {}, generationDefaults = null} = {}
     throw new Error(`Unexpected network request: ${url}`);
   };
   const bindings = {
-    document, window, store, location, URLSearchParams, TextDecoder, AbortController, ...timers,
+    document, window, store, location, history:{state:null, replaceState:(_state, _title, hash) => {location.hash = hash;}}, URLSearchParams, TextDecoder, AbortController, ...timers,
     ResizeObserver: class {observe() {} disconnect() {}},
     restoreConnection: async () => {},
     fetch: async (url, options = {}) => {
@@ -115,7 +121,13 @@ function harness({connected = true, timers = {}, generationDefaults = null} = {}
   const aiStream=load('workbench/ai-stream.js');
   const adjustment=load('workbench/ai-adjustment.js',{createRuleEditor:vm.runInContext('createRuleEditor',editor),...vm.runInContext('({button})',ui)});
   const ai = load('workbench/ai.js', {openSuggestionAdjustment:adjustment.openSuggestionAdjustment,requestAISuggestions:vm.runInContext('requestAISuggestions',aiStream),fieldAIEligibility,createDropdown:vm.runInContext('createDropdown',dropdown),genLabel:vm.runInContext('genLabel',labels),...vm.runInContext('({button,modal})',ui),AbortController});
+  const paymentFlow = load('workbench/payment-flow.js', {
+    ...vm.runInContext('({button, createDisclosureCard, icon, modal, download})', ui),
+    createSelectAllController:vm.runInContext('createSelectAllController', load('components/select-all.js'))
+  });
+  const payments = load('workbench/payments.js', {createPaymentFlow:vm.runInContext('createPaymentFlow',paymentFlow), button: vm.runInContext('button', ui), openConnectionDialog:connection.openConnectionDialog});
   const context = load('pages/workbench.js', {
+    ...vm.runInContext('({mountPayments, taskSwitcher})', payments),
     openConnectionDialog: connection.openConnectionDialog,
     readGenerationDefaults:vm.runInContext('readGenerationDefaults',defaults),
     ...handoff,
@@ -130,7 +142,9 @@ function harness({connected = true, timers = {}, generationDefaults = null} = {}
     createSchemaGraph: vm.runInContext('createSchemaGraph', graph),
     ...vm.runInContext('({genLabel, paramLabel, genGuide})', labels),
     createDropdown: vm.runInContext('createDropdown', dropdown),
-    ...vm.runInContext('({button, icon, modal, download, valueText})', ui),
+    ...vm.runInContext(`({button, createCodeEditor, createDisclosureCard, createExclusiveScrollTracker,
+      createGlassDrawer, createNumberControl, createSearchControl, icon, openModal:modal, download,
+      trackStickyOverlap, valueText})`, ui),
   });
   let root;
   const mount = async () => {
@@ -170,8 +184,9 @@ function harness({connected = true, timers = {}, generationDefaults = null} = {}
     assert.equal(document.querySelector('#field-rule'), null);
   };
   const cancelRule = async () => {
-    const cancel = button('取消', document) || button('返回预览', document);
-    assert.ok(cancel, 'Missing Cancel rule action');
+    const cancel = button('取消', document) || button('返回预览', document)
+      || button('关闭', document.querySelector('.wb-rule-drawer') || document);
+    assert.ok(cancel, 'Missing rule dismissal');
     await cancel.click();
     assert.equal(document.querySelector('#field-rule'), null);
   };

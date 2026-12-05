@@ -42,11 +42,26 @@ test('empty-plan stages explain prerequisites and focus selection without execut
 
 test('guide navigation returns to rules without resetting previews and never writes directly', async () => {
   const ui=harness();await ui.mount();const m=ui.modelState();m.toggleTable('users',true);redraw(ui);
-  await guide(ui).querySelector('[data-guide-action="stage-2"]').click();
+  const scrolls=[];
+  const create=ui.document.createElement;
+  ui.document.createElement=tag=>{
+    const node=create(tag);
+    node.scrollIntoView=()=>scrolls.push(node.className);
+    return node;
+  };
+  ui.root().querySelector('.wb-content').scrollIntoView=()=>scrolls.push('workbench content');
+  const samples=guide(ui).querySelector('[data-guide-action="stage-2"]');
+  samples.focus();
+  await samples.click();
   const before=plain(m.document), epoch=m.epoch;
   assert.equal(m.view.page,'preview');
-  await guide(ui).querySelector('[data-guide-action="stage-1"]').click();
+  assert.equal(ui.document.activeElement?.dataset.guideAction,'stage-2');
+  const rules=guide(ui).querySelector('[data-guide-action="stage-1"]');
+  rules.focus();
+  await rules.click();
   assert.equal(m.view.page,'fields');assert.equal(m.epoch,epoch);assert.deepEqual(plain(m.document),before);
+  assert.equal(ui.document.activeElement?.dataset.guideAction,'stage-1');
+  assert.deepEqual(scrolls,[], 'the stage strip keeps the viewport and focus in place');
   assert.match(guide(ui).textContent,/调整表与字段规则/);
   assert.equal(ui.requests.some(r=>r.url.endsWith('/runs')),false);
   const input=ui.root().querySelector('input[aria-label="users 生成数量"]');

@@ -22,6 +22,7 @@ from sqlseed._utils.progress import NullProgressBackend
 from sqlseed._utils.redaction import redact_url_credentials
 from sqlseed.config.models import GeneratorConfig
 from sqlseed.core.orchestrator import DataOrchestrator
+from sqlseed.database._sqlite_schema import resolve_sqlite_table_name
 from sqlseed.generators import ConfigurationError
 
 logger = get_logger(__name__)
@@ -132,6 +133,7 @@ def sqlseed_execute_fill(
         with DataOrchestrator(db_path, provider_name="faker", locale="en_US") as orch:
             _validate_table_name(table_name, orch.get_table_names())
             column_configs = None
+            foreign_key_targets = None
             clear_before = False
             seed = None
 
@@ -143,20 +145,31 @@ def sqlseed_execute_fill(
                     raise ValueError("yaml_config mapping keys must be strings")
                 _validate_acyclic_yaml(data)
                 config = GeneratorConfig(**data)
-                for t in config.tables:
-                    if t.name == table_name:
-                        column_configs = t.columns
-                        clear_before = t.clear_before
-                        seed = t.seed
-                        break
-                else:
+                matches = [table for table in config.tables if table.name == table_name]
+                has_targets = any(table.foreign_key_targets is not None for table in config.tables)
+                if has_targets and orch._get_dialect_name() == "sqlite":
+                    # A second spelling of the same SQLite table must not shadow an exact-key plan.
+                    matches = [
+                        table
+                        for table in config.tables
+                        if resolve_sqlite_table_name(table.name, [table_name]) == table_name
+                    ]
+                if not matches:
                     raise ValueError(f"YAML configuration does not include target table '{table_name}'")
+                if len(matches) > 1 and any(table.foreign_key_targets is not None for table in matches):
+                    raise ValueError(f"YAML configuration contains multiple definitions of target table '{table_name}'")
+                table = matches[0]
+                column_configs = table.columns
+                foreign_key_targets = table.foreign_key_targets
+                clear_before = table.clear_before
+                seed = table.seed
 
             with NullProgressBackend() as progress:
                 result = orch.fill_table(
                     table_name=table_name,
                     count=count,
                     column_configs=column_configs,
+                    foreign_key_targets=foreign_key_targets,
                     clear_before=clear_before,
                     seed=seed,
                     enrich=enrich,

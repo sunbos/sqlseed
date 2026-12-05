@@ -68,7 +68,11 @@ test('search matches configuration names and targets without reloading or changi
   assert.equal(ui.card('A'), null); assert.ok(ui.card('B'));
   await ui.edit('查找配置', '不存在');
   assert.match(ui.root().textContent, /没有匹配的配置/);
-  await ui.edit('查找配置', '');
+  const clear = ui.root().querySelector('.wb-search-clear');
+  assert.equal(clear.hidden, false);
+  await clear.click();
+  assert.equal(clear.hidden, true);
+  assert.equal(ui.document.activeElement, ui.root().querySelector('input[type="search"]'));
   assert.equal(ui.root().querySelectorAll('[data-config-id]').length, 2);
   assert.equal(ui.requests.length, 1);
 });
@@ -485,4 +489,16 @@ test('configuration table and row counts pluralize independently and retain form
   assert.equal(single.document.tables[0].count, 1);
   assert.equal(multiple.document.tables[0].count, 999);
   ui.leave();
+});
+
+test('saved payment configuration exports server JSON text without rounding exact order keys', async () => {
+  const ui = harness({connected:false, records:[config('A', {kind:'payment',rule_id:'ORD-v1'})]});
+  const expected = '{"tables":[{"foreign_key_targets":{"keys":[[9007199254740993,9007199254740995]]}}]}';
+  ui.routes.set('GET /api/workbench/drafts/A/export', () => ({name:'payments',revision:2,
+    json_text:expected, json:JSON.parse(expected), yaml:'tables: []'}));
+  await ui.mount();
+  assert.ok(ui.card('A').querySelector('a[href="#/workbench?task=payments&draft=A"]'));
+  await ui.button('导出', ui.card('A')).click();
+  await ui.button('下载 JSON', ui.dialog()).click();
+  assert.equal(await ui.downloads[0].text(), expected);
 });

@@ -15,6 +15,7 @@
     media = window.matchMedia?.('(prefers-color-scheme: dark)') || null;
   } catch {/* 没有系统信号时，跟随系统回退为浅色。 */}
   let resolved = null;
+  let switchToken = 0;
   function snapshot() {
     return Object.freeze({preference, resolved});
   }
@@ -23,11 +24,32 @@
     preference = next;
     const systemColor = media?.matches ? 'dark' : 'light';
     const color = preference === 'system' ? systemColor : preference;
-    const changed = previous !== preference || resolved !== color;
+    const root = document.documentElement;
+    const domTheme = root.dataset?.theme;
+    const changed = previous !== preference || resolved !== color || (Boolean(domTheme) && domTheme !== color);
+    const themeFlip = resolved !== null && (resolved !== color || (Boolean(domTheme) && domTheme !== color));
+    if (themeFlip && typeof root.setAttribute === 'function') {
+      root.setAttribute('data-theme-switching', '');
+    }
     resolved = color;
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.dataset.themePreference = preference;
-    document.documentElement.style.colorScheme = resolved;
+    root.dataset.theme = resolved;
+    root.dataset.themePreference = preference;
+    root.style.colorScheme = resolved;
+    if (themeFlip) {
+      const token = ++switchToken;
+      if (typeof window.getComputedStyle === 'function') {
+        void window.getComputedStyle(document.body || root).backgroundColor;
+      }
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (token === switchToken) root.removeAttribute?.('data-theme-switching');
+          });
+        });
+      } else {
+        root.removeAttribute?.('data-theme-switching');
+      }
+    }
     if (changed) window.dispatchEvent(new CustomEvent('sqlseed:theme-changed', {detail: snapshot()}));
     return snapshot();
   }

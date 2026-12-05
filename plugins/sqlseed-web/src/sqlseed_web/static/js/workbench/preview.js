@@ -2,7 +2,7 @@ import { tr, joinText, formatNumber, setText, setAttr, errorText, serverText } f
 import '../i18n/messages/preview.js';
 import { h } from '../api.js';
 import { createDropdown } from '../dropdown.js';
-import { modal, button, valueText } from './ui.js';
+import { modal, button, createNumberControl, valueText } from './ui.js';
 import { createPreviewScrollLayout } from './preview-scroll-layout.js';
 let nextPreviewId = 0;
 const validCount = value => /^\d+$/.test(String(value)) && Number(value) >= 1 && Number(value) <= 100;
@@ -93,6 +93,7 @@ export function openDataPreview({
     sequence++;
     scopeControl?.destroy();
     scrollLayout?.destroy();
+    countControl.destroy();
   };
   let dialog;
   if (container) {
@@ -146,19 +147,25 @@ export function openDataPreview({
   }, h('span', {}, tr('preview.scope')));
   const scopeSlot = h('div', {});
   scopeHolder.append(scopeSlot);
-  const countInput = h('input', {
-    type: 'number',
+  const countControl = createNumberControl({
+    id: `${id}-count`,
     min: 1,
     max: 100,
-    step: 1,
     value: String(count),
-    'aria-label': tr('preview.count'),
-    'data-db-action': '',
-    'aria-describedby': `${id}-count-help`
+    inputAttrs: {'data-db-action': ''},
+    ariaLabel: tr('preview.count'),
+    ariaDescribedby: `${id}-count-help`,
+    increaseLabel: tr('preview.increaseCount'),
+    decreaseLabel: tr('preview.decreaseCount'),
+    onInput: optionsChanged
   });
-  const countField = h('label', {
+  const countInput = countControl.input;
+  const countControls = [countInput, countControl.increment, countControl.decrement];
+  countControl.increment.setAttribute('data-db-action-step', '');
+  countControl.decrement.setAttribute('data-db-action-step', '');
+  const countField = h('div', {
     class: 'wb-preview-field'
-  }, h('span', {}, tr('preview.count')), countInput);
+  }, h('label', { for: `${id}-count` }, tr('preview.count')), countControl.el);
   const controls = h('div', {
     class: 'wb-preview-controls'
   }, ...(fixedScope ? [] : [scopeHolder]), countField);
@@ -228,15 +235,15 @@ export function openDataPreview({
     }
     setBusy(false);
   }
-  countInput.addEventListener('input', optionsChanged);
   function refreshLabel() {
     if (unsupported()) return tr('preview.unsupportedAction');
     return hasPreviewResult || !container ? tr('preview.refresh') : tr('preview.generate');
   }
   function setBusy(value) {
     busy = value;
-    setControlDisabled(countInput, value || unsupported());
-    setControlDisabled(refreshButton, value || unsupported());
+    const disabled = value || unsupported();
+    for (const control of countControls) setControlDisabled(control, disabled);
+    setControlDisabled(refreshButton, disabled);
     setText(refreshButton, refreshLabel());
     setAttr(controls, 'aria-busy', String(value));
     setAttr(results, 'aria-busy', String(value));
@@ -348,8 +355,9 @@ export function openDataPreview({
     if (!total) {relations.replaceChildren();return;}
     const name=shownTable;
     const facts=[incoming.length ? tr('preview.sourceCount', {count: incoming.length, value: formatNumber(incoming.length)}) : '', outgoing.length ? tr('preview.targetCount', {count: outgoing.length, value: formatNumber(outgoing.length)}) : '', self.length ? tr('preview.selfCount', {count: self.length, value: formatNumber(self.length)}) : ''].filter(Boolean);
+    const body=h('div', {class:'wb-preview-relation-body'});
     const details=h('details', {open:relationOpen.get(name)===true},
-      h('summary', {}, tr('preview.relationSummary', {table: name, facts: joinText(facts, ' · ')})));
+      h('summary', {class:'wb-preview-relation-summary'}, tr('preview.relationSummary', {table: name, facts: joinText(facts, ' · ')})), body);
     details.addEventListener('toggle', ()=>relationOpen.set(name, details.open));
     function endpoint(table, columns) {
       return joinText([table, ' [', (columns || []).map(column=>JSON.stringify(column)).join(', ') || tr('preview.missingFields'), ']']);
@@ -375,9 +383,9 @@ export function openDataPreview({
     }
     for (const [title, edges, direction] of [[tr('preview.parentSources'),incoming,'incoming'],[tr('preview.childTargets'),outgoing,'outgoing'],[tr('preview.selfReferences'),self,'self']]) {
       if (!edges.length) continue;
-      details.append(h('h4', {}, title), h('ul', {class:'wb-preview-relation-list'}, ...edges.map(edge=>relationRow(edge,direction))));
+      body.append(h('h4', {}, title), h('ul', {class:'wb-preview-relation-list'}, ...edges.map(edge=>relationRow(edge,direction))));
     }
-    details.append(h('p', {class:'wb-preview-relation-note'}, tr('preview.relationHint')));
+    body.append(h('p', {class:'wb-preview-relation-note'}, tr('preview.relationHint')));
     relations.replaceChildren(details);
   }
   function columnHeader(table, column) {
@@ -497,7 +505,8 @@ export function openDataPreview({
       tabindex: 0,
       'aria-label': tr('preview.scrollLabel', {table: name})
     }, data);
-    results.replaceChildren(summary, scroll);
+    const frame = h('div', {class: 'wb-preview-frame'}, scroll);
+    results.replaceChildren(summary, frame);
     scrollLayout.setTable(scroll);
     restoreScroll(bodyScroll);
   }

@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Select ordered pairs from an existing SQLite parent table with `foreign_key_targets`. Each pair supplies the declared composite foreign key for one appended row across batches and retries.
+- The Web workbench can backfill a single full payment per selected order on compatible SQLite files. Review the tenant/order keys and expected amounts before writing, save the configuration and revisit the immutable receipt to reconcile current data after a restart.
+
+### Changed
+
+- Workbench navigation, controls, field editors and dialogs share the neutral component styles in light and dark themes. The candidate Web entry supports `--port 0` for an isolated local instance.
+
+### Fixed
+
+- On Python 3.10 the Web workbench can reconcile and commit a reviewed SQLite payment with the write guard active for the entire transaction.
+- Leaving a payment review can cancel its pending approval while the general workbench reads the schema of the same connection.
+- Streaming AI progress distinguishes content chunks from completion tokens reported by the backend.
+- Regex pattern generation uses the seeded Xeger API shared by rstr 3 and 4. CLI and MCP installations now require a Core version that implements their execution APIs.
+- Reject ambiguous CLI table overrides with configuration files and detect stale explicit SQLite column mappings before snapshot replay.
+- Keep complex SQLite schema browsing available when a table's generator mapping cannot be inferred.
+
 ## [0.2.7] - 2026-11-13
 
 ### Changed

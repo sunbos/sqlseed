@@ -6,6 +6,8 @@ import { h } from '../api.js';
 import { createDropdown } from '../dropdown.js';
 import { genLabel, paramLabel, genGuide } from '../labels.js';
 import { createDatePicker } from './date-picker.js';
+import { createCodeEditor } from '../components/code-editor.js';
+import { guardNumberWheel } from '../components/number-control.js';
 const copy = value => structuredClone(value);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const validTimeInput = value => {
@@ -41,6 +43,42 @@ function normalizeRule(value, name) {
     delete rule.native_params;
   }
   return rule;
+}
+
+function rawParamText(value, json) {
+  if (value == null) {
+    return '';
+  }
+  return json ? JSON.stringify(value, null, 2) : String(value);
+}
+
+function paramPlaceholder(parameter) {
+  if (parameter.required) {
+    return tr('editor.requiredPlaceholder');
+  }
+  if (parameter.default == null) {
+    return tr('editor.defaultPlaceholder');
+  }
+  return tr('editor.defaultValue', { value: JSON.stringify(parameter.default) });
+}
+
+function scalarInputOptions(parameter, json) {
+  const options = { placeholder: paramPlaceholder(parameter) };
+  if (json) {
+    return options;
+  }
+  if (!['integer', 'number'].includes(parameter.type)) {
+    options.type = 'text';
+    return options;
+  }
+  options.type = 'number';
+  options.step = parameter.type === 'number' ? 'any' : '1';
+  if (['min_length', 'max_length', 'length', 'precision', 'count'].includes(parameter.name)) {
+    options.min = '0';
+  } else if (parameter.name === 'sequence_step') {
+    options.min = '1';
+  }
+  return options;
 }
 function withoutNative(rule) {
   delete rule.faker_method;
@@ -86,7 +124,7 @@ function compatibleOutput(column, entry) {
   return true;
 }
 
-/** Create one column editor; callers retain it while onValidity reports an error. */
+/** Create one column editor; onValidity reports why a draft cannot be applied. */
 export function createRuleEditor({
   table,
   column,
@@ -111,12 +149,15 @@ export function createRuleEditor({
   let mode = !foreignKeys.length && ['source', 'derived', 'skip'].includes(draft?.mode) ? draft.mode : modeOf(current);
   let lastValid = copy(draft?.config ?? null);
   let restoredValues = copy(draft?.invalidValues || {});
+  const pristineDerivedFields = new Set(draft?.pristineDerivedFields || []);
   let disposed = false;
   let dropdowns = [];
+  let wheelGuards = [];
   const datePickers = new Map();
   const dateTextDrafts = new Set();
   let summary;
-  let constraintsInput;
+  let derivedHint;
+  let constraintsEditor;
   let uniqueInput;
   const errors = new Map();
   const rangeErrors = new Map();
@@ -243,12 +284,18 @@ export function createRuleEditor({
   }
   function report() {
     validateRanges();
-    const message = errors.values().next().value || rangeErrors.values().next().value || null;
+    const error = [...errors].find(([field]) => !pristineDerivedFields.has(field))?.[1] || rangeErrors.values().next().value;
+    const hint = !error && errors.size ? tr('editor.derivedIncomplete') : null;
+    const message = error || hint;
     if (!message) {
       lastValid = copy(current);
     }
     if (summary) {
-      setText(summary, message || '');
+      setText(summary, error || '');
+    }
+    if (derivedHint) {
+      derivedHint.hidden = !hint;
+      setText(derivedHint, hint || '');
     }
     if (!disposed) {
       onValidity?.(message);
@@ -303,20 +350,26 @@ export function createRuleEditor({
   function mark(field, control, message) {
     if (message) {
       errors.set(field, message);
-      setAttr(control, 'aria-invalid', 'true');
     } else {
       errors.delete(field);
+    }
+    if (message && !pristineDerivedFields.has(field)) {
+      setAttr(control, 'aria-invalid', 'true');
+    } else {
       control.removeAttribute('aria-invalid');
     }
   }
-  function row(label, control, hint) {
-    const caption = h('span', {
-      class: 'editor-control-label'
+  function row(label, control, hint, labelTarget) {
+    const caption = h(labelTarget ? 'label' : 'span', {
+      class: 'editor-control-label',
+      ...(labelTarget ? {for: labelTarget} : {})
     }, label);
     const wrapper = h('div', {
       class: 'control wb-editor-row'
     });
-    if (['INPUT', 'TEXTAREA'].includes(control.tagName)) {
+    if (labelTarget) {
+      wrapper.append(caption, control);
+    } else if (['INPUT', 'TEXTAREA'].includes(control.tagName)) {
       wrapper.append(h('label', {}, caption, control));
     } else {
       // Composite controls already contain their own labels. Wrapping them in
@@ -354,7 +407,7 @@ export function createRuleEditor({
   }
   function multilineControl(field, value, validate, apply, options = {}) {
     return validatedControl('textarea', field, value, validate, apply, {
-      class: 'wb-code',
+      class: 'wb-code wb-scroll-layer',
       rows: '4',
       spellcheck: 'false',
       ...options
@@ -368,14 +421,38 @@ export function createRuleEditor({
     const control = h(tagName, {
       'data-field': field,
       disabled,
-      value: Object.hasOwn(restoredValues, field) ? restoredValues[field] : value ?? '',
+      value: takeRestoredValue(field, value),
       placeholder,
       ...attributes
     });
+    if (attributes.type === 'number') {
+      wheelGuards.push(guardNumberWheel(control));
+    }
+    const check = controlValidator(field, control, validate, apply);
+    control.addEventListener('input', () => check(true));
+    if (pristineDerivedFields.has(field)) {
+      control.addEventListener('blur', () => {
+        if (pristineDerivedFields.delete(field)) {
+          check(false);
+          report();
+        }
+      });
+    }
+    return control;
+  }
+  function takeRestoredValue(field, value) {
+    const initial = Object.hasOwn(restoredValues, field) ? restoredValues[field] : value ?? '';
     delete restoredValues[field];
-    const check = commit => {
+    return initial;
+  }
+  function controlValidator(field, control, validate, apply) {
+    function check(commit) {
+      if (commit) {
+        pristineDerivedFields.delete(field);
+      }
       try {
-        const parsed = validate(control.value);
+        const rawValue = control.type === 'number' && control.validity?.badInput ? 'NaN' : control.value;
+        const parsed = validate(rawValue);
         mark(field, control, null);
         if (commit) {
           apply(parsed);
@@ -386,10 +463,9 @@ export function createRuleEditor({
       if (commit) {
         emit();
       }
-    };
-    control.addEventListener('input', () => check(true));
+    }
     check(false);
-    return control;
+    return check;
   }
   function parseParam(parameter, raw) {
     const label = paramLabel(parameter.name);
@@ -649,6 +725,39 @@ export function createRuleEditor({
       emit();
     }), custom);
   }
+  function writeParam(paramName, parsed) {
+    if (parsed === undefined) {
+      delete current.params[paramName];
+    } else {
+      current.params[paramName] = parsed;
+    }
+    if (['start_year', 'end_year'].includes(paramName)) {
+      const dateField = paramName.replace('_year', '_date');
+      const input = el.querySelector(`[data-field="${dateField}"]`);
+      if (input && current.params[dateField] == null && !dateTextDrafts.has(dateField)) {
+        datePickers.get(dateField)?.setValue(dateDefault(dateField));
+      }
+    }
+  }
+  function booleanParamControl(parameter, value) {
+    return h('input', {
+      type: 'checkbox',
+      'data-field': parameter.name,
+      checked: value ?? parameter.default ?? false,
+      onchange: event => {
+        writeParam(parameter.name, event.target.checked);
+        if (parameter.name === 'all_day') {
+          for (const name of ['start_time', 'end_time']) {
+            const input = el.querySelector(`[data-field="${name}"]`);
+            if (input) {
+              input.disabled = event.target.checked;
+            }
+          }
+        }
+        emit();
+      }
+    });
+  }
   function parameterControl(parameter) {
     const value = current.params[parameter.name];
     if (['start_date', 'end_date', 'start_time', 'end_time'].includes(parameter.name)) {
@@ -660,73 +769,27 @@ export function createRuleEditor({
     if (parameter.name === 'charset') {
       return charsetControl();
     }
-    const write = parsed => {
-      if (parsed === undefined) {
-        delete current.params[parameter.name];
-      } else {
-        current.params[parameter.name] = parsed;
-      }
-      if (['start_year', 'end_year'].includes(parameter.name)) {
-        const dateField = parameter.name.replace('_year', '_date');
-        const input = el.querySelector(`[data-field="${dateField}"]`);
-        if (input && current.params[dateField] == null && !dateTextDrafts.has(dateField)) {
-          datePickers.get(dateField)?.setValue(dateDefault(dateField));
-        }
-      }
-    };
     if (parameter.choices?.length) {
       return dropdown(parameter.name, JSON.stringify(value ?? parameter.default), parameter.choices.map(choice => ({
         value: JSON.stringify(choice),
         label: String(choice)
       })), selected => {
-        write(JSON.parse(selected));
+        writeParam(parameter.name, JSON.parse(selected));
         emit();
       });
     }
     if (parameter.type === 'boolean') {
-      return h('input', {
-        type: 'checkbox',
-        'data-field': parameter.name,
-        checked: value ?? parameter.default ?? false,
-        onchange: event => {
-          write(event.target.checked);
-          if (parameter.name === 'all_day') {
-            for (const name of ['start_time', 'end_time']) {
-              const input = el.querySelector(`[data-field="${name}"]`);
-              if (input) {
-                input.disabled = event.target.checked;
-              }
-            }
-          }
-          emit();
-        }
-      });
+      return booleanParamControl(parameter, value);
     }
     const json = ['object', 'array', 'json'].includes(parameter.type);
-    let raw;
-    if (value === undefined || value === null) {
-      raw = '';
-    } else if (json) {
-      raw = JSON.stringify(value, null, 2);
-    } else {
-      raw = String(value);
-    }
-    let defaultHint;
-    if (parameter.required) {
-      defaultHint = tr('editor.requiredPlaceholder');
-    } else if (parameter.default == null) {
-      defaultHint = tr('editor.defaultPlaceholder');
-    } else {
-      defaultHint = tr('editor.defaultValue', {value: JSON.stringify(parameter.default)});
-    }
     const createControl = json ? multilineControl : textControl;
-    const options = {
-      placeholder: defaultHint
-    };
-    if (!json) {
-      options.type = ['integer', 'number'].includes(parameter.type) ? 'number' : 'text';
-    }
-    return createControl(parameter.name, raw, text => parseParam(parameter, text), write, options);
+    return createControl(
+      parameter.name,
+      rawParamText(value, json),
+      text => parseParam(parameter, text),
+      parsed => writeParam(parameter.name, parsed),
+      scalarInputOptions(parameter, json)
+    );
   }
   function renderSource() {
     const entry = entries.get(current.generator);
@@ -902,6 +965,8 @@ export function createRuleEditor({
   function renderDerived() {
     const source = Array.isArray(current.derive_from) ? current.derive_from.join(', ') : current.derive_from || '';
     const names = new Set(table.columns.map(item => item.name));
+    derivedHint = h('p', {class: 'editor-note muted wb-editor-derived-hint'});
+    el.append(derivedHint);
     el.append(row(tr('editor.sourceFields'), textControl('derive_from', source, raw => {
       const selected = raw.split(',').map(name => name.trim()).filter(Boolean);
       if (!selected.length) {
@@ -917,7 +982,7 @@ export function createRuleEditor({
       return selected.length === 1 && !Array.isArray(current.derive_from) ? selected[0] : selected;
     }, parsed => {
       current.derive_from = parsed;
-    }), tr('editor.sourceHint')));
+    }, {'aria-required': 'true'}), tr('editor.sourceHint')));
     el.append(row(tr('editor.expression'), multilineControl('expression', current.expression || '', raw => {
       if (!raw.trim()) {
         throw new UserFacingError(tr('editor.expressionRequired'));
@@ -925,7 +990,7 @@ export function createRuleEditor({
       return raw;
     }, parsed => {
       current.expression = parsed;
-    }), tr('editor.expressionHint')));
+    }, {'aria-required': 'true'}), tr('editor.expressionHint')));
   }
   function renderForeignKey() {
     for (const key of foreignKeys) {
@@ -971,6 +1036,7 @@ export function createRuleEditor({
       value: String((current.null_ratio || 0) * 100),
       disabled: !current.null_ratio
     });
+    wheelGuards.push(guardNumberWheel(ratio));
     const percentageRow = row(tr('editor.nullPercent'), ratio, tr('editor.nullProbabilityHelp'));
     percentageRow.hidden = ratio.disabled;
     const nullable = h('input', {
@@ -992,7 +1058,7 @@ export function createRuleEditor({
     });
     const checkRatio = commit => {
       const value = Number(ratio.value);
-      if (!ratio.value.trim() || !Number.isFinite(value) || value < 0 || value > 100) {
+      if (ratio.validity?.badInput || !ratio.value.trim() || !Number.isFinite(value) || value < 0 || value > 100) {
         mark('null_ratio', ratio, tr('editor.nullRange'));
       } else {
         mark('null_ratio', ratio, null);
@@ -1035,8 +1101,8 @@ export function createRuleEditor({
             ...current.constraints,
             unique: Boolean(uniqueBySchema || event.target.checked)
           };
-          if (constraintsInput && !errors.has('constraints')) {
-            constraintsInput.value = JSON.stringify(current.constraints, null, 2);
+          if (constraintsEditor && !errors.has('constraints')) {
+            constraintsEditor.setValue(JSON.stringify(current.constraints, null, 2));
           }
           emit();
         }
@@ -1045,24 +1111,28 @@ export function createRuleEditor({
     }
   }
   function renderAdvanced() {
-    const advanced = h('details', {
-      class: 'column-constraints wb-editor-advanced'
-    }, h('summary', {}, tr('editor.advanced')), h('p', {
+    const body = h('div', {class: 'wb-editor-advanced-body'}, h('p', {
       class: 'editor-note'
     }, tr('editor.advancedHint')));
-    const objectField = (field, label, value, update) => {
-      const parameter = {
-        name: label,
-        type: 'object',
-        required: false
-      };
-      const input = multilineControl(field, value == null ? '' : JSON.stringify(value, null, 2), raw => parseParam(parameter, raw), update, {
-        placeholder: tr('editor.objectPlaceholder')
-      });
-      advanced.append(row(label, input));
-      return input;
-    };
-    constraintsInput = objectField('constraints', tr('editor.constraints'), current.constraints, value => {
+    const advanced = h('details', {
+      class: 'column-constraints wb-editor-advanced'
+    }, h('summary', {}, h('span', {}, tr('editor.advanced'))), body);
+    const constraintsLabel = tr('editor.constraints');
+    const constraintsId = `${errorId}-constraints`;
+    const objectValidator = label => raw => parseParam({name: label, type: 'object', required: false}, raw);
+    constraintsEditor = createCodeEditor({
+      value: takeRestoredValue('constraints', rawParamText(current.constraints, true)),
+      language: 'json',
+      rows: 4,
+      class: 'wb-editor-constraints-code',
+      ariaLabel: constraintsLabel,
+      placeholder: tr('editor.objectPlaceholder'),
+      autoIndentOnEnter: false,
+      textareaClass: 'wb-code wb-scroll-layer',
+      textareaAttrs: {id: constraintsId, 'data-field': 'constraints'},
+      onInput: () => checkConstraints(true)
+    });
+    const checkConstraints = controlValidator('constraints', constraintsEditor.textarea, objectValidator(constraintsLabel), value => {
       if (value === undefined) {
         delete current.constraints;
       } else {
@@ -1078,6 +1148,7 @@ export function createRuleEditor({
         uniqueInput.checked = Boolean(current.constraints?.unique);
       }
     });
+    body.append(row(constraintsLabel, constraintsEditor.el, null, constraintsId));
     if (mode === 'source') {
       for (const [field, label] of [['provider', tr('editor.fieldProvider')], ['faker_method', tr('editor.fakerMethod')], ['mimesis_method', tr('editor.mimesisMethod')]]) {
         const nativeFieldPlaceholder = () => {
@@ -1089,7 +1160,7 @@ export function createRuleEditor({
             return tr('editor.mimesisPlaceholder');
           }
         };
-        advanced.append(row(label, textControl(field, current[field] || '', raw => raw.trim() || undefined, value => {
+        body.append(row(label, textControl(field, current[field] || '', raw => raw.trim() || undefined, value => {
           if (value === undefined) {
             delete current[field];
           } else {
@@ -1099,13 +1170,14 @@ export function createRuleEditor({
           placeholder: nativeFieldPlaceholder()
         }), field === 'provider' ? tr('editor.providerHint') : tr('editor.nativeHint')));
       }
-      objectField('native_params', tr('editor.nativeParams'), current.native_params, value => {
+      const paramsLabel = tr('editor.nativeParams');
+      body.append(row(paramsLabel, multilineControl('native_params', rawParamText(current.native_params, true), objectValidator(paramsLabel), value => {
         if (value === undefined) {
           delete current.native_params;
         } else {
           current.native_params = value;
         }
-      });
+      }, {placeholder: tr('editor.objectPlaceholder')})));
     }
     el.append(advanced);
   }
@@ -1132,13 +1204,17 @@ export function createRuleEditor({
     }
   }
   function render() {
+    constraintsEditor?.destroy();
     dropdowns.forEach(control => control.destroy());
     dropdowns = [];
+    wheelGuards.forEach(stop => stop());
+    wheelGuards = [];
     datePickers.forEach(control => control.destroy());
     datePickers.clear();
     dateTextDrafts.clear();
     errors.clear();
-    constraintsInput = null;
+    constraintsEditor = null;
+    derivedHint = null;
     uniqueInput = null;
     applyMode();
     el.replaceChildren(h('div', {
@@ -1178,6 +1254,10 @@ export function createRuleEditor({
       el.append(row(tr('editor.mode'), dropdown('mode', mode, modes, next => {
         preserveSharedInvalid();
         modeDrafts.set(mode, copy(current));
+        if (next === 'derived' && !modeDrafts.has(next)) {
+          pristineDerivedFields.add('derive_from');
+          pristineDerivedFields.add('expression');
+        }
         const previous = current;
         current = copy(modeDrafts.get(next) || current);
         // Shared options follow the latest edit when returning to another mode.
@@ -1216,6 +1296,7 @@ export function createRuleEditor({
         current = copy(base);
         mode = modeOf(current);
         modeDrafts.clear();
+        pristineDerivedFields.clear();
         restoredValues = {};
         render();
         if (!report()) {
@@ -1240,13 +1321,17 @@ export function createRuleEditor({
         config: copy(lastValid),
         current: copy(current),
         mode,
-        invalidValues
+        invalidValues,
+        ...(mode === 'derived' && pristineDerivedFields.size ? {pristineDerivedFields: [...pristineDerivedFields]} : {})
       };
     },
     destroy() {
       disposed = true;
+      constraintsEditor?.destroy();
       dropdowns.forEach(control => control.destroy());
       dropdowns = [];
+      wheelGuards.forEach(stop => stop());
+      wheelGuards = [];
       datePickers.forEach(control => control.destroy());
       datePickers.clear();
       dateTextDrafts.clear();

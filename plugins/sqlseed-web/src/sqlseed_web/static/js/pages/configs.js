@@ -1,8 +1,11 @@
 import {tr, t, joinText, formatNumber, formatDate, setText, setAttr, appendContent, replaceContent, errorText} from '../i18n.js';
 import '../i18n/messages/configurations.js';
+import '../i18n/messages/payments.js';
 import { h, get, api, store, safeTargetLabel } from '../api.js';
-import { button, modal, download, icon } from '../workbench/ui.js';
-let root, list, notice, count, search, currentFilter, connectionHint, selectAll, selectionLabel, selectionCount, clearSelection, deleteSelection;
+import { button, createSearchControl, modal, download, icon } from '../workbench/ui.js';
+import { createSelectAllController } from '../components/select-all.js';
+import { trackScrollActivity } from '../components/scroll-activity.js';
+let root, list, notice, count, search, currentFilter, connectionHint, selectAll, selectAllController, selectionLabel, selectionCount, clearSelection, deleteSelection;
 let selected = new Map(), bulkPending = false, loading = false;
 let records = [],
   query = '',
@@ -39,13 +42,14 @@ export function render() {
     role: 'list',
     'aria-label': tr('configurations.saved')
   });
-  search = h('input', {
-    type: 'search',
-    value: '',
-    'aria-label': tr('configurations.search'),
+  search?.destroy();
+  search = createSearchControl({
+    ariaLabel: tr('configurations.search'),
+    clearLabel: tr('common.clearSearch'),
     placeholder: tr('configurations.searchPlaceholder'),
-    oninput: () => {
-      query = search.value;
+    inputAttrs: {id: 'configs-search'},
+    onInput: value => {
+      query = value;
       drawList();
     }
   });
@@ -63,15 +67,23 @@ export function render() {
   });
   selectionLabel = h('span', {}, tr('configurations.selectVisible'));
   selectionCount = h('span', {class: 'config-selection-count', role: 'status', 'aria-live': 'polite'});
-  selectAll = h('input', {type: 'checkbox', 'aria-label': tr('configurations.selectFiltered'), onchange: () => {
-    for (const record of visibleRecords()) {
-      if (selectAll.checked) selected.set(record.id, record.revision);
-      else selected.delete(record.id);
-    }
-    updateSelection();
-  }});
-  clearSelection = button(tr('configurations.clearSelection'), () => {selected.clear(); updateSelection();}, {small: true});
-  deleteSelection = button(tr('configurations.deleteSelected'), deleteSelectedConfigs, {class: 'config-delete', disabled: true});
+  selectAllController?.destroy();
+  selectAll = h('input', {type: 'checkbox', 'aria-label': tr('configurations.selectFiltered')});
+  selectAllController = createSelectAllController({
+    checkbox: selectAll,
+    getItems: visibleRecords,
+    isSelected: record => selected.has(record.id),
+    setSelected: (visible, shouldSelect) => {
+      for (const record of visible) {
+        if (shouldSelect) selected.set(record.id, record.revision);
+        else selected.delete(record.id);
+      }
+    },
+    isDisabled: () => loading || bulkPending,
+    onChange: () => updateSelection()
+  });
+  clearSelection = button(tr('configurations.clearSelection'), () => {selected.clear(); updateSelection();}, {small: true, text: true});
+  deleteSelection = button(tr('configurations.deleteSelected'), deleteSelectedConfigs, {danger: true, class: 'config-delete', disabled: true});
   root = h('div', {
     class: 'page configs-page'
   }, h('header', {
@@ -83,9 +95,9 @@ export function render() {
   }, workbenchLink(tr('configurations.import'), 'new=1&import=1', false, 'upload'), workbenchLink(tr('configurations.new'), 'new=1', true))), h('section', {
     class: 'config-toolbar',
     'aria-label': tr('configurations.searchAndFilter')
-  }, h('label', {
+  }, h('div', {
     class: 'config-search'
-  }, h('span', {}, tr('configurations.search')), search), h('div', {
+  }, h('label', {for: 'configs-search'}, tr('configurations.search')), search.el), h('div', {
     class: 'config-scope'
   }, h('label', {
     class: 'config-filter'
@@ -104,6 +116,10 @@ export function mount() {
 export function unmount() {
   version++;
   sequence++;
+  search?.destroy();
+  search = null;
+  selectAllController?.destroy();
+  selectAllController = null;
   dialog?.close();
   dialog = null;
   window.removeEventListener('sqlseed:connection-changed', connectionChanged);
@@ -184,9 +200,7 @@ function updateSelection() {
   const visible = visibleRecords();
   const eligible = new Map(visible.map(record => [record.id, record.revision]));
   for (const [id, revision] of selected) if (eligible.get(id) !== revision) selected.delete(id);
-  selectAll.checked = visible.length > 0 && selected.size === visible.length;
-  selectAll.indeterminate = selected.size > 0 && selected.size < visible.length;
-  selectAll.disabled = loading || bulkPending || !visible.length;
+  selectAllController?.sync();
   setText(selectionLabel, tr('configurations.selectCount', {count: formatNumber(visible.length)}));
   setText(selectionCount, tr('configurations.selectionCount', {count: formatNumber(selected.size), scope: onlyCurrent ? tr('configurations.currentDatabase') : tr('configurations.allDatabases'), search: query.trim() ? tr('configurations.searchTerm', {term: query.trim()}) : ''}));
   clearSelection.disabled = bulkPending || !selected.size;
@@ -238,16 +252,16 @@ function drawList() {
       class: 'config-target'
     }, icon('database'), record.target_label || tr('configurations.unknownTarget')), h('p', {
       class: 'config-facts'
-    }, tr('configurations.facts', {count: tables.length, value: formatNumber(tables.length), rows: planned, provider, locale: document.locale || tr('configurations.unsetLocale')})), h('p', {
+    }, record.kind === 'payment' ? tr('payments.configFacts', {rule:record.rule_id}) : tr('configurations.facts', {count: tables.length, value: formatNumber(tables.length), rows: planned, provider, locale: document.locale || tr('configurations.unsetLocale')})), h('p', {
       class: 'config-updated muted'
     }, tr('configurations.lastSaved', {date: savedTime(record.updated_at)}))), h('div', {
       class: 'config-card-actions',
       role: 'group',
       'aria-label': tr('configurations.recordActions', {name: record.name})
-    }, workbenchLink(tr('configurations.open'), `draft=${encodeURIComponent(record.id)}`), button(tr('configurations.copy'), () => editName(record, true), {'data-config-mutation': true}), button(tr('configurations.rename'), () => editName(record, false), {'data-config-mutation': true}), button(tr('configurations.export'), () => exportConfig(record), {
+    }, workbenchLink(tr('configurations.open'), `${record.kind === 'payment' ? 'task=payments&' : ''}draft=${encodeURIComponent(record.id)}`), button(tr('configurations.copy'), () => editName(record, true), {text: true, 'data-config-mutation': true}), button(tr('configurations.rename'), () => editName(record, false), {text: true, 'data-config-mutation': true}), button(tr('configurations.export'), () => exportConfig(record), {
       glyph: 'download'
     }), button(tr('configurations.delete'), () => deleteConfig(record), {
-      class: 'config-delete', 'data-config-mutation': true
+      danger: true, class: 'config-delete', 'data-config-mutation': true
     })));
   }));
   updateSelection();
@@ -258,14 +272,23 @@ function deleteSelectedConfigs() {
   const targets = visibleRecords().filter(record => selected.get(record.id) === record.revision)
     .map(({id, name, revision, target_label}) => ({id, name, revision, target_label}));
   if (!targets.length) return;
-  const context = createDialog(tr('configurations.bulkDeleteTitle')), {owned} = context;
+  let deleteListTracker = null;
+  const context = createDialog(tr('configurations.bulkDeleteTitle'), 'footer', {
+    equalActions: true,
+    onClose: () => {
+      deleteListTracker?.destroy();
+      deleteListTracker = null;
+    }
+  }), {owned} = context;
   const alert = h('p', {role: 'alert', class: 'config-error'});
   const progress = h('p', {role: 'status', 'aria-live': 'polite'});
   const cancel = button(tr('configurations.cancel'), owned.close);
-  const confirm = button(tr('configurations.deleteCount', {count: targets.length, value: formatNumber(targets.length)}), submit, {class: 'config-delete-confirm'});
+  const confirm = button(tr('configurations.deleteCount', {count: targets.length, value: formatNumber(targets.length)}), submit, {danger: true, class: 'config-delete-confirm'});
+  const deleteList = h('ul', {class: 'config-delete-list'}, ...targets.map(record => h('li', {},
+    h('strong', {}, record.name), h('span', {class: 'muted'}, joinText([record.target_label || tr('configurations.unknownTarget'), " · v", record.revision])))));
+  deleteListTracker = trackScrollActivity(deleteList);
   let pending = false, submitted = false;
-  appendContent(owned.body, h('p', {}, tr('configurations.deleteList', {count: targets.length, value: formatNumber(targets.length)})), h('ul', {class: 'config-delete-list'}, ...targets.map(record => h('li', {},
-      h('strong', {}, record.name), h('span', {class: 'muted'}, joinText([record.target_label || tr('configurations.unknownTarget'), " · v", record.revision]))))), h('p', {}, tr('configurations.bulkDeleteHint')), progress, alert);
+  appendContent(owned.body, h('p', {}, tr('configurations.deleteList', {count: targets.length, value: formatNumber(targets.length)})), deleteList, h('p', {}, tr('configurations.bulkDeleteHint')), progress, alert);
   appendContent(owned.actions, cancel, confirm);
   cancel.focus({preventScroll: true});
   function removeDeletedRecord(record) {
@@ -335,16 +358,18 @@ function deleteSelectedConfigs() {
     await refresh(summary);
   }
 }
-function createDialog(title, dismiss = 'footer') {
+function createDialog(title, dismiss = 'footer', { equalActions = false, onClose: extraClose = null } = {}) {
   const page = version;
   let closed = false;
   const owned = modal(title, {
     dismiss,
+    equalActions,
     onClose: () => {
       closed = true;
       if (dialog === owned) {
         dialog = null;
       }
+      extraClose?.();
     }
   });
   dialog = owned;
@@ -475,7 +500,7 @@ function editName(record, copy) {
   }
 }
 function deleteConfig(record) {
-  const context = createDialog(tr('configurations.deleteTitle')),
+  const context = createDialog(tr('configurations.deleteTitle'), 'footer', { equalActions: true }),
     {
       owned
     } = context;
@@ -518,6 +543,7 @@ function deleteConfig(record) {
       }
     }
   }, {
+    danger: true,
     class: 'config-delete-confirm'
   });
   appendContent(owned.body, h('p', {}, tr('configurations.deleteQuestion')), h('strong', {
@@ -562,7 +588,7 @@ function exportConfig(record) {
         return;
       }
       const name = String(saved.name || 'sqlseed').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 80) || 'sqlseed';
-      download(`${name}.${format === 'JSON' ? 'json' : 'yaml'}`, format === 'JSON' ? JSON.stringify(saved.json, null, 2) : saved.yaml, format === 'JSON' ? 'application/json' : 'application/yaml');
+      download(`${name}.${format === 'JSON' ? 'json' : 'yaml'}`, format === 'JSON' ? saved.json_text ?? JSON.stringify(saved.json, null, 2) : saved.yaml, format === 'JSON' ? 'application/json' : 'application/yaml');
       setText(result, tr('configurations.exported', {revision: saved.revision, format}));
     } catch (error) {
       if (context.current()) {

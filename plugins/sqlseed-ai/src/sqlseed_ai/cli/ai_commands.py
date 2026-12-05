@@ -85,7 +85,8 @@ class _StreamingProgressDisplay:
     def __init__(self) -> None:
         self._phase = "connecting"
         self._model = ""
-        self._token_count = 0
+        self._chunk_count = 0
+        self._completion_tokens: int | None = None
         self._preview = ""
         self._attempt = 0
         self._max_retries = 0
@@ -100,12 +101,12 @@ class _StreamingProgressDisplay:
             parts.append((f" Connecting to {self._model}...", "yellow"))
         elif self._phase == "streaming":
             parts.append(("\u26a1", "bold cyan"))
-            parts.append((f" Generating ({self._token_count} tokens)", "cyan"))
+            parts.append((f" Generating ({self._chunk_count} chunks)", "cyan"))
             if self._preview:
                 parts.append((f"  {self._preview[-60:]}", "dim"))
         elif self._phase == "parsing":
             parts.append(("\U0001f4cb", "bold blue"))
-            parts.append((f" Parsing response ({self._token_count} tokens)...", "blue"))
+            parts.append((f" Parsing response ({self._chunk_count} chunks)...", "blue"))
         elif self._phase == "validating":
             parts.append(("\u2705", "bold green"))
             parts.append((" Validating configuration...", "green"))
@@ -115,7 +116,8 @@ class _StreamingProgressDisplay:
             parts.append((f" Self-correction{retry_info}...", "yellow"))
         elif self._phase == "done":
             parts.append(("\u2705", "bold green"))
-            parts.append((f" Done ({self._token_count} tokens)", "green"))
+            usage = f" ({self._completion_tokens} completion tokens)" if self._completion_tokens is not None else ""
+            parts.append((f" Done{usage}", "green"))
 
         text = Text("")
         for content, style in parts:
@@ -136,17 +138,21 @@ class _StreamingProgressDisplay:
     def update(self, phase: str, info: dict[str, Any]) -> None:
         """Update the streaming progress display with a new phase and token info."""
         self._phase = phase
+        if phase == "connecting":
+            self._completion_tokens = None
+        if "completion_tokens" in info:
+            self._completion_tokens = info["completion_tokens"]
         if "model" in info:
             self._model = info["model"]
         if "count" in info:
-            self._token_count = info["count"]
+            self._chunk_count = info["count"]
         if "token" in info:
             # Show a rolling preview of the last few tokens
             self._preview += info["token"]
             if len(self._preview) > 80:
                 self._preview = self._preview[-80:]
         if "tokens" in info:
-            self._token_count = info["tokens"]
+            self._chunk_count = info["tokens"]
         if "attempt" in info:
             self._attempt = info["attempt"]
         if "max_retries" in info:

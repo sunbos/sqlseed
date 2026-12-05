@@ -1199,6 +1199,10 @@
     "配置",
     "Configuration"
   ],
+  "backend.workbench_runtime.foreign_key_targets_not_supported": [
+    "此 Web 工作流暂不支持 foreign_key_targets。请使用 sqlseed fill --config 或 Python API。",
+    "This web workflow does not support foreign_key_targets. Use sqlseed fill --config or the Python API."
+  ],
   "backend.workbench_runtime.contains_unknown_fields": [
     "{p1} 包含未知字段：{p2}",
     "{p1} contains unknown fields: {p2}"
@@ -1749,5 +1753,149 @@
   "backend.validation.invalid": [
     "字段无效，请检查格式和值",
     "Invalid field; check its format and value"
+  ],
+  "backend.payments.amount": [
+    "应付金额须为可精确显示的正整数分。",
+    "Amount due must be a positive, exactly representable number of cents."
+  ],
+  "backend.payments.captured": [
+    "已有实收",
+    "Already captured"
+  ],
+  "backend.payments.conflict": [
+    "当前来源同时要求单笔和分次收款。请先澄清适用规则，实际写入 0 笔。",
+    "The active sources require both a single capture and installments. Clarify the policy first. No payments were written."
+  ],
+  "backend.payments.file_only": [
+    "支付补录需要连接 SQLite 文件。",
+    "Connect a SQLite file to record payments."
+  ],
+  "backend.payments.integer_column": [
+    "{column} 需要整数类型。",
+    "Column {column} requires an integer type."
+  ],
+  "backend.payments.invalid_key": [
+    "租户和订单编号必须为整数。",
+    "Tenant and order IDs must be integers."
+  ],
+  "backend.payments.invalid_rules": [
+    "当前库的支付规则声明缺失、版本不明或无法识别。",
+    "The database payment declaration is incomplete or its version is unsupported."
+  ],
+  "backend.payments.local_rule": [
+    "当前连接声明的收款口径：{mode}",
+    "Collection policy declared by this database: {mode}"
+  ],
+  "backend.payments.local_scope": [
+    "适用于当前连接。",
+    "Applies to the current database."
+  ],
+  "backend.payments.missing_columns": [
+    "{table} 缺少字段 {columns}。",
+    "Table {table} lacks required columns {columns}."
+  ],
+  "backend.payments.missing_fk": [
+    "payments 需要完整且无歧义的 (tenant_id, order_id) → orders(tenant_id, id) 外键。",
+    "Payments needs an unambiguous (tenant_id, order_id) foreign key to orders(tenant_id, id)."
+  ],
+  "backend.payments.missing_table": [
+    "缺少业务表 {table}。",
+    "Required table {table} is missing."
+  ],
+  "backend.payments.missing_unique": [
+    "{table} 缺少完整唯一键 ({columns})。",
+    "Table {table} needs a unique key on ({columns})."
+  ],
+  "backend.payments.number_used": [
+    "补录流水号已被使用",
+    "Payment reference already used"
+  ],
+  "backend.payments.readonly": [
+    "该连接以只读方式打开。",
+    "This connection was opened read-only."
+  ],
+  "backend.payments.scope": [
+    "适用于已付款、有付款时间、应付金额大于零且尚无实收的订单。",
+    "Applies to paid orders with a payment time, a positive amount due and no existing capture."
+  ],
+  "backend.payments.split": [
+    "当前来源声明分次收款。支付补录仅支持每单一笔全额实收，实际写入 0 笔。",
+    "The source requires installments. This task supports one full capture per order. No payments were written."
+  ],
+  "backend.payments.summary": [
+    "每个已付款订单补录一笔全额实收，金额取订单应付，已有实收停止补录。",
+    "Record the amount due once for each paid order. An existing capture prevents another payment."
+  ],
+  "backend.payments.time": [
+    "缺少有效的付款时间",
+    "A valid payment time is required"
+  ],
+  "backend.payments.title": [
+    "每单一笔全额实收",
+    "One full capture per order"
+  ],
+  "backend.payments.unpaid": [
+    "订单状态不是已付款",
+    "Order is not paid"
+  ],
+  "backend.payments.unreadable": [
+    "无法读取已连接的 SQLite 文件。",
+    "The registered SQLite file could not be read."
+  ],
+  "backend.payments.writable_columns": [
+    "payments 的支付字段需要支持写入。",
+    "The required payment columns must be writable."
+  ],
+  "backend.payments.keys": [
+    "请提供 1 至 100 个完整且不重复的租户和订单整数键。",
+    "Provide 1–100 distinct, complete tenant and order integer keys."
+  ],
+  "backend.payments.missing_order": [
+    "此租户下没有该订单",
+    "Order was not found for this tenant"
+  ],
+  "backend.payments.rejected": [
+    "租户 {tenant} 的订单 {order} 未通过预检：{reason}",
+    "Order {order} for tenant {tenant} failed preflight: {reason}"
+  ],
+  "backend.payments.total": [
+    "合计金额超过可精确审阅的范围。",
+    "The total exceeds the range that can be reviewed exactly."
+  ],
+  "backend.payments.stale": [
+    "目标、订单、结构或适用规则已变化，请重新审阅。",
+    "The target, orders, schema or rules have changed. Review a new plan."
+  ],
+  "backend.payments.task_name": [
+    "支付补录",
+    "Record payments"
+  ],
+  "backend.payments.write_failed": [
+    "Core 未能生成完整的支付批次。",
+    "Core could not generate the complete payment batch."
+  ],
+  "backend.payments.mismatch": [
+    "提交前逐单对账发现差异，整批已回滚。",
+    "Pre-commit reconciliation found a discrepancy. The entire batch was rolled back."
+  ],
+  "backend.payments.unknown": [
+    "支付可能已提交。请只读核对当前实收并检查原始记录。",
+    "The payments may have been committed. Verify the current captures and original records."
+  ],
+  "backend.payments.wrong_target": [
+    "当前连接与支付计划的目标不符。",
+    "This connection does not match the payment plan target."
+  ],
+  "backend.payments.not_ready": [
+    "此运行尚不能复核。",
+    "This run is not ready to verify."
+  ],
+  "backend.payments.busy": [
+    "目标正在处理另一操作，请检查该运行的状态。",
+    "The target is processing another request. Check the run status."
+  ],
+  "backend.payments.origin": [
+    "请选择一份运行记录，或指定配置及其版本。",
+    "Choose a run, or supply a configuration and its revision."
   ]
 }

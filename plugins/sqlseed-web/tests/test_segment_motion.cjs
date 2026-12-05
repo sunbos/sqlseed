@@ -61,6 +61,8 @@ test('rapid reversals reuse one plate, commit the current target immediately and
   assert.equal(ui.group.getAttribute('data-segment-slide'), 'true');
   ui.control.update();
   assert.equal(ui.group.getAttribute('data-segment-slide'), 'true', 'same-target redraw must not interrupt the CSS transition');
+  ui.observers[0].callback();
+  assert.equal(ui.group.getAttribute('data-segment-slide'), 'true', 'a size notification with identical geometry must not interrupt the slide');
   assert.equal(ui.group.querySelectorAll('.segment-indicator').length, 1);
   assert.deepEqual(ui.group.querySelectorAll('button'), ui.buttons);
 });

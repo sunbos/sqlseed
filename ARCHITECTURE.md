@@ -229,7 +229,7 @@ There are five separate distributions (`sqlseed`, `sqlseed-cli`, `sqlseed-ai`, `
 
 **Plugin pinning rule**: Each plugin's `pyproject.toml` MUST declare `dependencies = ["sqlseed>=X.Y,<X.(Y+1)"]` (or `<(X+1).0` for major stability). The 0.2.4 plugin manifests require `sqlseed>=0.2.4.dev0,<0.3`; CLI/AI sibling dependencies use the same range. This excludes incompatible Core 0.2.3. The development lower bound does not guarantee that arbitrary source snapshots can be mixed.
 
-The current development plugins require Core `>=0.2.5.dev0,<0.3` for shared connection parsing and diagnostic redaction. Installing them with Core 0.2.4 is unsupported and must be rejected by the resolver. Dependencies between plugins retain their own declared ranges when no new API is required. For checkout development and release acceptance, resolve all five local packages together.
+The current development plugins require Core `>=0.2.5.dev0,<0.3` for shared connection parsing and diagnostic redaction. Installing them with Core 0.2.4 is unsupported and must be rejected by the resolver. Dependencies between plugins retain their own declared ranges when no new API is required. For checkout development and release acceptance, resolve all five local packages together. The current CLI, core MCP server, and Web candidates require `sqlseed>=0.2.8.dev26,<0.3` for the execution plan callback or exact foreign-key bindings.
 
 ---
 

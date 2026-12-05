@@ -155,6 +155,7 @@ function createDom() {
   document.append(document.documentElement);
   document.documentElement.append(document.body);
   document.createElement = (tag) => new Element(tag);
+  document.createElementNS = (_namespace, tag) => document.createElement(tag);
   document.createTextNode = (text) => new Element('#text', String(text));
   document.getElementById = (id) => document.querySelector('#' + id);
   return document;
@@ -236,6 +237,23 @@ function loadFrontend(name, bindings = {}) {
   if (name !== 'segment-motion.js') {
     vm.runInContext(source('segment-motion.js'), context, {filename: 'segment-motion.js'});
   }
+  const componentModules = [
+    ['components/scroll-activity.js', '_scrollActivity', ['trackScrollActivity', 'createExclusiveScrollTracker', 'trackStickyOverlap']],
+    ['components/actions.js', '_actions', ['icon', 'brandMark', 'button', 'modal', 'pairedActions', 'createActionGroup', 'createSearchControl', 'trackPressState']],
+    ['components/code-editor.js', '_codeEditor', ['detectCodeLanguage', 'tokenizeCode', 'renderHighlightedCode', 'createCodeEditor']],
+    ['components/number-control.js', '_numberControl', ['guardNumberWheel', 'createNumberControl']],
+    ['components/select-all.js', '_selectAll', ['createSelectAllController']],
+    ['components/disclosure-card.js', '_disclosureCard', ['createDisclosureCard']],
+    ['components/glass-drawer.js', '_glassDrawer', ['createGlassDrawer']],
+  ];
+  for (const [file, namespace, exportedNames] of componentModules) {
+    if (name === file) {
+      break;
+    }
+    vm.runInContext(source(file), context, {filename: file});
+    context[namespace] = Object.fromEntries(exportedNames.map(key => [key, context[key]]));
+  }
+  Object.assign(context, bindings);
   if (name === 'workbench/preview.js') {
     vm.runInContext(source('workbench/preview-scroll-layout.js'), context, {filename: 'workbench/preview-scroll-layout.js'});
   }

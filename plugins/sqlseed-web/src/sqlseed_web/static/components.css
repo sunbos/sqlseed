@@ -1,0 +1,1322 @@
+/* Reusable zero-build UI primitives shared across Workbench, Configs, Runs,
+   Settings and /static/design-system.html. Imported into @layer components after
+   tokens.css so theme tokens and accessibility fallbacks apply uniformly. */
+
+/* ── 1. Base Reset & Text Roles ────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background);
+  background-attachment: fixed;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font: 14px/1.6 var(--font-ui);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+textarea {
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+}
+
+button svg {
+  flex-shrink: 0;
+}
+
+a {
+  color: var(--teal);
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── 2. Buttons & Paired Actions ───────────────────────────────────── */
+.btn {
+  min-height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-control);
+  background: var(--control-surface);
+  box-shadow: var(--control-rest-shadow);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-emphasis);
+  white-space: nowrap;
+}
+
+a.btn {
+  text-decoration: none;
+}
+
+.btn:where(:not(.primary):not(.text):not(.danger):not(:disabled)):hover {
+  background: var(--control-hover);
+  box-shadow: var(--control-hover-shadow);
+}
+
+.btn:not(:disabled):active {
+  box-shadow: inset 0 1px 5px #203b3514;
+}
+
+.btn.primary {
+  background: var(--primary-surface);
+  border-color: var(--primary-edge);
+  box-shadow: var(--primary-shadow);
+  color: var(--on-primary);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  box-shadow: var(--primary-hover-shadow);
+}
+
+.btn.primary:not(:disabled):active {
+  background: var(--primary-pressed);
+  box-shadow: var(--primary-pressed-shadow);
+}
+
+.btn.small {
+  min-height: 29px;
+  padding: 4px 9px;
+  font-size: var(--text-caption);
+}
+
+.btn.text {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.btn.text:hover:not(:disabled) {
+  background: var(--surface-inset);
+}
+
+.btn.text:not(:disabled):active {
+  background: var(--surface-inset);
+  box-shadow: none;
+}
+
+.btn.danger {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--control-surface);
+}
+
+.btn.danger:not(:disabled):hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  box-shadow: var(--control-hover-shadow);
+}
+
+.btn.danger:not(:disabled):active {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  box-shadow: var(--control-inset-shadow);
+}
+
+.btn[aria-pressed=true]:not(.primary) {
+  background: var(--control-selected);
+  border-color: var(--line);
+  color: var(--teal);
+  box-shadow: var(--control-inset-shadow);
+}
+
+.btn:disabled,
+.btn[aria-pressed=true]:disabled,
+.wb-button[disabled] {
+  opacity: .55;
+  cursor: default;
+  box-shadow: none;
+}
+
+.wb-button[aria-busy=true] {
+  cursor: wait;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Equal-height paired footer / group actions and configurable equal-width rows. */
+.wb-actions-equal {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wb-actions-equal > :is(.btn, .wb-button) {
+  flex: 1 1 0;
+  min-inline-size: fit-content;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .wb-actions-equal > :is(.btn, .wb-button) {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* ── 3. Form Inputs, Search & Number Steppers ──────────────────────── */
+:is(input:not([type=checkbox]):not([type=radio]), textarea),
+.dropdown-btn {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  border-radius: var(--radius-control);
+}
+
+:is(input:not([type=checkbox]):not([type=radio]), textarea) {
+  border: 1px solid var(--control-field-edge);
+  background: var(--control-surface);
+  box-shadow: var(--control-rest-shadow);
+}
+
+:is(input:not([type=checkbox]):not([type=radio]), textarea):not(:disabled):not([aria-invalid=true]):hover {
+  background: var(--control-hover);
+  box-shadow: var(--control-hover-shadow);
+}
+
+input:disabled,
+textarea:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+:is(input:not([type=checkbox]):not([type=radio]), textarea):disabled {
+  opacity: 1;
+  color: var(--disabled-ink);
+  background: var(--disabled-bg);
+  border-color: transparent;
+  box-shadow: var(--control-inset-shadow);
+}
+
+:is(input:not([type=checkbox]):not([type=radio]), textarea)[aria-invalid=true] {
+  background: var(--danger-bg);
+  outline-color: var(--danger);
+}
+
+.wb-code,
+:is(input:not([type=checkbox]):not([type=radio]), textarea).wb-code {
+  font-family: var(--mono);
+}
+
+/* Built-in zero-build syntax-highlighted code blocks & lightweight code editor */
+.wb-tok-key { color: var(--tok-key); font-weight: 500; }
+.wb-tok-string { color: var(--tok-str); }
+.wb-tok-number { color: var(--tok-num); font-variant-numeric: tabular-nums; }
+.wb-tok-bool { color: var(--tok-bool); font-weight: 500; }
+.wb-tok-comment { color: var(--tok-comment); font-style: italic; }
+.wb-tok-punct { color: var(--tok-punct); }
+
+pre.wb-code-block {
+  counter-reset: code-line;
+  tab-size: 2;
+}
+
+pre.wb-code-block:not(.wb-code-highlight) .wb-code-line {
+  counter-increment: code-line;
+}
+
+pre.wb-code-block:not(.wb-code-highlight) .wb-code-line::before {
+  content: counter(code-line);
+  display: inline-block;
+  width: 3.1ch;
+  margin-right: 12px;
+  padding-right: 10px;
+  border-right: 1px solid var(--fine, var(--line));
+  text-align: right;
+  color: var(--muted);
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wb-disclosure-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--fine, var(--line));
+  background: var(--wash);
+}
+
+.wb-code-lang {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.wb-code-tool {
+  min-height: 26px;
+  padding: 2px 9px;
+  font-size: 12px;
+}
+
+.wb-code-editor {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--control-field-edge);
+  border-radius: var(--radius);
+  background: var(--solid-surface);
+  overflow: hidden;
+  --wb-code-lh: 21px;
+}
+
+.wb-code-editor:has(textarea.wb-code-input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wb-code-editor.is-disabled {
+  opacity: 0.78;
+}
+
+.wb-code-editor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+}
+
+.wb-code-editor-meta,
+.wb-code-editor-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wb-code-status,
+.wb-code-cursor {
+  font: 400 12px/1.3 var(--font-ui);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-code-status.is-warning {
+  color: var(--warning);
+}
+
+.wb-code-tab-help {
+  margin: 0;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--divider);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.wb-code-editor-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: var(--wb-code-min-height, 220px);
+  max-height: 55vh;
+  background: var(--solid-surface);
+}
+
+.wb-code-editor-stage:has(.wb-code-gutter[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wb-code-gutter[hidden] {
+  display: none;
+}
+
+.wb-code-gutter {
+  display: flex;
+  flex-direction: column;
+  min-width: 44px;
+  padding: 12px 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface-inset);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  text-align: right;
+  font: 400 12px/var(--wb-code-lh) var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.wb-code-gutter-num {
+  padding: 0 10px 0 8px;
+  opacity: 0.65;
+}
+
+.wb-code-gutter-num.is-active {
+  opacity: 1;
+  color: var(--ink);
+  font-weight: 500;
+  background: var(--control-selected);
+}
+
+.wb-code-surface {
+  position: relative;
+  min-width: 0;
+  min-height: 100%;
+  background: var(--solid-surface);
+}
+
+.wb-code-highlight,
+textarea.wb-code-input {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 14px;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  font: 400 13px/var(--wb-code-lh) var(--mono);
+  letter-spacing: 0;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.wb-code-highlight {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ink);
+  background: transparent;
+}
+
+.wb-code-highlight .wb-code-line::before {
+  content: none;
+  display: none;
+}
+
+.wb-code-highlight .wb-code-line.is-active {
+  background: var(--control-selected);
+}
+
+textarea.wb-code-input,
+textarea.wb-code-input:enabled,
+textarea.wb-code-input:hover,
+textarea.wb-code-input:focus-visible,
+textarea.wb-code-input:disabled {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: var(--wb-code-min-height, 220px);
+  resize: vertical;
+  overflow: auto;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+}
+
+textarea.wb-code-input::placeholder {
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
+  opacity: 1;
+}
+
+textarea.wb-code-input::selection {
+  background: rgba(60, 129, 104, 0.24);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+textarea.wb-code-input:disabled {
+  cursor: not-allowed;
+}
+
+select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--control-surface);
+  border: 1px solid var(--control-field-edge);
+  padding: 7px 9px;
+  border-radius: var(--radius-control);
+}
+
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Numeric fields retain keyboard stepping; suppress platform-specific spin buttons. */
+input[type=number] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.wb-number-control {
+  display: inline-flex;
+  position: relative;
+  width: 140px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.wb-number-control > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 28px 6px 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.control > label > .wb-number-control,
+.control > .wb-number-control {
+  margin-top: 8px;
+}
+
+.wb-number-actions {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 22px;
+}
+
+.wb-number-actions button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: 0;
+  min-height: 0;
+  border-radius: 3px;
+  color: var(--muted);
+  font: 12px/1 var(--font-ui);
+}
+
+.wb-number-actions button:not(:disabled):hover {
+  background: var(--control-hover);
+  color: var(--teal);
+}
+
+.wb-number-actions button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.wb-number-actions button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .wb-number-control {
+    display: inline-flex;
+    align-items: stretch;
+    width: 190px;
+    max-width: 100%;
+    gap: 4px;
+  }
+
+  .wb-number-control > input {
+    min-width: 0;
+    flex: 1;
+    padding-right: 10px;
+    min-height: 44px;
+  }
+
+  .wb-number-actions {
+    position: static;
+    flex-direction: row;
+    flex: none;
+    width: auto;
+    gap: 2px;
+  }
+
+  .wb-number-actions button {
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+.search,
+.graph-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: var(--text-meta);
+  color: var(--muted);
+  border: 1px solid var(--control-field-edge);
+  border-radius: var(--radius-control);
+  background: var(--control-surface);
+  box-shadow: var(--control-rest-shadow);
+}
+
+.search .icon,
+.graph-search .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+:is(.search, .graph-search) input[type=search]::-webkit-search-cancel-button,
+:is(.search, .graph-search) input[type=search]::-webkit-search-decoration,
+:is(.search, .graph-search) input[type=search]::-webkit-search-results-button,
+:is(.search, .graph-search) input[type=search]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.search .wb-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.search .wb-search-clear[hidden] {
+  display: none;
+}
+
+.search .wb-search-clear .icon {
+  width: 13px;
+  height: 13px;
+  color: currentColor;
+}
+
+.search .wb-search-clear:hover {
+  background: var(--control-selected);
+  color: var(--ink);
+}
+
+.search input,
+.graph-search input {
+  flex: 1 1 0%;
+  width: 100%;
+  background: transparent;
+  font-size: var(--text-caption);
+  color: var(--ink);
+  min-width: 0;
+  padding: 0;
+  border-radius: 5px;
+}
+
+:is(.search, .graph-search) input:not([type=checkbox]):not([type=radio]) {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+:is(.search, .graph-search) input:not([type=checkbox]):not([type=radio]):not(:disabled):hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+.search input:focus-visible,
+.graph-search input:focus-visible {
+  outline: none;
+}
+
+.search:hover,
+.graph-search:hover {
+  background: var(--control-hover);
+  box-shadow: var(--control-hover-shadow);
+}
+
+.search:focus-within,
+.graph-search:focus-within {
+  border-color: var(--control-field-edge);
+  box-shadow: var(--control-rest-shadow);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── 4. Checkboxes (4 states incl. indeterminate) & Radios ─────────── */
+input[type=checkbox] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--choice-fill) padding-box, var(--choice-rim) border-box;
+  vertical-align: middle;
+  cursor: pointer;
+  box-shadow: var(--control-rest-shadow);
+}
+
+input[type=checkbox]:checked,
+input[type=checkbox]:indeterminate {
+  background-image: var(--choice-mark), var(--choice-selected-fill), var(--choice-rim);
+  background-position: center;
+  background-size: 13px 13px, auto, auto;
+  background-repeat: no-repeat;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: var(--control-inset-shadow);
+}
+
+input[type=checkbox]:indeterminate {
+  background-image: linear-gradient(var(--teal), var(--teal)), var(--choice-selected-fill), var(--choice-rim);
+  background-size: 9px 2px, auto, auto;
+}
+
+input[type=radio] {
+  accent-color: var(--teal);
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--choice-fill) padding-box, var(--choice-rim) border-box;
+  vertical-align: middle;
+  cursor: pointer;
+  box-shadow: var(--control-rest-shadow);
+}
+
+input[type=radio]:checked {
+  background: radial-gradient(circle, var(--teal) 0 4px, transparent 4.5px) padding-box, var(--choice-selected-fill) padding-box, var(--choice-rim) border-box;
+  box-shadow: var(--control-inset-shadow);
+}
+
+input[type=checkbox]:hover:not(:disabled),
+input[type=radio]:hover:not(:disabled) {
+  box-shadow: 0 2px 5px #26383e26;
+}
+
+input[type=checkbox]:focus-visible,
+input[type=radio]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+input[type=checkbox]:disabled,
+input[type=radio]:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ── 5. Dropdowns & Segmented Controls ─────────────────────────────── */
+.dropdown {
+  position: relative;
+  min-width: 0;
+}
+
+.dropdown-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-control);
+  background: var(--control-surface);
+  font-size: var(--text-body);
+  text-align: left;
+  box-shadow: var(--control-rest-shadow);
+}
+
+.dropdown-btn:where(:not(:disabled)):hover {
+  background: var(--control-hover);
+  box-shadow: var(--control-hover-shadow);
+}
+
+.dropdown-btn[aria-expanded=true] {
+  background: var(--control-hover);
+  box-shadow: var(--control-hover-shadow);
+}
+
+.dropdown-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.dropdown-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.dropdown-btn-label {
+  overflow-wrap: anywhere;
+}
+
+.dropdown-panel {
+  position: absolute;
+  z-index: 80;
+  display: none;
+  left: 0;
+  right: 0;
+  top: calc(100% + 5px);
+  max-height: 260px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  background: var(--glass-picker);
+  box-shadow: var(--picker-shadow);
+  font-family: var(--font-ui);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+.dropdown.open .dropdown-panel {
+  display: block;
+}
+
+.dropdown-panel.dropdown-floating {
+  display: block;
+  z-index: 1500;
+  box-sizing: border-box;
+}
+
+.dropdown-item {
+  display: block;
+  width: 100%;
+  padding: 9px 30px 9px 10px;
+  border-radius: var(--radius-control);
+  text-align: left;
+  font-size: var(--text-body);
+  position: relative;
+  color: var(--ink);
+}
+
+.dropdown-item.disabled {
+  color: var(--muted);
+  opacity: .55;
+}
+
+.dropdown-item.selected {
+  background: var(--control-selected);
+  color: var(--teal);
+}
+
+.dropdown-item.selected::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: calc(50% - 5px);
+  width: 5px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.dropdown-item.active:not(.disabled):not(.selected) {
+  background: var(--option-hover);
+}
+
+.dropdown-item.active:not(.disabled) {
+  box-shadow: 0 2px 6px -2px #26383e1f;
+}
+
+.dropdown-group,
+.dropdown-empty {
+  padding: 8px;
+  font-size: var(--text-meta);
+  color: var(--muted);
+}
+
+.segmented {
+  display: flex;
+  padding: 4px;
+  background: var(--segment-track);
+  border-radius: 9px;
+  gap: 4px;
+  margin-top: 8px;
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--control-inset-shadow);
+}
+
+.segmented button {
+  font-size: var(--text-caption);
+  flex: 1;
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+}
+
+.segmented button:not(:disabled):hover {
+  background: var(--control-hover);
+  box-shadow: var(--control-hover-shadow);
+}
+
+.segmented button.active {
+  background: var(--segment-selected);
+  border-color: var(--segment-edge);
+  color: var(--teal);
+  box-shadow: var(--segment-shadow);
+}
+
+.segmented button:not(:disabled):active {
+  box-shadow: var(--control-inset-shadow);
+}
+
+/* ── 6. Overlays, Modals & Drawers ─────────────────────────────────── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-scrim);
+  display: none;
+  z-index: 20;
+}
+
+.overlay.open {
+  display: block;
+}
+
+.modal,
+.drawer,
+.wb-modal,
+.wb-drawer {
+  background: var(--glass-dialog);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 22px 65px -20px #203b3552;
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  display: flex;
+  flex-direction: column;
+}
+
+.modal,
+.wb-modal:where(:not(.drawer):not(.wb-drawer)) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 36px));
+  max-height: calc(100vh - 38px);
+  padding: 28px;
+}
+
+.modal-wide,
+.wb-modal.modal-wide,
+.wb-modal-wide {
+  width: min(860px, calc(100% - 36px));
+}
+
+.drawer,
+.wb-drawer {
+  position: absolute;
+  right: 22px;
+  top: 20px;
+  bottom: 20px;
+  width: min(410px, calc(100% - 44px));
+  padding: 29px;
+  animation: drawer-in .2s ease-out;
+}
+
+.modal-head,
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.drawer-head {
+  margin-bottom: 8px;
+  padding-bottom: 16px;
+}
+
+.modal h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.drawer-head h2,
+.drawer > .drawer-head h2 {
+  font: var(--font-weight-emphasis) 17px var(--mono);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-modal :is(.modal-head, .drawer-head) > h2[tabindex="-1"]:focus {
+  outline: none;
+}
+
+:where(.modal p) {
+  font-size: var(--text-body);
+  color: var(--muted);
+}
+
+.close {
+  font-size: 21px;
+  color: var(--muted);
+  width: 32px;
+  height: 32px;
+}
+
+:is(.wb-overlay, .wb-modal, .wb-drawer) .modal-head .close {
+  width: 36px;
+  height: auto;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+:is(.wb-overlay, .wb-modal, .wb-drawer) .modal-head .close:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+:is(.wb-overlay, .wb-modal, .wb-drawer) .modal-head .close:active {
+  background: var(--control-hover);
+  box-shadow: none;
+}
+
+.modal > .modal-body,
+.drawer > .drawer-body {
+  overflow: auto;
+  min-height: 0;
+}
+
+.modal > .modal-body {
+  padding: 4px;
+}
+
+.drawer > .drawer-body {
+  padding: 8px 8px 18px;
+}
+
+.wb-modal-body {
+  line-height: 1.7;
+}
+
+.modal-note,
+.drawer-help {
+  padding: 12px 14px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.drawer-help {
+  line-height: 1.9;
+  padding: 13px;
+}
+
+.modal-footer,
+.drawer-footer,
+.wb-modal-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.drawer-footer,
+.wb-drawer .wb-modal-actions {
+  margin-top: auto;
+}
+
+:is(.modal-footer, .drawer-footer, .wb-modal-actions) :is(.btn, .wb-button) {
+  margin: 0;
+  min-height: 38px;
+  font-size: var(--text-body);
+}
+
+.drawer-footer :is(.btn, .wb-button),
+.wb-drawer .wb-modal-actions :is(.btn, .wb-button) {
+  flex: 1 1 0;
+}
+
+.modal-footer:empty,
+.drawer-footer:empty,
+.wb-modal-actions:empty {
+  display: none;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .drawer {
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: calc(100% - 16px);
+  }
+}
+
+/* ── 7. Feedback & Utility Primitives ──────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--ink);
+  color: var(--canvas);
+  padding: 11px 18px;
+  font-size: var(--text-caption);
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  z-index: 40;
+  box-shadow: var(--picker-shadow);
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.empty {
+  padding: 50px;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-body);
+}
+
+.inline-count {
+  font-family: var(--mono);
+  font-size: var(--text-meta);
+  color: var(--teal);
+}
+
+/* ── 8. Shared Transitions, Touch Targets & Forced Colors ──────────── */
+.btn,
+.dropdown-btn,
+.search,
+.graph-search,
+.wb-modal .close,
+.segmented button,
+input,
+textarea {
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+@media (pointer: coarse), (max-width: 540px) {
+  .btn,
+  .dropdown-btn,
+  .dropdown-item {
+    min-height: 44px;
+  }
+
+  :is(.wb-overlay, .wb-modal, .wb-drawer) .modal-head .close {
+    width: 44px;
+    height: auto;
+    min-height: 44px;
+  }
+
+  :is(.modal-footer, .drawer-footer, .wb-modal-actions) :is(.btn, .wb-button),
+  .wb-actions-equal > :is(.btn, .wb-button) {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .dropdown-btn,
+  .search,
+  .graph-search,
+  .wb-modal .close,
+  .segmented button,
+  input,
+  textarea,
+  .drawer,
+  .wb-drawer,
+  .toast {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  body {
+    background: Canvas;
+  }
+
+  input[type=checkbox],
+  input[type=radio] {
+    appearance: auto;
+    background: none;
+    border-color: ButtonText;
+  }
+
+  input[type=radio]:checked {
+    background: none;
+  }
+
+  input[type=checkbox]:checked,
+  input[type=checkbox]:indeterminate {
+    background-image: none;
+  }
+
+  :is(input:not([type=checkbox]):not([type=radio]), textarea),
+  .dropdown-btn,
+  .btn,
+  .search,
+  .graph-search {
+    border-color: ButtonText;
+  }
+
+  :is(input:not([type=checkbox]):not([type=radio]), textarea):disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .btn.danger {
+    border-color: ButtonText;
+  }
+
+  button[aria-pressed=true],
+  .segmented button.active {
+    forced-color-adjust: none;
+    border-color: Highlight;
+  }
+
+  .dropdown-item.active {
+    outline: 1px solid Highlight;
+  }
+
+  .btn:where(:not(:disabled)):hover,
+  .dropdown-btn:where(:not(:disabled)):hover {
+    outline: 1px solid ButtonText;
+  }
+
+  .btn:focus-visible,
+  .dropdown-btn:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  .wb-number-actions button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .wb-code-editor {
+    border-color: ButtonText;
+    background: Field;
+  }
+
+  .wb-code-highlight {
+    display: none;
+  }
+
+  textarea.wb-code-input,
+  textarea.wb-code-input:enabled,
+  textarea.wb-code-input:focus-visible {
+    background: Field;
+    color: FieldText;
+    -webkit-text-fill-color: FieldText;
+    caret-color: FieldText;
+  }
+
+  .wb-code-gutter {
+    background: Canvas;
+    color: CanvasText;
+    border-right-color: CanvasText;
+  }
+}

@@ -2,8 +2,44 @@ import { setConnBadge, store } from './api.js';
 import { openConnectionDialog } from './workbench/connection.js';
 import './tab-motion.js';
 import {createDropdown} from './dropdown.js';
+import {icon} from './workbench/ui.js';
 import {tr, t, setText, setAttr, getLanguage, setLanguage, onLanguageChange, loadBackendMessages, errorText} from './i18n.js';
 import './i18n/messages/shell.js';
+
+const nav = document.getElementById('nav');
+const navButtons = document.querySelectorAll('#nav button');
+function placeRouteIndicator(animate = false) {
+  const active = nav.querySelector('[aria-current="page"]');
+  if (!active || !nav.style.setProperty) return;
+  const left = `${active.offsetLeft}px`;
+  const width = `${active.offsetWidth}px`;
+  if (nav.style.getPropertyValue('--indicator-left') === left &&
+      nav.style.getPropertyValue('--indicator-width') === width) return;
+  nav.toggleAttribute('data-route-motion', animate);
+  nav.style.setProperty('--indicator-left', left);
+  nav.style.setProperty('--indicator-width', width);
+}
+if (typeof ResizeObserver !== 'undefined') {
+  const resizeNav = new ResizeObserver(() => placeRouteIndicator());
+  navButtons.forEach(button => resizeNav.observe(button));
+}
+
+const themeToggle = document.getElementById('theme-toggle');
+const theme = window.sqlseedTheme;
+if (themeToggle && theme) {
+  const nextColor = () => theme.get().resolved === 'dark' ? 'light' : 'dark';
+  const updateThemeToggle = () => {
+    const next = nextColor();
+    const label = tr('shell.switchTheme', {color: tr(`shell.${next}`)});
+    themeToggle.replaceChildren(icon(next === 'light' ? 'sun' : 'moon'));
+    setAttr(themeToggle, 'aria-label', label);
+    setAttr(themeToggle, 'title', label);
+    themeToggle.hidden = false;
+  };
+  themeToggle.onclick = () => theme.setPreference(nextColor());
+  window.addEventListener('sqlseed:theme-changed', updateThemeToggle);
+  updateThemeToggle();
+}
 
 const languageHost = document.getElementById('language-control');
 if (languageHost) {
@@ -13,15 +49,17 @@ if (languageHost) {
   languageHost.append(control.el);
   onLanguageChange(value => { if (control.get() !== value) control.set(value); });
 }
-setAttr(document.getElementById('nav'), 'aria-label', tr('shell.navigation'));
-document.querySelectorAll('#nav button').forEach(button => {
+setAttr(nav, 'aria-label', tr('shell.navigation'));
+navButtons.forEach(button => {
   let caption = button.querySelector('[data-nav-label]');
   if (!caption) {
     caption = document.createElement('span');
     caption.dataset.navLabel = '';
     button.append(caption);
   }
-  setText(caption, tr(`shell.${button.dataset.page}`));
+  const label = tr(`shell.${button.dataset.page}`);
+  setText(caption, label);
+  setAttr(button, 'aria-label', label);
 });
 
 // Retired connect/wizard/browse/heal/meta modules remain historical source only.
@@ -65,7 +103,7 @@ async function render() {
   titlePage = page;
   updateTitle();
   const main = document.getElementById('app');
-  document.querySelectorAll('#nav button').forEach(button => {
+  navButtons.forEach(button => {
     const active = button.dataset.page === page;
     button.classList.toggle('active', active);
     if (active) {
@@ -74,6 +112,7 @@ async function render() {
       button.removeAttribute('aria-current');
     }
   });
+  placeRouteIndicator(committedPage !== null && committedPage !== page);
   try {
     const module = await pages[page]();
     if (version !== routeVersion) {
@@ -97,7 +136,7 @@ async function render() {
     }
   }
 }
-document.querySelectorAll('#nav button').forEach(button => {
+navButtons.forEach(button => {
   const unavailable = maintenance && button.dataset.page !== 'settings';
   button.hidden = unavailable;
   button.disabled = unavailable;
@@ -126,7 +165,8 @@ window.addEventListener('sqlseed:connection-changed', event => {
     // explicit mismatch-recovery picker may continue the exact pending link.
     const keepRequest = store.connId && event.detail?.workbenchRequest === location.hash;
     if (location.hash.split('?')[0] === '#/workbench' && !keepRequest) {
-      history.replaceState(history.state, '', '#/workbench');
+      const paymentTask = new URLSearchParams(location.hash.split('?')[1]).get('task') === 'payments';
+      history.replaceState(history.state, '', paymentTask ? '#/workbench?task=payments' : '#/workbench');
     }
     setConnBadge();
     return render();

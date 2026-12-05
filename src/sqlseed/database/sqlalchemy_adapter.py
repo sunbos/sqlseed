@@ -432,6 +432,16 @@ class SQLAlchemyAdapter:
                     inspector.clear_cache()
 
     @contextmanager
+    def _exact_target_transaction(self) -> Iterator[None]:
+        """Lock parent validation through insertion, retaining the caller's surrounding transaction."""
+        if self._transaction_connection is None:
+            with self.transaction():
+                yield
+        else:
+            with self._transaction_connection.begin_nested():
+                yield
+
+    @contextmanager
     def _connection(self, *, write: bool = False) -> Iterator[Connection]:
         if self._transaction_connection is not None:
             yield self._transaction_connection
@@ -1054,6 +1064,25 @@ class SQLAlchemyAdapter:
         inserter = SQLAlchemyBatchInserter(engine, table_name, table=table)
         with self._connection(write=True) as conn:
             return batch_insert_rows(data, batch_size, lambda batch: inserter.insert(batch, conn=conn))
+
+    def _sqlite_key_bindings(
+        self, table_name: str, columns: tuple[str, str], keys: tuple[tuple[Any, Any], ...]
+    ) -> list[tuple[Any, ...]]:
+        """Produce the same DBAPI parameters that batch_insert sends for exact FK members."""
+        table = self._get_table(table_name)
+        dialect = self._get_engine().dialect
+        processors = {}
+        for name in columns:
+            column_type = table.c[name].type
+            # _insert_count binds serialized SQLite JSON as plain text.
+            processors[name] = (
+                None if isinstance(column_type, JSON) else column_type.dialect_impl(dialect).bind_processor(dialect)
+            )
+        rows = [dict(zip(columns, pair, strict=True)) for pair in keys]
+        return [
+            tuple(process(value) if (process := processors[name]) else value for name, value in row.items())
+            for row in _normalize_row_values(table, dialect, rows)
+        ]
 
     def _key_exists(self, table_name: str, values: dict[str, Any]) -> bool:
         """Check a key with the same typed bindings used to insert its values."""

@@ -400,6 +400,8 @@ Use cases:
 
 ### `ai-suggest`
 
+While streaming, the CLI shows the number of received chunks. On completion it displays the final response’s completion-token count when the backend supplies it.
+
 Generate YAML config suggestions using LLM-powered schema analysis. Requires
 the `sqlseed-ai` plugin.
 
@@ -569,6 +571,21 @@ tables:
 
 associations: []             # Cross-table column associations
 ```
+
+### Selecting exact parent records {#exact-parent-keys}
+
+For an existing SQLite parent table, list complete keys in the declared order of a two-column foreign key. This fragment selects three parent records for an append into the child table.
+
+```yaml
+tables:
+  - name: payments
+    count: 3
+    foreign_key_targets:
+      columns: [tenant_id, order_id]
+      keys: [[1, 91001], [1, 91002], [2, 92001]]
+```
+
+Set the effective row count to the number of keys, including any CLI count override. Each key supplies the foreign key for one generated row, in input order. The other columns follow their normal generation rules. Keys must be distinct, non-null and present in the referenced table. A missing pair or competing rule for a bound column fails validation. A configuration containing exact targets must use append mode throughout. Clearing another table could cascade into the referenced parent table. Exact binding uses a SQLite write transaction for that table. A failed exact fill rolls back its batches. A multi-table configuration can still contain tables with separate commits. The Web workbench rejects exact-key configurations at import. Run a complete configuration with `sqlseed fill --config config.yaml --no-ai`.
 
 ### Column Mapping
 

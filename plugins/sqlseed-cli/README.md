@@ -63,6 +63,8 @@ sqlseed fill --url "postgresql+psycopg://user:pass@host/db" -t users -n 1000 --p
 sqlseed inspect --url "postgresql+psycopg://user:pass@host/db"
 ```
 
+The source candidate accepts `tables[].foreign_key_targets` with `fill --config` for ordered pairs referencing an existing SQLite parent table. [Configuration example](https://sunbos.github.io/sqlseed/guide/#exact-parent-keys)
+
 For configuration-driven generation, put exactly one of `db_path` or `url` in the YAML.
 Set `provider: faker` in a generated template, or install the optional Mimesis provider
 if the template uses `provider: mimesis`:
@@ -115,11 +117,11 @@ The optional AI plugin registers `ai-suggest`, `ai-analyze`, and `auto-heal` thr
 
 ## Requirements
 
-These metadata requirements apply to version 0.2.7 and its source candidates.
-Use local Core and plugins together when developing from source.
+The source candidate requires Core with support for exact parent keys. The released
+0.2.7 package used `sqlseed>=0.2.5.dev0,<0.3`.
 
 - Python `>=3.10`
-- `sqlseed>=0.2.5.dev0,<0.3`
+- `sqlseed>=0.2.8.dev26,<0.3`
 - `click>=8.0`
 - `rich>=13.0`
 

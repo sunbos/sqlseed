@@ -754,3 +754,27 @@ def test_association_preflight_preserves_source_boundaries(
             "unreadable": "validation_failed",
         }
         assert any(issue["code"] == code[source_state] for issue in checked["issues"])
+
+
+def test_web_yaml_ingestion_rejects_unsupported_exact_keys_before_a_run(connection: Connection) -> None:
+    import yaml
+
+    from sqlseed_web.api import YamlRequest, config_parse
+    from sqlseed_web.workbench_runtime import check_document, normalize_document
+    from sqlseed_web.workbench_schema import inspect_connection
+
+    document = {
+        "tables": [
+            {"name": "later", "count": 1, "clear_before": True},
+            {"name": "children", "count": 1, "foreign_key_targets": {"columns": ["t", "p"], "keys": [[2, 7]]}},
+        ],
+    }
+    legacy_document = normalize_document(connection, {"tables": [{"name": "later", "count": 1}]})
+    assert "foreign_key_targets" not in legacy_document["tables"][0]
+    checked = check_document(connection, document, inspect_connection(connection)["schema_hash"])
+    assert not checked["ok"]
+    assert checked["issues"][0]["code"] == "foreign_key_targets_not_supported"
+    legacy = config_parse(YamlRequest(yaml=yaml.safe_dump({"db_path": connection.target, **document})))
+    assert not legacy["valid"]
+    assert "foreign_key_targets" in legacy["error"]
+    assert connection.orchestrator.get_row_count("children") == 0

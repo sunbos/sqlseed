@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import yaml
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
+from sqlseed_web import payment_execution
 from sqlseed_web.messages import MessageRoute
 from sqlseed_web.messages import message as tr
+from sqlseed_web.payment_scenario import payment_state
 from sqlseed_web.state import ConnectionBusyError, state
 from sqlseed_web.workbench_runtime import (
     WorkbenchError,
@@ -104,6 +108,99 @@ def _request_errors() -> Iterator[None]:
 def connection_schema(conn_id: str) -> dict[str, Any]:
     with _request_errors(), state.connection_operation(conn_id) as conn:
         return inspect_connection(conn)
+
+
+class PaymentPlanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    keys: list[list[StrictInt | StrictStr]] = Field(min_length=1, max_length=100)
+    receipt: Literal["detail", "tenant_summary"]
+    draft_id: str | None = Field(default=None, min_length=1, max_length=128)
+    revision: int | None = Field(default=None, ge=1, strict=True)
+
+
+class PaymentPlanIdentity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/payments/{conn_id}/plan")
+def payment_plan(conn_id: str, body: PaymentPlanRequest) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.prepare(conn_id, body.keys, body.receipt, body.draft_id, body.revision)
+
+
+@router.post("/payments/{conn_id}/cancel")
+def cancel_payment(conn_id: str, body: PaymentPlanIdentity) -> dict[str, bool]:
+    with _request_errors():
+        # This operation only changes workspace consent. The store binds the
+        # exact plan to its connection and serializes cancellation with claim.
+        state.get_connection(conn_id)
+        get_store().cancel_payment_plan(body.id, conn_id)
+        return {"ok": True}
+
+
+@router.post("/payments/{conn_id}/apply", status_code=202)
+def apply_payment(conn_id: str, body: PaymentPlanIdentity) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.apply(conn_id, body.id)
+
+
+@router.get("/payments/{conn_id}/runs/{run_id}")
+def payment_run(conn_id: str, run_id: str) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.get_payment_run(conn_id, run_id)
+
+
+@router.get("/payments/{conn_id}/runs/{run_id}/verify")
+def verify_payment(conn_id: str, run_id: str) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.get_payment_run(conn_id, run_id, verify=True)
+
+
+class PaymentOriginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run_id: str | None = Field(default=None, min_length=1, max_length=128)
+    draft_id: str | None = Field(default=None, min_length=1, max_length=128)
+    revision: int | None = Field(default=None, ge=1, strict=True)
+
+
+@router.get("/payments/{conn_id}/drafts/{draft_id}")
+def payment_draft(conn_id: str, draft_id: str, include_orders: bool = False) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.payment_draft(conn_id, draft_id, include_orders=include_orders)
+
+
+@router.post("/payments/{conn_id}/reuse")
+def reuse_payment(conn_id: str, body: PaymentOriginRequest) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.reuse(conn_id, body.run_id, body.draft_id, body.revision)
+
+
+@router.get("/payments/{conn_id}/state")
+def payments_state(conn_id: str) -> dict[str, Any]:
+    with _request_errors(), state.connection_operation(conn_id) as conn:
+        result = payment_state(conn)
+        recent = payment_execution.history(result["target_key"])
+        result.update(runs=recent, active_run=recent[0]["id"] if recent else None)
+        return result
+
+
+@router.get("/payments/{conn_id}/orders")
+def payment_orders(
+    conn_id: str, offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=200)] = 100
+) -> dict[str, Any]:
+    with _request_errors(), state.connection_operation(conn_id) as conn:
+        result = payment_state(conn, offset=offset, limit=limit)
+        return {key: result[key] for key in ("orders", "has_more", "blocked")}
+
+
+@router.get("/payments/{conn_id}/sources/{fingerprint}", response_class=PlainTextResponse)
+def payment_source(conn_id: str, fingerprint: str) -> PlainTextResponse:
+    with _request_errors(), state.connection_operation(conn_id) as conn:
+        for policy in payment_state(conn, limit=1)["rules"]:
+            if policy["source"] == f"/api/workbench/payments/{conn_id}/sources/{fingerprint}":
+                return PlainTextResponse(policy["source_text"], headers={"X-Content-Type-Options": "nosniff"})
+        raise HTTPException(404)
 
 
 @router.get(
@@ -247,6 +344,18 @@ def export_draft(draft_id: str) -> dict[str, Any]:
     """Export the saved document without reopening a business database."""
     with _request_errors():
         record = get_store().get_draft(draft_id)
+        if record.get("kind") == "payment":
+            # The UI document represents SQLite IDs as decimal strings. Export
+            # the original Core types without round-tripping integers through JS.
+            original = record["yaml"]
+            return {
+                "id": record["id"],
+                "name": record["name"],
+                "revision": record["revision"],
+                "json": record["document"],
+                "yaml": original,
+                "json_text": json.dumps(yaml.safe_load(original), ensure_ascii=False, indent=2),
+            }
         return {
             "id": record["id"],
             "name": record["name"],

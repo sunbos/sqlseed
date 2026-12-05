@@ -24,6 +24,8 @@ python -m pip check
 
 0.2.7 插件沿用 0.2.5 为共享连接解析和诊断脱敏引入的 Core 依赖范围 `>=0.2.5.dev0,<0.3`。Core 0.2.4 缺少这些接口，不要关闭依赖检查来与当前插件混装。该范围包含 Core 0.2.5、0.2.6、0.2.7 及兼容的源码候选，但不保证不同提交的候选包能混用；源码开发按[开发环境安装说明](https://github.com/sunbos/sqlseed/blob/main/CONTRIBUTING.md#setup)，同次解析本地 Core 与所需插件。
 
+当前 CLI、规则型 MCP 和 Web 候选包需要支持 SQLite 精确父键的 `sqlseed>=0.2.8.dev26,<0.3`。候选 CLI 的配置填充会传入 `on_table_plan`，MCP 的填充会传入 `foreign_key_targets`。Core 0.2.7 缺少这两个参数。使用此类配置前，请同时安装匹配的 Core 和接口包。
+
 保留旧环境使用的 Core extras。普通五包 wheel 不会自动安装 PostgreSQL 驱动或 Mimesis；从源码安装且两者都需要时，将上面的 `-e .` 改成 `-e '.[postgres,mimesis]'`。安装 wheel 时，在同一次命令中为准确的 Core wheel 路径追加 `[postgres,mimesis]`。新环境缺少 PostgreSQL 驱动时无法连接 PostgreSQL。Core 在缺少 Mimesis 时保留既有 provider 回退行为；Web 工作台则保留所选引擎，在组件可用前阻止预览与生成。重新打开使用 Mimesis 的配置前，请检查 [Web 组件说明](web-workbench.md)。
 
 使用开发构建时，CI run 的 `headSha` 标识其源码。PR artifact 名称可能使用 GitHub 的临时合并提交，因此需要同时核对 run 与 artifact。升级验证完成前保留原环境和原安装包。

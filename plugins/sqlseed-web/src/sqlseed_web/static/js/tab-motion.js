@@ -34,6 +34,7 @@ function capture(event) {
   if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
   const requested = event.target.closest?.('[role="tab"]');
   const group = requested?.closest('[role="tablist"]');
+  if (group?.classList?.contains('field-tabs')) return;
   const selected = group?.querySelector('[aria-selected="true"]');
   if (!selected || requested.disabled) return;
   const selectedBox = selected.getBoundingClientRect();

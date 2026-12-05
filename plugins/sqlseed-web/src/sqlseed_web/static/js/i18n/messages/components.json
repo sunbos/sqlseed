@@ -1,4 +1,23 @@
 {
+  "common": {
+    "clearSearch": ["清空搜索", "Clear search"],
+    "increaseValue": ["增加{label}", "Increase {label}"],
+    "decreaseValue": ["减少{label}", "Decrease {label}"],
+    "copy": ["复制", "Copy"],
+    "copied": ["已复制", "Copied"]
+  },
+  "codeEditor": {
+    "label": ["代码编辑器", "Code editor"],
+    "format": ["整理格式", "Format"],
+    "cursor": ["行 {line}, 列 {column}", "Line {line}, column {column}"],
+    "tabIndentHelp": ["Tab 缩进 · Ctrl+M 切换为移动焦点", "Tab indents · Ctrl+M to move focus with Tab"],
+    "tabFocusHelp": ["Tab 移动焦点 · Ctrl+M 恢复缩进", "Tab moves focus · Ctrl+M to restore indentation"],
+    "empty": ["空文档", "Empty document"],
+    "validJson": ["JSON 语法有效", "Valid JSON"],
+    "invalidJson": ["JSON 语法待检查", "Check JSON syntax"],
+    "yamlTabs": ["检测到 Tab 字符，YAML 建议使用空格缩进", "YAML indentation should use spaces instead of tabs"],
+    "yamlIndent": ["2 空格缩进", "2-space indentation"]
+  },
   "plugins": {
     "install": [
       "安装",

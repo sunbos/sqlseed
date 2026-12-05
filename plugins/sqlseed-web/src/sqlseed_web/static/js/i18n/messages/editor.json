@@ -256,6 +256,10 @@
       "派生表达式",
       "Derived expression"
     ],
+    "derivedIncomplete": [
+      "填写来源字段和派生表达式后即可应用。",
+      "Enter source fields and an expression to apply this rule."
+    ],
     "expressionRequired": [
       "请填写派生表达式。",
       "Enter a derived expression."

@@ -29,7 +29,13 @@ def test_plugin_dependency_rejects_legacy_core_but_accepts_the_current_developme
     assert Version("0.2.3") not in core.specifier
     assert Version("0.2.4.dev0") not in core.specifier
     assert Version("0.2.4") not in core.specifier
-    assert Version("0.2.5.dev0") in core.specifier
+    if package in {"sqlseed-cli", "mcp-server-sqlseed", "sqlseed-web"}:
+        assert Version("0.2.7") not in core.specifier
+        assert Version("0.2.8.dev25") not in core.specifier
+        assert Version("0.2.8.dev26") in core.specifier
+    else:
+        assert Version("0.2.5.dev0") in core.specifier
+        assert Version("0.2.7") in core.specifier
     assert Version(metadata.version("sqlseed")) in core.specifier
     assert Version("0.3.0") not in core.specifier
 

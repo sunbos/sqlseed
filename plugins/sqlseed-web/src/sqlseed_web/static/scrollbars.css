@@ -25,6 +25,52 @@
   background-color: var(--scrollbar-thumb-hover);
 }
 
+/* Progressive active scrolling state (set via trackScrollActivity or .is-scrolling);
+   preserves Firefox scrollbar-color and ordinary :hover behavior. */
+[data-scrolling="true"],
+.is-scrolling {
+  scrollbar-color: var(--scrollbar-thumb-active) transparent;
+}
+
+:is([data-scrolling="true"], .is-scrolling)::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb-active);
+}
+
+/* Clear inset focus ring for keyboard-focusable scroll containers. */
+:is(
+  .wb-disclosure-card pre[tabindex="0"],
+  .wb-disclosure-card code[tabindex="0"],
+  .runs-page .run-snapshot pre[tabindex="0"],
+  .wb-rules-scroll,
+  .wb-preview-scroll,
+  .wb-table-data-scroll,
+  .run-table-scroll[tabindex="0"],
+  .wb-scroll-box[tabindex="0"],
+  .wb-scroll-layer[tabindex="0"],
+  .wb-scroll-region[tabindex="0"]
+):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::-webkit-scrollbar-thumb {
+    transition: background-color 160ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::-webkit-scrollbar-thumb {
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto;
+  }
+}
+
 /* 下拉使用原生滚动，仅隐藏滑块；上下提示与 listbox 分层，避免遮住选项。 */
 .dropdown-popup {
   display: flex;
@@ -35,10 +81,11 @@
   border: 1px solid var(--glass-edge);
   border-radius: 10px;
   background: var(--glass-picker);
-  box-shadow: var(--picker-shadow,var(--glass-shadow));
+  box-shadow: var(--picker-shadow, var(--glass-shadow));
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
 }
+
 .dropdown-popup .dropdown-floating {
   position: static;
   flex: 1 1 auto;
@@ -53,12 +100,24 @@
   -webkit-backdrop-filter: none;
   scrollbar-width: none;
 }
+
 .dropdown-popup .dropdown-floating::-webkit-scrollbar {
   width: 0;
   height: 0;
 }
-.dropdown-scroll-controls { display:flex; justify-content:center; gap:12px; flex:0 0 22px; border-top:1px solid var(--line); }
-.dropdown-scroll-controls[hidden] { display:none; }
+
+.dropdown-scroll-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex: 0 0 22px;
+  border-top: 1px solid var(--line);
+}
+
+.dropdown-scroll-controls[hidden] {
+  display: none;
+}
+
 .dropdown-scroll-button {
   display: flex;
   flex: 0 0 44px;
@@ -68,12 +127,33 @@
   padding: 2px 8px;
   border-radius: 8px;
   background: transparent;
+  background-clip: padding-box;
   color: var(--muted);
   touch-action: manipulation;
 }
-.dropdown-scroll-button[hidden] { display: none; }
-.dropdown-scroll-button:disabled { opacity:.3; cursor:default; }
-.dropdown-scroll-button:not(:disabled):hover { background: var(--option-hover); color: var(--teal); }
+
+.dropdown-scroll-button[hidden] {
+  display: none;
+}
+
+.dropdown-scroll-button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-wb-direct]) .dropdown-scroll-button:not(:disabled):hover {
+    background-color: var(--option-hover);
+    color: var(--teal);
+  }
+}
+
+html:not([data-wb-direct]) .dropdown-scroll-button:not(:disabled):active,
+.dropdown-scroll-button:not(:disabled)[data-wb-pressed] {
+  background-color: var(--control-selected);
+  color: var(--ink);
+}
+
 .dropdown-scroll-button > span {
   width: 16px;
   height: 16px;
@@ -82,7 +162,10 @@
   -webkit-mask: var(--dropdown-chevron) center / contain no-repeat;
   mask: var(--dropdown-chevron) center / contain no-repeat;
 }
-.dropdown-scroll-up > span { transform: rotate(180deg); }
+
+.dropdown-scroll-up > span {
+  transform: rotate(180deg);
+}
 
 /* The stable root gutter remains reserved while a dialog owns scrolling. */
 html.wb-scroll-locked {
@@ -98,13 +181,55 @@ html.wb-scroll-locked {
 }
 
 @media (forced-colors: active) {
-  *, .dropdown-popup .dropdown-floating {
+  *,
+  [data-scrolling="true"],
+  .is-scrolling,
+  .dropdown-popup .dropdown-floating {
     scrollbar-color: auto;
     scrollbar-width: auto;
   }
+
   ::-webkit-scrollbar,
-  .dropdown-popup .dropdown-floating::-webkit-scrollbar { width: revert; height: revert; }
-  ::-webkit-scrollbar-thumb { background-color: ButtonText; }
-  .dropdown-scroll-controls { display: none; }
-  .dropdown-popup { border-color: ButtonText; }
+  .dropdown-popup .dropdown-floating::-webkit-scrollbar {
+    width: revert;
+    height: revert;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: revert;
+  }
+
+  ::-webkit-scrollbar-thumb,
+  ::-webkit-scrollbar-thumb:hover,
+  :is([data-scrolling="true"], .is-scrolling)::-webkit-scrollbar-thumb {
+    border: revert;
+    border-radius: revert;
+    background: revert;
+    background-color: ButtonText;
+    background-clip: revert;
+  }
+
+  .dropdown-scroll-controls {
+    display: none;
+  }
+
+  .dropdown-popup {
+    border-color: ButtonText;
+  }
+
+  :is(
+    .wb-disclosure-card pre[tabindex="0"],
+    .wb-disclosure-card code[tabindex="0"],
+    .runs-page .run-snapshot pre[tabindex="0"],
+    .wb-rules-scroll,
+    .wb-preview-scroll,
+    .wb-table-data-scroll,
+    .run-table-scroll[tabindex="0"],
+    .wb-scroll-box[tabindex="0"],
+    .wb-scroll-layer[tabindex="0"],
+    .wb-scroll-region[tabindex="0"]
+  ):focus-visible {
+    outline-color: Highlight;
+  }
 }

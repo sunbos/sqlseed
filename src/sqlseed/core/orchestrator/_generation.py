@@ -20,6 +20,7 @@ from sqlseed._utils.logger import get_logger
 from sqlseed._utils.progress import ProgressBackend, create_progress
 from sqlseed._utils.sql_safe import quote_identifier, validate_table_name
 from sqlseed._utils.type_checks import has_exact_type
+from sqlseed.core.exact_parent_keys import check_target_batch, observe_target_writes, validate_target_parents
 from sqlseed.core.orchestrator._self_ref import SelfReferenceUpdater
 from sqlseed.core.orchestrator._session import FillSession
 from sqlseed.database._sqlite_schema import resolve_sqlite_table_name
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
     from sqlseed._utils.metrics import MetricsCollector
+    from sqlseed.config.models import ForeignKeyTargets
     from sqlseed.core.mapper import GeneratorSpec
     from sqlseed.core.plugin_mediator import PluginMediator
     from sqlseed.core.relation import RelationResolver, SharedPool
@@ -183,6 +185,7 @@ class GenerationMixin:
         progress: ProgressBackend | None = None,
         task_id: Any | None = None,
         committed: FillSession | None = None,
+        foreign_key_targets: ForeignKeyTargets | None = None,
     ) -> tuple[int, int]:
         """Generate and write data batch by batch, triggering before/after_insert plugin hooks.
 
@@ -216,6 +219,7 @@ class GenerationMixin:
                 task_id = progress.add_task(f"Generating {table_name}", total=count)
             for batch in stream.generate(count, effective_batch_size):
                 batch_count += 1
+                planned_size = len(batch)
 
                 self._plugins.hook.sqlseed_before_insert(
                     table_name=table_name,
@@ -228,11 +232,19 @@ class GenerationMixin:
                 else:
                     current_batch = batch
 
+                if foreign_key_targets is not None:
+                    check_target_batch(
+                        table_name, foreign_key_targets, current_batch, offset=total_inserted, size=planned_size
+                    )
                 inserted = self._db.batch_insert(table_name, iter(current_batch), batch_size)
                 total_inserted += inserted
                 if committed is not None:
                     committed.rows += inserted
                     committed.batches += 1
+                if foreign_key_targets is not None and inserted != planned_size:
+                    raise RuntimeError(
+                        f"Table {table_name!r} foreign_key_targets: database accepted {inserted} of {planned_size} rows"
+                    )
 
                 self._metrics.record(f"{table_name}.batch_insert", float(inserted))
 
@@ -273,6 +285,28 @@ class GenerationMixin:
             self._relation.validate_generation_schema(canonical)
         return resolved
 
+    def validate_foreign_key_targets(
+        self,
+        table_name: str,
+        targets: ForeignKeyTargets,
+        *,
+        count: int,
+        clear_before: bool = False,
+        column_configs: list[Any] | None = None,
+        columns: dict[str, Any] | None = None,
+    ) -> str:
+        """Preflight explicit composite FK targets and return the referenced table's catalog name."""
+        self._ensure_connected()
+        validate_table_name(table_name)
+        return validate_target_parents(
+            self._db,
+            table_name,
+            targets,
+            count=count,
+            clear_before=clear_before,
+            configured_columns=[*(columns or {}), *(cc.name for cc in column_configs or ())],
+        )
+
     def fill_table(
         self,
         table_name: str,
@@ -286,6 +320,7 @@ class GenerationMixin:
         transform: str | None = None,
         enrich: bool = False,
         skip_ai: bool = False,
+        foreign_key_targets: ForeignKeyTargets | None = None,
         progress: ProgressBackend | None = None,
     ) -> GenerationResult:
         """Batch-generate and write test data to the specified table, returning the generation result.
@@ -309,6 +344,8 @@ class GenerationMixin:
             enrich: Whether to enable enrichment mode (identify enumeration columns based on
                 existing data), default False.
             skip_ai: Whether to skip AI suggestions and template pool application, default False.
+            foreign_key_targets: Ordered existing parent pairs for a SQLite composite FK.
+                Exact fills are atomic and join an existing transaction via a savepoint.
             progress: Optional caller-managed backend. None creates and closes the default backend.
 
         Returns:
@@ -322,12 +359,30 @@ class GenerationMixin:
         if not has_exact_type(count, int) or count <= 0:
             raise ValueError("count must be a positive integer")
         committed = FillSession()
-        with committed:
+        with committed, contextlib.ExitStack() as exact_scope:
+            if foreign_key_targets is not None:
+                exact_transaction = getattr(self._db, "_exact_target_transaction", None)
+                if getattr(getattr(self._db, "dialect", None), "name", None) != "sqlite" or exact_transaction is None:
+                    raise ConfigurationError(
+                        f"Table {table_name!r} foreign_key_targets requires the SQLite SQLAlchemyAdapter"
+                    )
+                exact_scope.enter_context(self._shared_pool.rollback_merges_on_error())
+                exact_scope.enter_context(exact_transaction())
             # Validate stdlib seed compatibility before preparation can clear rows.
             # Use a disposable local RNG; provider seeding remains in DataStream.
             if seed is not None:
                 random.Random(seed)
             table_name = self._preflight_generation([table_name])[table_name]
+            if foreign_key_targets is not None:
+                self.validate_foreign_key_targets(
+                    table_name,
+                    foreign_key_targets,
+                    count=count,
+                    clear_before=clear_before,
+                    column_configs=column_configs,
+                    columns=columns,
+                )
+                exact_scope.enter_context(observe_target_writes(self._db, table_name, foreign_key_targets))
             own_progress = progress is None
             if progress is None:
                 progress = create_progress()
@@ -342,7 +397,14 @@ class GenerationMixin:
 
                     progress.update(prep_task, description=f"Resolving schema for {table_name}...")
                     generator_specs, user_configs, unique_columns, composite_unique = self._prepare_specs(
-                        table_name, count, columns, column_configs, enrich, clear_before, skip_ai
+                        table_name,
+                        count,
+                        columns,
+                        column_configs,
+                        enrich,
+                        clear_before,
+                        skip_ai,
+                        pinned_columns=foreign_key_targets.columns if foreign_key_targets else (),
                     )
 
                     progress.update(prep_task, description=f"Building data stream for {table_name}...")
@@ -354,6 +416,7 @@ class GenerationMixin:
                         seed,
                         table_name=table_name,
                         composite_unique=composite_unique,
+                        foreign_key_targets=foreign_key_targets,
                     )
 
                     progress.remove_task(prep_task)
@@ -366,7 +429,7 @@ class GenerationMixin:
                     )
 
                     total_inserted, _batch_count = self._generate_and_insert_batches(
-                        table_name, stream, count, batch_size, progress, gen_task, committed
+                        table_name, stream, count, batch_size, progress, gen_task, committed, foreign_key_targets
                     )
 
                 finally:
@@ -397,6 +460,9 @@ class GenerationMixin:
             self._post_fill_self_ref_fks(table_name, generator_specs, seed=seed)
 
         if committed.error is not None:
+            if foreign_key_targets is not None:
+                # The exact-write transaction/savepoint has already rolled back.
+                committed.rows = committed.batches = 0
             self._log_fill_failure(table_name, committed.error, enrich)
         return committed.result(table_name)
 

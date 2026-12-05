@@ -34,13 +34,15 @@ sqlseed-web
 
 打开 `http://127.0.0.1:8630`。wheel 包含前端，使用时无需 Node 或 npm 构建。PostgreSQL 还需安装 `"sqlseed[postgres]==0.2.7"`。Core 0.2.4 及更早版本缺少本版本所需的共享连接和诊断接口。
 
+当前源码候选可通过 `sqlseed-web --port 0` 启动独立的本机实例，并显示实际监听地址。
+
 开发源码从仓库根同时安装 Core 与 Web：
 
 ```bash
 python -m pip install -e . -e ./plugins/sqlseed-web
 ```
 
-0.2.7 版本及其源码候选要求 Core `>=0.2.5.dev0,<0.3`，用于连接目标解析与诊断脱敏。请使用匹配的 Core 与 Web 版本，不要关闭依赖检查来保留旧 Core。
+支付工作台源码候选要求 Core `>=0.2.8.dev26,<0.3`，用于精确父键绑定和写入。请使用匹配的 Core 与 Web 版本，不要关闭依赖检查来保留旧 Core。
 
 ## 界面语言
 
@@ -75,7 +77,7 @@ python -m pip install -e . -e ./plugins/sqlseed-cli -e ./plugins/sqlseed-ai -e .
 ## 依赖
 
 - Python `>=3.10`
-- `sqlseed>=0.2.5.dev0,<0.3`
+- `sqlseed>=0.2.8.dev26,<0.3`
 - `fastapi>=0.110`
 - `uvicorn>=0.29`
 - `pyyaml>=6.0`

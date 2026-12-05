@@ -11,21 +11,26 @@ const read = name => fs.readFileSync(path.join(staticRoot, name), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {let resolve; const promise = new Promise(done => {resolve = done;}); return {promise, resolve};};
 
-test('the product has one stylesheet and four approved navigation destinations including settings', () => {
+test('the product loads the neutral layer after the base styles and keeps all four routes', () => {
   const html = read('index.html');
-  assert.deepEqual([...html.matchAll(/<link\b[^>]*href="([^"]+)"/g)].map(match => match[1]), ['/static/style.css']);
+  assert.deepEqual([...html.matchAll(/<link\b[^>]*href="([^"]+)"/g)].map(match => match[1]),
+    ['/static/style.css', '/static/neutral-components.css']);
+  assert.match(html, /<body class="wb-neutral wb-product">/);
+  assert.match(html, /<header class="glass-nav">/);
+  assert.match(html, /class="wb-main-nav" id="nav"/);
+  assert.match(html, /class="wb-theme-toggle wb-icon-button" id="theme-toggle"/);
   assert.deepEqual([...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]), ['workbench', 'configs', 'runs', 'settings']);
   assert.match(html, /id="connection-button"/);
   assert.match(html, /brand-mark/);
   assert.doesNotMatch(html, /数据库连接<|配置助手|系统信息|设计样稿|离线示例/);
 });
 
-test('the sole design baseline uses glass tokens without the retired Material theme switch', () => {
-  const css = read('style.css');
-  assert.match(css, /--canvas:\s*#e5ebec/);
-  assert.match(css, /--teal:\s*#24634f/);
-  assert.match(css, /height:\s*67px/);
-  assert.doesNotMatch(css, /--md-|workbench-mode/);
+test('the product opts into the shared neutral palette and glass navigation', () => {
+  const css = read('neutral-components.css');
+  assert.match(css, /:root:has\(\.wb-neutral\)\s*\{/);
+  assert.match(css, /--canvas:\s*#ffffff/);
+  assert.match(css, /--canvas:\s*#121215/);
+  assert.match(css, /\.wb-neutral \.glass-nav\s*\{/);
 });
 
 test('every reachable product module resolves without the retired page and form modules', () => {
@@ -42,6 +47,7 @@ test('every reachable product module resolves without the retired page and form 
   }
   walk(path.join(staticRoot, 'js/app.js'));
   walk(path.join(staticRoot, 'js/design-system.js'));
+  walk(path.join(staticRoot, 'js/order-workbench.js'));
   assert.ok(visited.size > 3);
   assert.ok([...visited].every(file => !/pages\/(connect|wizard|browse|heal|meta)\.js$|\/(genform|tree)\.js$/.test(file)));
   // The DOM harness strips imports and injects bindings. A file-existence
@@ -81,7 +87,7 @@ function routerHarness(hash = '', maintenance = false, supervisedMaintenance = f
   const store = api.store;
   const events = [], loads = [], modules = new Map();
   const location = {hash};
-  const bindings = {document, window, location, store, Event: class {constructor(type) {this.type = type;}},
+  const bindings = {document, window, location, store, URLSearchParams, Event: class {constructor(type) {this.type = type;}},
     history: {state:null, replaceState: (_state, _title, hash) => {location.hash=hash;}},
     openConnectionDialog: () => events.push('connect'), setConnBadge: api.setConnBadge,
     __loadPage: async file => {
@@ -353,3 +359,11 @@ for (const leave of [false, true]) {
     else assert.match(content, /page load failed/);
   });
 }
+
+test('switching the target in payments preserves the task and drops the old receipt intent', async () => {
+  const ui = routerHarness('#/workbench?task=payments&run=old-target');
+  await flush();
+  ui.store.connId = 'B';
+  await ui.window.dispatchEvent('sqlseed:connection-changed');
+  assert.equal(ui.location.hash, '#/workbench?task=payments');
+});

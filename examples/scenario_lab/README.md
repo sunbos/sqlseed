@@ -102,3 +102,45 @@ Core 对跨表循环可能警告后尝试断环；这不等于保证循环关系
 - 专属 pytest **5 项通过**，ruff check / format 通过。未调用真实 LLM，未运行 PostgreSQL。
 
 文件说明：`schema.sql` 定义结构；`build.py` 提供固定合法种子；`validate.py` 只读核验；`verify.py` 负责临时副本上的真实生成和可选 Web 探测；`test_fixture.py` 为专属回归。根测试默认不会自动收集 `examples/`，需要显式执行上面的测试命令。
+
+## P2 · 为指定订单补录支付
+
+每个请求按输入顺序列出完整的 `(tenant_id, order_id)`。每单生成一笔 `captured` 的银行卡支付，金额为该订单的 `total_cents`，时间为该订单的 `paid_at`，单号为 `P2-<tenant_id>-<order_id>`。只接受状态为 `paid`、已有付款时间、应付金额大于零且没有任何 `captured` 流水的订单。已收部分款、既有同号支付、缺失订单及重复目标会让整组请求失败。此夹具的 `orders.id` 全局唯一，两个 `lookup` 以该列读取金额和时间。选单、预检及对账均使用完整租户键。
+
+从仓库根目录执行以下命令，需要本地 Core、CLI 和 SQLite 命令行。先构建两份相同的夹具，分别验收正式 CLI 和事务业务流程。
+
+```bash
+source .venv/bin/activate
+run_dir=$(mktemp -d)
+for entry in cli apply; do
+  db="$run_dir/$entry.db"
+  python -m examples.scenario_lab.build --output "$db"
+  sqlite3 -bail "$db" < examples/scenario_lab/payment_orders.sql
+  python -m examples.scenario_lab.payments plan "$db" \
+    --order 1:91001 --order 1:91002 --order 2:92001 --batch-size 1 --seed 42 \
+    --plan "$run_dir/$entry-plan.json" --config "$run_dir/$entry.yaml"
+done
+
+sqlseed fill --config "$run_dir/cli.yaml" --no-ai
+python -m examples.scenario_lab.payments verify "$run_dir/cli-plan.json"
+
+cat "$run_dir/apply-plan.json"
+python -m examples.scenario_lab.payments apply "$run_dir/apply-plan.json"
+python -m examples.scenario_lab.payments verify "$run_dir/apply-plan.json"
+```
+
+[`payment_orders.sql`](payment_orders.sql) 增加五笔订单及对应明细。上述三单的预期金额依次为 **1299、5800、8765 分**。另两单可在同一夹具上按 `--order 2:92501 --order 1:91501` 生成新计划，预期 **4507、2371 分**。例如改用 `--batch-size 3 --seed 7` 并指定新的输出文件，再执行对应入口。
+
+`plan` 只读打开 SQLite，在 JSON 中保留数据库绝对路径、目标表、预期笔数、逐单金额与时间。可选的 YAML 复用同一组列规则和完整键列表。直接运行 `sqlseed fill` 验证 Core 的指定父键能力。需要审核金额、处理业务冲突和保证整个请求回滚时，运行 `payments apply`。它以 `BEGIN IMMEDIATE` 取得写锁，在同一个连接上复核订单、按配置写入并运行[独立对账 SQL](payment_reconcile.sql)。成功退出事务后输出 `committed` 笔数。再次应用相同计划会报告各笔已有的 `captured` 流水。
+
+`verify` 独立只读打开计划指向的库，输出 `failures` 数组。每个差异包含完整订单键、预期及实收金额、实收笔数与时间。零差异退出码为 0。下面在 CLI 实验库中制造一分钱的差异，订单 `(1, 91002)` 将报告预期 5800 分、实收 5799 分，退出码为 1。
+
+```bash
+sqlite3 "$run_dir/cli.db" "UPDATE payments SET amount_cents=amount_cents-1 WHERE tenant_id=1 AND order_id=91002"
+python -m examples.scenario_lab.payments verify "$run_dir/cli-plan.json"
+python -m pytest -q examples/scenario_lab/test_payments.py
+```
+
+专属测试还在第二批插入时触发失败、在提交前篡改金额、混合已付款与新订单，并逐行比较全部业务表、旧支付和 SQLite 序列。验收使用 SQLite 的 JSON 函数读取作为单个绑定参数传入的目标清单。
+
+本例将付款时间作为本地日期和时间写入 SQLite `DATETIME`。计划接受合法的 `YYYY-MM-DD HH:MM:SS` 或 `YYYY-MM-DDTHH:MM:SS`，可带 1 至 6 位小数。空格与 `T`、等值的末尾零在预检和对账中具有相同含义，逐笔比较保留微秒。SQLite 的 SQLAlchemy `DATETIME` 写入会丢失时区偏移，Python 时间对象只能表示微秒。遇到含 `Z`、UTC 偏移、第七位小数或非法日期的源记录，`plan` 会列出订单键及 `paid_at` 冲突，整组拒绝输出计划和 CLI 配置；`apply` 也会在写入前复核。

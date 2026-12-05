@@ -1,0 +1,3712 @@
+@layer components {
+  /* ═══════════════════════════════════════════════════════════════════════
+     SQLSeed Neutral Design System & Shared Zero-Build UI Component Library
+     Scoped via .wb-neutral so opted-in entry pages share one neutral light
+     and dark token + component layer without altering legacy routes yet.
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  /* ── 1. Neutral Light Palette & Elevation Tokens ───────────────────── */
+  :root:has(.wb-neutral) {
+    --font-ui: 'Sqlseed Rounded', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Microsoft YaHei UI', monospace;
+    --wb-ui: var(--font-ui);
+    --wb-code: var(--mono);
+
+    --canvas: #ffffff;
+    --canvas-background: none;
+    --plane: #ffffff;
+    --shell-surface: #fafafa;
+    --sheet: #fcfcfc;
+    --wash: #fafafa;
+    --soft: #f5f5f6;
+    --surface-data: var(--plane);
+    --solid-surface: var(--plane);
+    --paper: var(--plane);
+    --table-head: var(--plane);
+    --header-surface: var(--shell-surface);
+    --active-surface: var(--selection);
+
+    --ink: #222326;
+    --quiet: #53555a;
+    --muted: var(--quiet);
+    --accent: #2d2e32;
+    --accent-text: #ffffff;
+    --teal: var(--ink);
+    --navy: var(--ink);
+    --violet: #5a5475;
+    --fine: #dedee0;
+    --rest-edge: rgb(18 19 24 / 6.5%);
+    --line: var(--rest-edge);
+    --divider: rgb(10 10 12 / 9%);
+    --selection: color-mix(in srgb, #0a0a0c 6.5%, var(--shell-surface));
+    --active-label: #222328;
+    --track: rgb(57 58 64 / 9%);
+    --segment-track: var(--track);
+    --segment-selected: #ffffff;
+    --segment-edge: rgb(20 21 26 / 10%);
+    --segment-shadow: 0 1px 2px rgb(21 22 27 / 6%), 0 3px 8px -3px rgb(21 22 27 / 10%);
+    --wb-nav-active-bg: rgb(255 255 255 / 94%);
+    --wb-nav-active-edge: rgb(20 21 26 / 9%);
+    --wb-nav-active-shadow: 0 1px 3px rgb(21 22 27 / 7%), 0 4px 10px -4px rgb(21 22 27 / 11%);
+    --focus-ring: #2f75c3;
+    --focus: var(--focus-ring);
+    --wb-error: #a82e34;
+    --danger: var(--wb-error);
+    --danger-bg: color-mix(in srgb, #a82e34 7%, #ffffff);
+    --danger-border: rgb(168 46 52 / 26%);
+    --warning: #8b591d;
+    --warning-bg: rgb(248 233 207 / 42%);
+    --warning-border: rgb(157 111 49 / 26%);
+
+    --glass-rgb: 250 250 251;
+    --soft-fill: rgb(var(--glass-rgb) / 82%);
+    --soft-blur: blur(7px);
+    --soft-border: rgb(55 56 62 / 12%);
+    --soft-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 8px 24px -12px rgb(27 29 33 / 18%);
+    --wb-overlay-edge: rgb(20 21 26 / 10%);
+    --wb-overlay-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 72%),
+      0 16px 38px -12px rgb(21 22 27 / 16%),
+      0 3px 8px -2px rgb(21 22 27 / 6%);
+    --surface-control: var(--soft-fill);
+    --surface-overlay: rgb(var(--glass-rgb) / 92%);
+    --surface-inset: #f5f5f6;
+    --surface-shadow: 0 1px 2px rgb(21 22 27 / 4%), 0 8px 24px -18px rgb(21 22 27 / 14%);
+    --modal-scrim: rgb(18 18 22 / 23%);
+    --overlay-scrim: var(--modal-scrim);
+    --glass-shell: transparent;
+    --glass: var(--soft-fill);
+    --glass-dialog: rgb(var(--glass-rgb) / 92%);
+    --glass-picker: rgb(252 252 253 / 95%);
+    --glass-edge: var(--soft-border);
+    --glass-blur: 7px;
+    --glass-shadow: var(--soft-shadow);
+    --picker-shadow: var(--wb-overlay-shadow);
+
+    --radius-shell: 20px;
+    --radius: 16px;
+    --radius-control: 11px;
+    --wb-control-height: 40px;
+    --wb-control-radius: 10px;
+    --wb-disclosure-radius: 14px;
+    --wb-rail-radius: 20px;
+    --panel-radius: 28px;
+    --segment-radius: 17px;
+    --segment-inset: 4px;
+    --control-radius: calc(var(--segment-radius) - var(--segment-inset));
+    --wb-panel-radius: 20px;
+    --wb-edge-width: 1px;
+    --wb-item-size: 14px;
+    --wb-focus-offset: 2px;
+    --wb-focus-outline: 2px solid var(--focus-ring);
+    --wb-action-pair-min: 6rem;
+    --wb-motion-feedback: 100ms;
+    --wb-motion-selection: 145ms;
+    --wb-motion-panel: 240ms;
+    --wb-ease: ease-out;
+    --wb-ease-panel: cubic-bezier(0.2, 0.76, 0.24, 1);
+
+    --wb-rail-face: #fafafb;
+    --wb-rail-glass: rgb(var(--glass-rgb) / 78%);
+    --wb-rail-blur: blur(13px);
+    --wb-drawer-glass: rgb(var(--glass-rgb) / 86%);
+    --wb-attached-edge: rgb(20 21 26 / 10%);
+    --wb-attached-light: transparent;
+    --wb-attached-shade: transparent;
+    --wb-attached-shadow: rgb(21 22 27 / 5%);
+    --wb-secondary-face: #ffffff;
+    --wb-secondary-wash: none;
+    --wb-secondary-focus: #3f607b;
+    --wb-danger-wash: none;
+    --wb-danger-glint: transparent;
+    --wb-disclosure-face: rgb(245 245 247 / 88%);
+    --wb-disclosure-edge: rgb(20 21 26 / 8%);
+    --wb-face: #f5f5f6;
+    --wb-card-face: var(--plane);
+    --wb-help-face: var(--wb-face);
+    --wb-rim-light: #ffffff;
+    --wb-rim-rest: #d5d5d9;
+    --wb-rim-base: #dfdfe3;
+    --wb-rim-gradient: none;
+    --wb-input-face: #ffffff;
+    --wb-input-edge: rgb(20 21 26 / 11%);
+    --wb-input-sheen: transparent;
+    --wb-input-contact: rgb(21 22 27 / 5.5%);
+    --wb-input-inset: inset 0 1px 2px var(--wb-input-contact);
+    --wb-input-hover-shadow: var(--wb-input-inset);
+    --wb-primary-rim-light: transparent;
+    --wb-primary-rim-rest: transparent;
+    --wb-primary-wash: none;
+    --wb-edge-glint: transparent;
+    --wb-edge-shade: transparent;
+    --wb-contact-shadow: rgb(21 22 27 / 12%);
+    --wb-primary-glint: transparent;
+    --wb-primary-shade: transparent;
+    --wb-face-wash: none;
+    --wb-face-rim: none;
+    --wb-raised-rim: 0 1px 2px rgb(21 22 27 / 8%);
+    --wb-hover-alpha: 5%;
+    --wb-disclosure-hover-alpha: 2.5%;
+    --wb-press-alpha: 10%;
+    --wb-state-color: rgb(10 10 12);
+    --wb-placeholder: #7a7c84;
+
+    --tok-key: #1f4f7a;
+    --tok-str: #25684f;
+    --tok-num: #984e18;
+    --tok-bool: #6246a6;
+    --tok-comment: #6e737b;
+    --tok-punct: #666a73;
+
+    --control-bg: var(--wb-secondary-face);
+    --control-surface: var(--wb-secondary-face);
+    --control-field-edge: var(--wb-input-edge);
+    --control-border: var(--wb-attached-edge);
+    --control-hover: rgb(245 246 248);
+    --control-rest-shadow: 0 1px 2px var(--wb-attached-shadow), 0 3px 8px -3px rgb(21 22 27 / 8%);
+    --control-inset-shadow: inset 0 1px 2px rgb(32 33 40 / 9%);
+    --control-shape-edge: #85868e;
+    --control-hover-shadow: 0 2px 8px -2px rgb(21 22 27 / 12%), 0 1px 2px rgb(21 22 27 / 6%);
+    --control-selected: rgb(10 10 12 / 7%);
+    --control-selected-border: rgb(20 21 26 / 20%);
+    --option-hover: rgb(10 10 12 / 5%);
+    --disabled-bg: rgb(245 245 246 / 65%);
+    --disabled-ink: #7d7e85;
+
+    --primary-surface: linear-gradient(var(--accent), var(--accent)) padding-box;
+    --primary-hover: var(--primary-surface);
+    --primary-pressed: var(--primary-surface);
+    --primary-edge: rgb(18 19 24 / 78%);
+    --primary-shadow: 0 1px 2px var(--wb-contact-shadow), 0 4px 10px -3px rgb(21 22 27 / 18%);
+    --primary-hover-shadow: 0 3px 10px -2px rgb(21 22 27 / 22%), 0 1px 2px rgb(21 22 27 / 14%);
+    --primary-pressed-shadow: inset 0 1px 2px rgb(0 0 0 / 26%);
+    --on-primary: var(--accent-text);
+
+    --wb-check-face: var(--plane);
+    --wb-check-selected: var(--accent);
+    --wb-check-edge: #93949c;
+    --wb-check-ink: var(--accent-text);
+    --wb-check-highlight: transparent;
+    --choice-fill: var(--wb-check-face);
+    --choice-selected-fill: var(--wb-check-selected);
+    --choice-rim: var(--wb-check-edge);
+    --choice-mark: none;
+
+    --wb-scroll-thumb: rgb(37 39 45 / 25%);
+    --wb-scroll-thumb-idle: rgb(37 39 45 / 15%);
+    --wb-scroll-thumb-moving: rgb(37 39 45 / 65%);
+    --scrollbar-thumb: var(--wb-scroll-thumb-idle);
+    --scrollbar-thumb-hover: var(--wb-scroll-thumb-idle);
+    --scrollbar-thumb-active: var(--wb-scroll-thumb-moving);
+
+    --graph-inspect: #2f75c3;
+    --graph-other-fill: #ffffff;
+    --graph-chosen-fill: #f3f4f6;
+    --graph-reference-fill: #eef1f5;
+    --graph-chosen-edge: #65676e;
+    --graph-reference-edge: #878992;
+    --graph-grid: rgb(10 10 12 / 7%);
+    --graph-edge-default: #7d7f88;
+
+    --bar-top: 12px;
+    --bar-height: 62px;
+    --bar-inset: 21px;
+    --bar-bottom: calc(var(--bar-top) + var(--bar-height));
+    scroll-padding-top: calc(var(--bar-bottom) + 10px);
+    scrollbar-width: auto;
+  }
+
+  /* ── 2. Neutral Dark Palette ───────────────────────────────────────── */
+  :root[data-theme='dark']:has(.wb-neutral) {
+    --canvas: #121215;
+    --canvas-background: none;
+    --plane: #121215;
+    --shell-surface: #19191d;
+    --sheet: #232326;
+    --wash: #1f1f24;
+    --soft: #202025;
+    --surface-data: var(--plane);
+    --solid-surface: var(--plane);
+    --paper: var(--plane);
+    --table-head: var(--plane);
+    --header-surface: var(--shell-surface);
+    --active-surface: var(--selection);
+
+    --ink: #f1f1f2;
+    --quiet: #bfc0c4;
+    --muted: var(--quiet);
+    --accent: #e7e7e9;
+    --accent-text: #242428;
+    --teal: var(--ink);
+    --navy: var(--ink);
+    --violet: #b6a5eb;
+    --fine: #414146;
+    --rest-edge: rgb(255 255 255 / 6%);
+    --line: var(--rest-edge);
+    --divider: rgb(255 255 255 / 9.5%);
+    --selection: #24242a;
+    --active-label: #f5f5f6;
+    --track: rgb(0 0 0 / 27%);
+    --segment-track: var(--track);
+    --segment-selected: #33343c;
+    --segment-edge: rgb(255 255 255 / 10.5%);
+    --segment-shadow: 0 2px 6px -2px rgb(0 0 0 / 46%), 0 1px 2px rgb(0 0 0 / 24%);
+    --wb-nav-active-bg: rgb(50 51 59 / 94%);
+    --wb-nav-active-edge: rgb(255 255 255 / 10.5%);
+    --wb-nav-active-shadow: 0 2px 8px -2px rgb(0 0 0 / 46%), 0 1px 2px rgb(0 0 0 / 28%);
+    --focus-ring: #7aa7ed;
+    --focus: var(--focus-ring);
+    --wb-error: #ffb0b2;
+    --danger: var(--wb-error);
+    --danger-bg: color-mix(in srgb, #ffb0b2 11%, var(--wb-secondary-face));
+    --danger-border: rgb(255 176 178 / 24%);
+    --warning: #e8bd82;
+    --warning-bg: rgb(136 97 44 / 18%);
+    --warning-border: rgb(205 164 104 / 38%);
+
+    --glass-rgb: 31 31 35;
+    --soft-fill: rgb(var(--glass-rgb) / 82%);
+    --soft-border: rgb(255 255 255 / 11%);
+    --soft-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 10px 26px -12px rgb(0 0 0 / 52%);
+    --wb-overlay-edge: rgb(255 255 255 / 11%);
+    --wb-overlay-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 10%),
+      0 18px 40px -12px rgb(0 0 0 / 72%),
+      0 4px 10px -2px rgb(0 0 0 / 46%);
+    --surface-control: var(--soft-fill);
+    --surface-overlay: rgb(var(--glass-rgb) / 92%);
+    --surface-inset: #131317;
+    --surface-shadow: 0 1px 2px #0002, 0 8px 24px -18px #0006;
+    --glass: var(--soft-fill);
+    --glass-shell: transparent;
+    --glass-dialog: rgb(var(--glass-rgb) / 92%);
+    --glass-picker: rgb(35 35 40 / 96%);
+    --glass-edge: var(--soft-border);
+    --glass-shadow: var(--soft-shadow);
+    --picker-shadow: var(--wb-overlay-shadow);
+    --modal-scrim: rgb(0 0 0 / 46%);
+    --overlay-scrim: var(--modal-scrim);
+
+    --primary-surface: linear-gradient(var(--accent), var(--accent)) padding-box;
+    --primary-hover: var(--primary-surface);
+    --primary-pressed: var(--primary-surface);
+    --primary-edge: rgb(255 255 255 / 14%);
+    --primary-shadow: 0 1px 3px var(--wb-contact-shadow), 0 4px 12px -4px rgb(0 0 0 / 44%);
+    --primary-hover-shadow: 0 3px 12px -2px rgb(0 0 0 / 50%), 0 1px 3px rgb(0 0 0 / 32%);
+    --primary-pressed-shadow: inset 0 1px 2px rgb(0 0 0 / 26%);
+
+    --wb-rail-face: #1b1b20;
+    --wb-attached-edge: rgb(255 255 255 / 10%);
+    --wb-attached-light: transparent;
+    --wb-attached-shade: transparent;
+    --wb-attached-shadow: rgb(0 0 0 / 28%);
+    --wb-secondary-face: #2d2e35;
+    --wb-secondary-wash: none;
+    --wb-secondary-focus: #aac1d6;
+    --wb-danger-wash: none;
+    --wb-danger-glint: transparent;
+    --wb-disclosure-face: rgb(28 28 33 / 84%);
+    --wb-disclosure-edge: rgb(255 255 255 / 7.5%);
+    --wb-face: #202025;
+    --wb-card-face: #202025;
+    --wb-help-face: #25252b;
+    --wb-rim-light: #53535b;
+    --wb-rim-rest: #36363e;
+    --wb-rim-base: #2c2c33;
+    --wb-input-face: #151519;
+    --wb-input-edge: rgb(255 255 255 / 11%);
+    --wb-input-sheen: transparent;
+    --wb-input-contact: rgb(0 0 0 / 38%);
+    --wb-input-inset: inset 0 1px 2px var(--wb-input-contact);
+    --wb-input-hover-shadow: var(--wb-input-inset);
+    --wb-primary-rim-light: transparent;
+    --wb-primary-rim-rest: transparent;
+    --wb-primary-wash: none;
+    --wb-edge-glint: transparent;
+    --wb-edge-shade: transparent;
+    --wb-contact-shadow: rgb(0 0 0 / 30%);
+    --wb-primary-glint: transparent;
+    --wb-primary-shade: transparent;
+    --wb-face-wash: none;
+    --wb-hover-alpha: 6%;
+    --wb-disclosure-hover-alpha: 2.5%;
+    --wb-press-alpha: 12%;
+    --wb-state-color: #ffffff;
+    --wb-placeholder: #8a8d98;
+
+    --tok-key: #8ec1f4;
+    --tok-str: #8bd4b1;
+    --tok-num: #f0b878;
+    --tok-bool: #c2b2f5;
+    --tok-comment: #858893;
+    --tok-punct: #9ea2ad;
+
+    --control-bg: var(--wb-secondary-face);
+    --control-surface: var(--wb-secondary-face);
+    --control-field-edge: var(--wb-input-edge);
+    --control-border: var(--wb-attached-edge);
+    --control-hover: #383941;
+    --control-rest-shadow: 0 1px 2px var(--wb-attached-shadow), 0 4px 12px -4px rgb(0 0 0 / 48%);
+    --control-inset-shadow: inset 0 1px 3px #0004;
+    --control-shape-edge: #7d7e88;
+    --control-hover-shadow: 0 2px 10px -2px rgb(0 0 0 / 50%), 0 1px 3px rgb(0 0 0 / 32%);
+    --control-selected: rgb(0 0 0 / 28%);
+    --control-selected-border: rgb(255 255 255 / 14%);
+    --option-hover: rgb(255 255 255 / 7%);
+    --disabled-bg: rgb(32 32 37 / 45%);
+    --disabled-ink: #82838b;
+    --on-primary: var(--accent-text);
+
+    --wb-check-face: #1e1e23;
+    --wb-check-selected: var(--accent);
+    --wb-check-edge: #6f7079;
+    --wb-check-ink: var(--accent-text);
+    --wb-check-highlight: transparent;
+    --choice-fill: var(--wb-check-face);
+    --choice-selected-fill: var(--wb-check-selected);
+    --choice-rim: var(--wb-check-edge);
+    --choice-mark: none;
+
+    --wb-scroll-thumb: rgb(218 220 226 / 28%);
+    --wb-scroll-thumb-idle: rgb(218 220 226 / 17%);
+    --wb-scroll-thumb-moving: rgb(218 220 226 / 62%);
+    --scrollbar-thumb: var(--wb-scroll-thumb-idle);
+    --scrollbar-thumb-hover: var(--wb-scroll-thumb-idle);
+    --scrollbar-thumb-active: var(--wb-scroll-thumb-moving);
+
+    --graph-inspect: #7aa7ed;
+    --graph-other-fill: #202025;
+    --graph-chosen-fill: #27272e;
+    --graph-reference-fill: #232630;
+    --graph-chosen-edge: #8d8e98;
+    --graph-reference-edge: #7d8699;
+    --graph-grid: rgb(255 255 255 / 6%);
+    --graph-edge-default: #8e9099;
+  }
+
+  @media (pointer: coarse) {
+    :root:has(.wb-neutral) {
+      --wb-control-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:has(.wb-neutral) {
+      --wb-motion-feedback: 0ms;
+      --wb-motion-selection: 0ms;
+      --wb-motion-panel: 0ms;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root:has(.wb-neutral) {
+      --soft-fill: var(--sheet);
+      --soft-blur: none;
+      --surface-control: var(--sheet);
+      --surface-overlay: var(--sheet);
+      --glass: var(--sheet);
+      --glass-dialog: var(--sheet);
+      --glass-picker: var(--sheet);
+      --glass-blur: 0px;
+      --wb-rail-glass: var(--sheet);
+      --wb-rail-blur: none;
+      --wb-drawer-glass: var(--sheet);
+      --wb-disclosure-face: #f5f5f7;
+      --wb-secondary-face: #ffffff;
+    }
+
+    :root[data-theme='dark']:has(.wb-neutral) {
+      --soft-fill: var(--sheet);
+      --soft-blur: none;
+      --surface-control: var(--sheet);
+      --surface-overlay: var(--sheet);
+      --glass: var(--sheet);
+      --glass-dialog: var(--sheet);
+      --glass-picker: var(--sheet);
+      --glass-blur: 0px;
+      --wb-rail-glass: var(--sheet);
+      --wb-rail-blur: none;
+      --wb-drawer-glass: var(--sheet);
+      --wb-disclosure-face: #1c1c21;
+      --wb-secondary-face: #2d2e35;
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root:has(.wb-neutral) {
+      --soft-fill: var(--sheet);
+      --soft-blur: none;
+      --surface-control: var(--sheet);
+      --surface-overlay: var(--sheet);
+      --glass: var(--sheet);
+      --glass-dialog: var(--sheet);
+      --glass-picker: var(--sheet);
+      --glass-blur: 0px;
+      --wb-rail-glass: var(--sheet);
+      --wb-rail-blur: none;
+      --wb-drawer-glass: var(--sheet);
+      --wb-disclosure-face: #f5f5f7;
+    }
+
+    :root[data-theme='dark']:has(.wb-neutral) {
+      --soft-fill: var(--sheet);
+      --soft-blur: none;
+      --surface-control: var(--sheet);
+      --surface-overlay: var(--sheet);
+      --glass: var(--sheet);
+      --glass-dialog: var(--sheet);
+      --glass-picker: var(--sheet);
+      --glass-blur: 0px;
+      --wb-rail-glass: var(--sheet);
+      --wb-rail-blur: none;
+      --wb-drawer-glass: var(--sheet);
+      --wb-disclosure-face: #1c1c21;
+    }
+  }
+
+  @media (max-width: 699px) {
+    :root:has(.wb-neutral) {
+      --bar-top: 8px;
+      --bar-height: 96px;
+      --bar-inset: 10px;
+      --wb-item-size: 12px;
+    }
+  }
+
+  /* ── 3. Base Reset & Neutral Surface Overrides ─────────────────────── */
+  .wb-neutral {
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--plane);
+    color: var(--ink);
+    font-family: var(--wb-ui);
+    font-synthesis: none;
+  }
+
+  .wb-neutral #app {
+    min-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .wb-neutral.wb-product #app {
+    padding-top: calc(var(--bar-bottom) + 8px);
+  }
+
+  .wb-neutral [hidden] {
+    display: none !important;
+  }
+
+  .wb-neutral .wb-type-ui {
+    font-family: var(--wb-ui);
+  }
+
+  .wb-neutral .wb-type-code,
+  .wb-neutral pre,
+  .wb-neutral code {
+    font-family: var(--wb-code);
+  }
+
+  .wb-neutral .wb-skip-link {
+    position: fixed;
+    z-index: 9;
+    top: 4px;
+    left: 1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--wb-control-radius);
+    background: var(--sheet);
+    border: 1px solid var(--soft-border);
+    color: var(--ink);
+    text-decoration: none;
+    transform: translateY(-160%);
+  }
+
+  .wb-neutral .wb-skip-link:focus {
+    transform: none;
+    outline: var(--wb-focus-outline);
+    outline-offset: 2px;
+  }
+
+  .wb-neutral .wb-work-area {
+    display: block;
+    min-height: 100dvh;
+    padding: calc(var(--bar-bottom) + 19px) var(--bar-inset) max(48px, calc(100dvh - var(--bar-bottom) - 30px));
+  }
+
+  .wb-neutral .settings-panel,
+  .wb-neutral .wb-content,
+  .wb-neutral .drawer-help,
+  .wb-neutral .wb-preview-data {
+    border-color: var(--rest-edge);
+    box-shadow: none;
+  }
+
+  .wb-neutral .settings-panel {
+    background: var(--shell-surface);
+    background-clip: padding-box;
+    border: 1px solid var(--rest-edge);
+    border-radius: var(--wb-rail-radius);
+    color: var(--ink);
+  }
+
+  .wb-neutral .wb-config-context {
+    background: var(--wb-rail-face);
+    background-clip: padding-box;
+    border: 1px solid var(--wb-disclosure-edge);
+    border-radius: var(--wb-disclosure-radius);
+    box-shadow: none;
+  }
+
+  .wb-neutral .wb-content {
+    background: var(--wb-card-face);
+    background-clip: padding-box;
+    border: 1px solid var(--rest-edge);
+    border-radius: var(--wb-disclosure-radius);
+  }
+
+  .wb-neutral :is(.wb-preview-scroll, .wb-table-data-scroll) {
+    background: var(--surface-data);
+    background-clip: padding-box;
+    border-color: var(--rest-edge);
+    border-radius: var(--wb-disclosure-radius);
+  }
+
+  .wb-neutral .drawer-help {
+    background: var(--wb-help-face);
+    background-clip: padding-box;
+    border: 1px solid var(--divider);
+    border-radius: var(--wb-disclosure-radius);
+  }
+
+  /* ── 4. Shared Frosted Glass Surfaces & Elliptical Shape ───────────── */
+  .wb-neutral .glass-nav {
+    background: var(--sheet);
+    background-clip: padding-box;
+    border: 1px solid var(--soft-border);
+    box-shadow: var(--soft-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .wb-neutral :is(.connection-summary, .config-pop > .plan-facts),
+  .wb-neutral .wb-glass-drawer,
+  .wb-neutral #field-drawer,
+  .wb-neutral .wb-modal,
+  .wb-neutral .wb-drawer {
+    background: var(--sheet);
+    background-clip: padding-box;
+    border: 1px solid var(--wb-overlay-edge);
+    box-shadow: var(--wb-overlay-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wb-neutral .glass-nav {
+      background-color: var(--soft-fill);
+      -webkit-backdrop-filter: var(--soft-blur);
+      backdrop-filter: var(--soft-blur);
+    }
+
+    .wb-neutral .wb-glass-drawer,
+    .wb-neutral #field-drawer {
+      background-color: var(--wb-drawer-glass);
+      -webkit-backdrop-filter: var(--wb-rail-blur);
+      backdrop-filter: var(--wb-rail-blur);
+    }
+
+    .wb-neutral :is(.connection-summary, .config-pop > .plan-facts),
+    .wb-neutral .wb-modal,
+    .wb-neutral .wb-drawer {
+      background-color: var(--glass-dialog);
+      -webkit-backdrop-filter: var(--soft-blur);
+      backdrop-filter: var(--soft-blur);
+    }
+
+    .wb-neutral .connection-peek > .connection-summary {
+      background-color: rgb(var(--glass-rgb) / 94%);
+    }
+  }
+
+  @supports (corner-shape: superellipse(1.25)) {
+    .wb-neutral .glass-nav,
+    .wb-neutral .wb-glass-drawer,
+    .wb-neutral #field-drawer,
+    .wb-neutral .inspector-footer,
+    .wb-neutral .wb-modal,
+    .wb-neutral .wb-drawer,
+    .wb-neutral .wb-date-dialog,
+    .wb-neutral .dropdown-popup,
+    .wb-neutral .dropdown-popup .dropdown-floating,
+    .wb-neutral .dropdown-popup.dropdown-floating,
+    .wb-neutral :is(.connection-summary, .config-pop > .plan-facts),
+    .wb-neutral :is(.settings-panel, .wb-catalog, .wb-config-context, .wb-content, .drawer-help, .wb-preview-scroll, .wb-table-data-scroll, .ds-section, .ds-surface, .ds-select-panel, .ds-scroll-sandbox, .ds-sticky-viewport, .ds-scroll-data-list li),
+    .wb-neutral .wb-main-nav::before,
+    .wb-neutral .field-tabs,
+    .wb-neutral .field-tabs::before,
+    .wb-neutral .wb-guide-stages,
+    .wb-neutral .wb-guide-stages > .segment-indicator,
+    .wb-neutral .wb-sticky-bar,
+    .wb-neutral .wb-orders-bar,
+    .wb-neutral .wb-code-editor,
+    .wb-neutral :is(.status-value, .wb-status-pill),
+    .wb-neutral .graph-controls .graph-filters,
+    .wb-neutral .graph-controls .graph-filters > .graph-filter-indicator,
+    .wb-neutral .graph-controls .path-modes > .segment-indicator,
+    .wb-neutral .wb-schema-graph .graph-zoom-error,
+    .wb-neutral :is(input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare), .wb-input, textarea, .wb-number-control, .wb-number-control > input, .wb-number-actions button, .search, .graph-search, :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare), .wb-search-clear, .dropdown-btn, .dropdown-item, .dropdown-scroll-button, .wb-date-trigger, .wb-date-nav, .wb-date-action, .wb-date-day, .wb-action, .btn, .wb-modal .close, .wb-guide-stages button, .table-graph-shortcut, .wb-icon-button, .wb-theme-toggle, .wb-schema-graph .graph-tools button, .graph-controls .graph-filters button, .graph-controls .path-modes button, .graph-controls [data-graph-action='focus-readable'], .graph-controls [data-graph-action='clear-search'], .graph-controls .graph-search-match, .wb-schema-graph .graph-zoom-input, a.wb-item, button.wb-item, .wb-catalog-row, .wb-field-toggle, .wb-connection, .wb-fields-toggle, .wb-col-trigger, .wb-state-layer, details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)), details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))::details-content, details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary, details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > :not(summary), .wb-disclosure-card pre, .wb-write-strategy, input.wb-check, input[type='checkbox']),
+    .wb-neutral :is(.wb-action, .btn:where(:not(.wb-button-plain)), .wb-modal .close, .wb-guide-stages button, .wb-icon-button, .table-graph-shortcut, .wb-number-actions button, .wb-search-clear, .dropdown-btn, .dropdown-item, .dropdown-scroll-button, .wb-date-trigger, .wb-date-nav, .wb-date-action, .wb-date-day, .wb-schema-graph .graph-tools button, .graph-controls .graph-filters button, .graph-controls .path-modes button, .graph-controls [data-graph-action='focus-readable'], .graph-controls [data-graph-action='clear-search'], .graph-controls .graph-search-match, a.wb-item, button.wb-item, .wb-field-toggle, .wb-connection, .wb-fields-toggle, .wb-col-trigger, .wb-state-layer, .wb-disclosure-card > summary, details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary)::before,
+    .wb-neutral :is(.wb-action.is-primary, .btn.primary)::after {
+      corner-shape: superellipse(1.25);
+    }
+  }
+
+  /* ── 5. Fixed Navigation Shell & Popovers ──────────────────────────── */
+  .wb-neutral .glass-nav {
+    position: fixed;
+    z-index: 4;
+    top: var(--bar-top);
+    left: var(--bar-inset);
+    right: var(--bar-inset);
+    height: var(--bar-height);
+    border-radius: var(--panel-radius);
+    padding: 0 17px 0 23px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .wb-neutral .glass-nav:has(.connection-peek[open]) {
+    z-index: 7;
+  }
+
+  .wb-neutral .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-family: Inter, -apple-system, sans-serif;
+    font-size: 29px;
+    font-weight: 710;
+    letter-spacing: -1.7px;
+    line-height: 1;
+    color: var(--ink);
+    text-decoration: none;
+    justify-self: start;
+  }
+
+  .wb-neutral .wordmark .brand-mark {
+    width: 29px;
+    height: 29px;
+  }
+
+  .wb-neutral .wordmark span {
+    color: var(--accent);
+  }
+
+  .wb-neutral .wb-main-nav {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-self: center;
+    gap: 3px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .wb-neutral .wb-main-nav::before {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    left: 0;
+    width: var(--indicator-width, 0px);
+    transform: translateX(var(--indicator-left, 0px));
+    background: var(--wb-nav-active-bg);
+    background-clip: padding-box;
+    border: 1px solid var(--wb-nav-active-edge);
+    border-radius: var(--control-radius);
+    box-shadow: var(--wb-nav-active-shadow);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wb-neutral .wb-main-nav[data-route-motion]::before {
+      transition:
+        transform var(--wb-motion-selection) var(--wb-ease),
+        width var(--wb-motion-selection) var(--wb-ease);
+    }
+  }
+
+  .wb-neutral .wb-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--wb-control-height);
+    padding: 5px clamp(7px, 1vw, 16px);
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    color: var(--quiet);
+    background: transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    font: 400 var(--wb-item-size)/1.4 var(--wb-ui);
+    letter-spacing: normal;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .wb-neutral .wb-main-nav .wb-item {
+    justify-content: center;
+  }
+
+  .wb-neutral .wb-item[aria-current] {
+    color: var(--active-label);
+    font-weight: 500;
+  }
+
+  .wb-neutral .wb-item .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .wb-neutral .wb-nav-end {
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .wb-neutral .wb-field-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--wb-control-height);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .wb-neutral .wb-field-toggle[aria-expanded='true'] {
+    background-color: var(--selection);
+  }
+
+  .wb-neutral .wb-field-toggle.off-route {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .wb-neutral .wb-theme-toggle,
+  .wb-neutral .wb-icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    color: var(--quiet);
+    box-shadow: none;
+  }
+
+  .wb-neutral .wb-icon-button .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .wb-neutral .connection-peek {
+    position: relative;
+  }
+
+  .wb-neutral :is(.connection-peek summary, button).wb-connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--wb-control-height);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    color: var(--ink);
+    font: 500 14px/1.4 var(--wb-ui);
+    white-space: nowrap;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .wb-neutral .connection-peek summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wb-neutral .connection-peek summary::marker {
+    content: '';
+  }
+
+  .wb-neutral .connection-peek[open] > summary {
+    background-color: var(--selection);
+  }
+
+  .wb-neutral .wb-connection-dot,
+  .wb-neutral .status-value i {
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #367950;
+  }
+
+  .wb-neutral .wb-connection-dot {
+    margin-left: 2px;
+    box-shadow: 0 0 0 3px #4b9c6c22;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.wb-connection-dot, .status-value i) {
+    background: #9edba9;
+  }
+
+  .wb-neutral .connection-summary {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(100% + 8px);
+    inset-inline-end: 0;
+    width: min(272px, calc(100vw - 2 * var(--bar-inset) - 16px));
+    max-height: calc(100dvh - var(--bar-bottom) - 16px);
+    overflow: auto;
+    padding: 10px 14px 13px;
+    border-radius: 16px;
+    color: var(--ink);
+  }
+
+  .wb-neutral .connection-summary header,
+  .wb-neutral .connection-summary dl div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .wb-neutral .connection-summary h2 {
+    margin: 0;
+    font: 500 15px/1.4 var(--wb-ui);
+  }
+
+  .wb-neutral .connection-summary dl {
+    margin: 4px 0 0;
+    font: 400 13px/1.5 var(--wb-ui);
+  }
+
+  .wb-neutral .connection-summary dl div {
+    padding-block: 5px;
+  }
+
+  .wb-neutral .connection-summary dt {
+    color: var(--quiet);
+  }
+
+  .wb-neutral .connection-summary dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: end;
+    font-family: var(--wb-code);
+  }
+
+  .wb-neutral .connection-summary .wb-icon-button {
+    margin-inline-end: -5px;
+  }
+
+  .wb-neutral .config-pop {
+    position: relative;
+  }
+
+  .wb-neutral .config-pop > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wb-neutral .config-pop > summary::after {
+    display: none;
+  }
+
+  .wb-neutral .config-pop > .plan-facts {
+    position: absolute;
+    z-index: 3;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 216px;
+    margin: 0;
+    padding: 4px 13px;
+    border-radius: var(--wb-disclosure-radius);
+    color: var(--ink);
+  }
+
+  .wb-neutral .plan-facts {
+    margin: 14px 0;
+    display: grid;
+    font-size: 13px;
+  }
+
+  .wb-neutral .plan-facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+  }
+
+  .wb-neutral .plan-facts div + div {
+    border-top: 1px solid var(--divider);
+  }
+
+  .wb-neutral .plan-facts dt {
+    color: var(--quiet);
+  }
+
+  .wb-neutral .plan-facts dd {
+    margin: 0;
+    font-weight: 500;
+    font-family: var(--wb-code);
+  }
+
+  /* ── 6. Shared Interactive State Layer (Hover + Touch Cancel) ──────── */
+  .wb-neutral :is(.wb-action, .btn:where(:not(.wb-button-plain)), .wb-modal .close, .wb-guide-stages button, .wb-icon-button, .table-graph-shortcut, .wb-number-actions button, .dropdown-btn, .dropdown-item, .dropdown-scroll-button, .wb-date-trigger, .wb-date-nav, .wb-date-action, .wb-date-day, .wb-schema-graph .graph-tools button, .graph-controls .graph-filters button, .graph-controls .path-modes button, .graph-controls [data-graph-action='focus-readable'], .graph-controls .graph-search-match, a.wb-item, button.wb-item, .wb-field-toggle, .wb-connection, .wb-fields-toggle, .wb-col-trigger, .wb-state-layer, .wb-disclosure-card > summary, details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .wb-neutral :is(.wb-action, .btn:where(:not(.wb-button-plain)), .wb-modal .close, .wb-guide-stages button, .wb-icon-button, .table-graph-shortcut, .wb-number-actions button, .wb-search-clear, .dropdown-btn, .dropdown-item, .dropdown-scroll-button, .wb-date-trigger, .wb-date-nav, .wb-date-action, .wb-date-day, .wb-schema-graph .graph-tools button, .graph-controls .graph-filters button, .graph-controls .path-modes button, .graph-controls [data-graph-action='focus-readable'], .graph-controls [data-graph-action='clear-search'], .graph-controls .graph-search-match, a.wb-item, button.wb-item, .wb-field-toggle, .wb-connection, .wb-fields-toggle, .wb-col-trigger, .wb-state-layer, .wb-disclosure-card > summary, details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--wb-state-radius, inherit);
+    pointer-events: none;
+    background: var(--wb-state-color);
+    opacity: var(--wb-contact, var(--wb-hover, 0));
+    transition: opacity var(--wb-contact-time, var(--wb-motion-feedback)) var(--wb-ease);
+  }
+
+  .wb-neutral .wb-action.is-primary,
+  .wb-neutral .btn.primary {
+    --wb-state-color: var(--accent-text);
+  }
+
+  .wb-neutral .wb-action.is-danger,
+  .wb-neutral .btn.danger {
+    --wb-state-color: var(--danger);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral :is(button:enabled, a[href], summary):not([aria-current], [aria-selected='true'], .graph-controls .graph-filters button[aria-pressed='true'], .graph-controls .path-modes button[aria-pressed='true']):hover {
+      --wb-hover: var(--wb-hover-alpha);
+    }
+
+    html:not([data-wb-direct]) .wb-neutral :is(details.wb-disclosure-card, details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))):has(> summary:hover) {
+      border-color: color-mix(in srgb, var(--wb-disclosure-edge) 55%, var(--control-selected-border));
+    }
+
+    html:not([data-wb-direct]) .wb-neutral :is(details.wb-disclosure-card, details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))) > summary:hover :is(.disclosure-action, .wb-disclosure-chevron),
+    html:not([data-wb-direct]) .wb-neutral details > summary:hover::after {
+      color: var(--ink);
+    }
+
+    html:not([data-wb-direct]) .wb-neutral .dropdown-item.selected:not(:disabled):hover {
+      --wb-hover: var(--wb-hover-alpha);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral :is(button:enabled, a[href], summary):active,
+  .wb-neutral :is([data-wb-pressed], :focus-visible:active) {
+    --wb-contact: var(--wb-press-alpha);
+    --wb-contact-time: 0s;
+  }
+
+  /* ── 7. Unified Action Buttons & Tier Hierarchy (.wb-action & .btn) ── */
+  .wb-neutral .wb-action,
+  .wb-neutral .config-pop summary.wb-action,
+  .wb-neutral .btn:where(:not(.wb-button-plain)) {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--wb-control-height);
+    padding: 0 14px;
+    gap: 7px;
+    border: 1px solid var(--wb-attached-edge);
+    border-radius: var(--wb-control-radius);
+    --wb-state-radius: calc(var(--wb-control-radius) - var(--wb-edge-width));
+    background: var(--wb-secondary-face);
+    background-clip: padding-box;
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+    font: 500 14px/1.4 var(--wb-ui);
+    white-space: nowrap;
+    list-style: none;
+    text-decoration: none;
+  }
+
+  .wb-neutral :is(.btn.small, .wb-action.is-small) {
+    min-height: 32px;
+    padding: 4px 11px;
+    border-radius: 10px;
+    font: 500 12px/1.25 var(--wb-ui);
+    gap: 5px;
+  }
+
+  .wb-neutral :is(.btn.small, .wb-action.is-small) .icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .wb-neutral .wb-action.is-primary,
+  .wb-neutral .btn.primary {
+    border-color: var(--primary-edge);
+    color: var(--accent-text);
+    background: var(--primary-surface);
+    box-shadow: var(--primary-shadow);
+  }
+
+  .wb-neutral :is(.wb-action.is-primary, .btn.primary):hover:not(:disabled) {
+    color: var(--accent-text);
+    background: var(--primary-surface);
+    box-shadow: var(--primary-shadow);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral :is(.wb-action.is-primary, .btn.primary):hover:not(:disabled) {
+      color: var(--accent-text);
+      background: var(--primary-hover);
+      box-shadow: var(--primary-hover-shadow);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral :is(.wb-action.is-primary, .btn.primary):active:not(:disabled),
+  .wb-neutral :is(.wb-action.is-primary, .btn.primary)[data-wb-pressed]:not(:disabled) {
+    color: var(--accent-text);
+    background: var(--primary-pressed);
+    box-shadow: var(--primary-pressed-shadow);
+  }
+
+  .wb-neutral :is(.wb-action.is-secondary, .btn:where(:not(.primary):not(.text):not(.danger):not(.wb-action.is-quiet):not(.wb-button-plain))):hover:not(:disabled):not([aria-pressed='true']) {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--wb-attached-edge);
+    box-shadow: var(--control-rest-shadow);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral :is(.wb-action.is-secondary, .btn:where(:not(.primary):not(.text):not(.danger):not(.wb-action.is-quiet):not(.wb-button-plain))):hover:not(:disabled):not([aria-pressed='true']) {
+      background-color: var(--wb-secondary-face);
+      border-color: var(--control-selected-border);
+      box-shadow: var(--control-hover-shadow);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral :is(.wb-action.is-secondary, .btn:where(:not(.primary):not(.text):not(.danger):not(.wb-action.is-quiet):not(.wb-button-plain))):active:not(:disabled):not([aria-pressed='true']),
+  .wb-neutral :is(.wb-action.is-secondary, .btn:where(:not(.primary):not(.text):not(.danger):not(.wb-action.is-quiet):not(.wb-button-plain)))[data-wb-pressed]:not(:disabled):not([aria-pressed='true']) {
+    background-color: var(--selection);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+  }
+
+  .wb-neutral :is(.wb-action, .btn):focus-visible {
+    outline: var(--wb-focus-outline);
+    outline-offset: var(--wb-focus-offset);
+  }
+
+  .wb-neutral .wb-action.is-quiet,
+  .wb-neutral .btn.text {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--quiet);
+  }
+
+  .wb-neutral .wb-action.is-quiet:hover:not(:disabled),
+  .wb-neutral .btn.text:hover:not(:disabled) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--quiet);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-action.is-quiet:hover:not(:disabled),
+    html:not([data-wb-direct]) .wb-neutral .btn.text:hover:not(:disabled) {
+      background-color: var(--selection);
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--ink);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-action.is-quiet:active:not(:disabled),
+  html:not([data-wb-direct]) .wb-neutral .btn.text:active:not(:disabled),
+  .wb-neutral .wb-action.is-quiet[data-wb-pressed]:not(:disabled),
+  .wb-neutral .btn.text[data-wb-pressed]:not(:disabled) {
+    background-color: var(--control-selected);
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--active-label);
+  }
+
+  .wb-neutral .btn.danger,
+  .wb-neutral .wb-action.is-danger {
+    background-color: var(--danger-bg);
+    border-color: var(--danger-border);
+    box-shadow: var(--control-rest-shadow);
+    color: var(--danger);
+  }
+
+  .wb-neutral .btn.danger:hover:not(:disabled),
+  .wb-neutral .wb-action.is-danger:hover:not(:disabled) {
+    background-color: var(--danger-bg);
+    border-color: var(--danger-border);
+    box-shadow: var(--control-rest-shadow);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .btn.danger:hover:not(:disabled),
+    html:not([data-wb-direct]) .wb-neutral .wb-action.is-danger:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--danger) 10%, var(--danger-bg));
+      border-color: color-mix(in srgb, var(--danger) 38%, var(--wb-attached-edge));
+      box-shadow: var(--control-hover-shadow);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .btn.danger:active:not(:disabled),
+  html:not([data-wb-direct]) .wb-neutral .wb-action.is-danger:active:not(:disabled),
+  .wb-neutral .btn.danger[data-wb-pressed]:not(:disabled),
+  .wb-neutral .wb-action.is-danger[data-wb-pressed]:not(:disabled) {
+    background-color: color-mix(in srgb, var(--danger) 14%, var(--danger-bg));
+    border-color: color-mix(in srgb, var(--danger) 42%, var(--wb-attached-edge));
+    box-shadow: var(--control-inset-shadow);
+  }
+
+  html .wb-neutral :is(.wb-action, .btn)[aria-pressed='true']:not(.primary):not(.is-primary):not(.danger):not(.is-danger),
+  html .wb-neutral details.config-pop[open] > summary.wb-action,
+  html .wb-neutral details.config-pop[open] > summary.wb-action.is-secondary:is(:hover, :active, [data-wb-pressed]):not(:disabled),
+  html:not([data-wb-direct]) .wb-neutral details.config-pop[open] > summary.wb-action.is-secondary:is(:hover, :active):not(:disabled) {
+    background-color: var(--control-selected);
+    background-clip: padding-box;
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral :is(.wb-action, .btn):disabled {
+    opacity: 0.45;
+    cursor: default;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  .wb-neutral :is(.wb-action.is-primary, .btn.primary):disabled {
+    background-color: var(--accent);
+    border-color: transparent;
+    color: var(--accent-text);
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.wb-action.is-primary, .btn.primary):disabled {
+    background-color: rgb(255 255 255 / 14%);
+    border-color: transparent;
+    color: var(--disabled-ink);
+    opacity: 1;
+  }
+
+  .wb-neutral :is(.btn.danger, .wb-action.is-danger):disabled {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--wb-attached-edge);
+  }
+
+  .wb-neutral :is(.wb-action, .btn)[aria-busy='true'] {
+    cursor: wait;
+    opacity: 0.72;
+  }
+
+  .wb-neutral .table-graph-shortcut {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    --wb-state-radius: calc(10px - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    color: var(--quiet);
+  }
+
+  .wb-neutral .table-graph-shortcut .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .wb-neutral .table-graph-shortcut:where(:not(:disabled)):hover {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--quiet);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .table-graph-shortcut:where(:not(:disabled)):hover {
+      background-color: var(--selection);
+      border-color: var(--wb-attached-edge);
+      color: var(--ink);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .table-graph-shortcut:active:not(:disabled),
+  .wb-neutral .table-graph-shortcut[data-wb-pressed]:not(:disabled),
+  .wb-neutral .table-graph-shortcut[aria-pressed='true'] {
+    background-color: var(--control-selected);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .table-graph-shortcut:focus-visible {
+    outline: var(--wb-focus-outline);
+    outline-offset: var(--wb-focus-offset);
+  }
+
+  .wb-neutral :is(.btn, .wb-action, .dropdown-btn, .search, .graph-search, .wb-modal .close, .segmented button, .wb-date-trigger, .wb-date-nav, .wb-date-action, input, textarea) {
+    transition: none;
+  }
+
+  .wb-neutral .wb-guide-stages {
+    border-color: var(--rest-edge);
+    background: var(--track);
+    background-clip: padding-box;
+    border-radius: var(--segment-radius);
+  }
+
+  .wb-neutral .wb-guide-stages > .segment-indicator {
+    background: var(--segment-selected);
+    background-clip: padding-box;
+    border-color: var(--segment-edge);
+    box-shadow: var(--segment-shadow);
+    border-radius: var(--control-radius);
+  }
+
+  .wb-neutral .wb-guide-stages button {
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    background-clip: padding-box;
+    color: var(--quiet);
+    transition: none;
+  }
+
+  .wb-neutral .wb-guide-stages button:not(:disabled):hover {
+    background: transparent;
+    color: var(--quiet);
+    box-shadow: none;
+  }
+
+  .wb-neutral .wb-guide-stages button[aria-current='step'],
+  .wb-neutral .wb-guide-stages button[aria-current='step']:not(:disabled):hover {
+    color: var(--active-label);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-guide-stages button:not(:disabled):not([aria-current='step']):hover {
+      background-color: transparent;
+      color: var(--ink);
+      box-shadow: none;
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-guide-stages button:not(:disabled):active,
+  .wb-neutral .wb-guide-stages button:not(:disabled)[data-wb-pressed] {
+    color: var(--active-label);
+    box-shadow: none;
+  }
+
+  /* ── 8. Shared Sticky Attached-to-Glass Bar & Opaque Column Headers ── */
+  .wb-neutral .wb-sticky-dock {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: min(100%, var(--wb-orders-viewport-width, 100%));
+    padding: 0 0 8px;
+    background: var(--plane);
+  }
+
+  .wb-neutral .wb-sticky-bar,
+  .wb-neutral .wb-orders-bar {
+    position: relative;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 18px;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--wb-attached-edge);
+    border-radius: var(--wb-rail-radius);
+    background: var(--wb-rail-face);
+    background-clip: padding-box;
+    box-shadow: 0 1px 4px -2px var(--wb-attached-shadow);
+    transition: background-color var(--wb-motion-feedback) var(--wb-ease), box-shadow var(--wb-motion-feedback) var(--wb-ease);
+  }
+
+  .wb-neutral :is(.wb-scroll-overlap[data-overlap], .wb-orders-viewport[data-overlap]) :is(.wb-sticky-bar, .wb-orders-bar) {
+    background-color: var(--sheet);
+    border-color: var(--wb-overlay-edge);
+    box-shadow: var(--wb-overlay-shadow);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wb-neutral :is(.wb-scroll-overlap[data-overlap], .wb-orders-viewport[data-overlap]) :is(.wb-sticky-bar, .wb-orders-bar) {
+      background-color: var(--wb-rail-glass);
+      -webkit-backdrop-filter: var(--wb-rail-blur);
+      backdrop-filter: var(--wb-rail-blur);
+    }
+  }
+
+  .wb-neutral .wb-sticky-table thead th,
+  .wb-neutral .wb-orders-table thead th {
+    position: sticky;
+    top: calc(var(--wb-orders-bar-height, 60px) + 8px);
+    z-index: 1;
+    background: var(--plane);
+    border-top: 1px solid var(--fine);
+    border-bottom: 1px solid var(--divider);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+
+  .wb-neutral :is(.wb-scroll-overlap[data-overlap], .wb-orders-viewport[data-overlap]) :is(.wb-sticky-table, .wb-orders-table) thead th {
+    box-shadow: 0 2px 6px -3px var(--wb-contact-shadow);
+    clip-path: inset(0 0 -8px 0);
+  }
+
+  .wb-neutral .wb-fields-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--wb-control-height);
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--wb-control-radius);
+    background: transparent;
+    color: var(--ink);
+    font: 500 14px/1.4 var(--wb-ui);
+    white-space: nowrap;
+  }
+
+  .wb-neutral .wb-fields-toggle output {
+    color: var(--quiet);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wb-neutral .wb-fields-toggle::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform var(--wb-motion-selection) var(--wb-ease);
+  }
+
+  .wb-neutral .wb-fields-toggle[aria-expanded='true']::after {
+    transform: translateY(1px) rotate(225deg);
+  }
+
+  /* ── 9. Inputs, Stepless Numeric Fields, Checkboxes, Radios & Pills ── */
+  .wb-neutral :is(.wb-input:not(.wb-code-input), input:not([type='checkbox']):not([type='radio']), textarea:not(.wb-code-input)):not(.wb-search-bare) {
+    box-sizing: border-box;
+    min-height: var(--wb-control-height);
+    padding: 7px 12px;
+    border: 1px solid var(--wb-input-edge);
+    border-radius: var(--wb-control-radius);
+    background-clip: padding-box;
+    font: 400 14px/1.4 var(--wb-ui);
+    color: var(--ink);
+  }
+
+  .wb-neutral :is(.wb-input:not(.wb-code-input), input:not([type='checkbox']):not([type='radio']), textarea:not(.wb-code-input)):enabled:not(.wb-search-bare) {
+    background: var(--wb-input-face);
+    background-clip: padding-box;
+    box-shadow: var(--wb-input-inset);
+    color: var(--ink);
+  }
+
+  .wb-neutral .wb-bar-field .wb-input:enabled {
+    width: 56px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 5px 8px;
+    font: 500 14px/1.4 var(--wb-ui);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .wb-neutral :is(.wb-input:not(.wb-code-input), input:not([type='checkbox']):not([type='radio']), textarea:not(.wb-code-input)):enabled:not(.wb-search-bare):not([aria-invalid='true']):hover {
+    background-color: var(--wb-input-face);
+    border-color: var(--wb-input-edge);
+    box-shadow: var(--wb-input-inset);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral :is(.wb-input:not(.wb-code-input), input:not([type='checkbox']):not([type='radio']), textarea:not(.wb-code-input)):enabled:not(.wb-search-bare):not(:read-only):not([aria-invalid='true']):hover {
+      background-color: var(--wb-input-face);
+      border-color: var(--control-selected-border);
+      box-shadow: var(--wb-input-hover-shadow);
+    }
+  }
+
+  .wb-neutral :is(.wb-input:not(.wb-code-input), input:not([type='checkbox']):not([type='radio']), textarea:not(.wb-code-input)):read-only:not(:disabled):not(.wb-search-bare) {
+    background-color: var(--wb-face);
+    border-color: var(--rest-edge);
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  .wb-neutral :is(.wb-input:not(.wb-code-input), input:not([type='checkbox']):not([type='radio']), textarea:not(.wb-code-input))[aria-invalid='true'] {
+    background-color: var(--wb-input-face);
+    border-color: var(--wb-error);
+    outline-color: var(--wb-error);
+  }
+
+  .wb-neutral :is(input:not([type='checkbox']):not([type='radio']), textarea:not(.wb-code-input)):disabled {
+    opacity: 1;
+    border-color: var(--rest-edge);
+    background-color: var(--disabled-bg);
+    box-shadow: none;
+    color: var(--disabled-ink);
+  }
+
+  .wb-neutral .wb-bar-field input.wb-input:disabled {
+    width: auto;
+    min-width: 6ch;
+    min-height: 34px;
+    padding: 5px 0;
+    border: 1px solid transparent;
+    border-radius: var(--wb-control-radius);
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--quiet);
+    font: 500 14px/1.4 var(--wb-code);
+  }
+
+  .wb-neutral :is(input[type='number'], .wb-number-control input) {
+    -moz-appearance: textfield;
+    appearance: textfield;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wb-neutral :is(input[type='number'], .wb-number-control input)::-webkit-inner-spin-button,
+  .wb-neutral :is(input[type='number'], .wb-number-control input)::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .wb-neutral .wb-number-control {
+    border-radius: var(--wb-control-radius);
+  }
+
+  .wb-neutral .wb-number-control > input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+    min-height: var(--wb-control-height);
+    margin: 0;
+    padding: 6px 36px 6px 12px;
+    text-align: right;
+  }
+
+  .wb-neutral .wb-number-actions {
+    right: 4px;
+    top: 4px;
+    bottom: 4px;
+    width: 24px;
+    gap: 2px;
+  }
+
+  .wb-neutral .wb-number-actions button {
+    border: 0;
+    border-radius: 6px;
+    --wb-state-radius: 6px;
+    background: transparent;
+    background-clip: padding-box;
+    color: var(--quiet);
+    font: 500 12px/1 var(--wb-ui);
+  }
+
+  .wb-neutral .wb-number-actions button:not(:disabled):hover {
+    background-color: transparent;
+    color: var(--quiet);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-number-actions button:not(:disabled):hover {
+      background-color: var(--control-hover);
+      color: var(--ink);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-number-actions button:not(:disabled):active,
+  .wb-neutral .wb-number-actions button:not(:disabled)[data-wb-pressed] {
+    background-color: var(--selection);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral :is(.search, .graph-search),
+  .wb-neutral .dropdown-btn {
+    box-sizing: border-box;
+    min-height: var(--wb-control-height);
+    border: 1px solid var(--wb-input-edge);
+    border-radius: var(--wb-control-radius);
+    background: var(--wb-input-face);
+    background-clip: padding-box;
+    box-shadow: var(--wb-input-inset);
+    color: var(--ink);
+  }
+
+  .wb-neutral :is(.search, .graph-search) {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    transition: border-color var(--wb-motion-feedback) var(--wb-ease), box-shadow var(--wb-motion-feedback) var(--wb-ease);
+  }
+
+  .wb-neutral .graph-search {
+    min-width: 234px;
+  }
+
+  .wb-neutral input[type='search']::-webkit-search-cancel-button,
+  .wb-neutral input[type='search']::-webkit-search-decoration,
+  .wb-neutral input[type='search']::-webkit-search-results-button,
+  .wb-neutral input[type='search']::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
+  .wb-neutral :is(.search, .graph-search) > .icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    pointer-events: none;
+    width: 15px;
+    height: 15px;
+    color: var(--quiet);
+    opacity: 0.85;
+    transition: color var(--wb-motion-feedback) var(--wb-ease), opacity var(--wb-motion-feedback) var(--wb-ease);
+  }
+
+  .wb-neutral :is(.search, .graph-search):focus-within:not(:has(:disabled)) > .icon {
+    color: var(--ink);
+    opacity: 1;
+  }
+
+  .wb-neutral :is(.wb-input, input:not([type='checkbox']):not([type='radio']), textarea)::placeholder {
+    color: var(--wb-placeholder);
+    opacity: 1;
+  }
+
+  .wb-neutral :is(.wb-input, input:not([type='checkbox']):not([type='radio']), textarea):disabled::placeholder {
+    color: var(--disabled-ink);
+    opacity: 0.72;
+  }
+
+  .wb-neutral :is(.search, .graph-search):hover {
+    background-color: var(--wb-input-face);
+    border-color: var(--wb-input-edge);
+    box-shadow: var(--wb-input-inset);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral :is(.search, .graph-search):hover {
+      background-color: var(--wb-input-face);
+      border-color: var(--control-selected-border);
+      box-shadow: var(--wb-input-hover-shadow);
+    }
+  }
+
+  .wb-neutral .dropdown-btn {
+    padding: 7px 12px;
+    --wb-state-radius: calc(var(--wb-control-radius) - var(--wb-edge-width));
+    background: var(--wb-secondary-face);
+    background-clip: padding-box;
+    border-color: var(--wb-attached-edge);
+    box-shadow: var(--control-rest-shadow);
+  }
+
+  .wb-neutral .dropdown-btn:where(:not(:disabled)):hover {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--wb-attached-edge);
+    box-shadow: var(--control-rest-shadow);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .dropdown-btn:where(:not(:disabled)):hover {
+      background-color: var(--wb-secondary-face);
+      border-color: var(--control-selected-border);
+      box-shadow: var(--control-hover-shadow);
+    }
+  }
+
+  .wb-neutral .dropdown-btn[aria-expanded='true'],
+  .wb-neutral .dropdown-btn[aria-expanded='true']:where(:not(:disabled)):hover {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-hover-shadow);
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .dropdown-btn:where(:not(:disabled)):active,
+  .wb-neutral .dropdown-btn:where(:not(:disabled))[data-wb-pressed] {
+    background-color: var(--selection);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+  }
+
+  .wb-neutral .dropdown-popup {
+    padding: 4px;
+    border: 1px solid var(--wb-overlay-edge);
+    border-radius: var(--wb-disclosure-radius);
+    background: var(--sheet);
+    background-clip: padding-box;
+    box-shadow: var(--picker-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wb-neutral .dropdown-popup {
+      background-color: var(--glass-picker);
+      -webkit-backdrop-filter: var(--soft-blur);
+      backdrop-filter: var(--soft-blur);
+    }
+  }
+
+  .wb-neutral .dropdown-popup .dropdown-scroll-controls {
+    border-top-color: var(--divider);
+  }
+
+  .wb-neutral .dropdown-scroll-button {
+    background-clip: padding-box;
+    color: var(--quiet);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .dropdown-scroll-button:not(:disabled):hover {
+      background-color: var(--option-hover);
+      color: var(--ink);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .dropdown-scroll-button:not(:disabled):active,
+  .wb-neutral .dropdown-scroll-button:not(:disabled)[data-wb-pressed] {
+    background-color: var(--control-selected);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .dropdown-item {
+    border-radius: var(--control-radius);
+    background-clip: padding-box;
+  }
+
+  .wb-neutral .dropdown-item.selected {
+    background-color: var(--selection);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .dropdown-item.active:not(.disabled) {
+    box-shadow: inset 0 0 0 1px var(--rest-edge);
+  }
+
+  .wb-neutral .dropdown-item.selected.active:not(.disabled) {
+    box-shadow: inset 0 0 0 1px var(--control-selected-border);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .dropdown-item.selected:not(:disabled):hover {
+      background-color: color-mix(in srgb, var(--wb-state-color) 7%, var(--selection));
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .dropdown-item:not(:disabled):active,
+  .wb-neutral .dropdown-item:not(:disabled)[data-wb-pressed] {
+    background-color: var(--control-selected);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+    position: relative;
+    z-index: 0;
+    flex: 1 1 0%;
+    align-self: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: calc(var(--wb-control-height) - 2 * var(--wb-edge-width));
+    margin: 0;
+    padding: 0 12px 0 35px;
+    border: 0;
+    border-radius: calc(var(--wb-control-radius) - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    outline: none;
+    color: var(--ink);
+    font: 400 13px/1.45 var(--wb-ui);
+    text-overflow: ellipsis;
+  }
+
+  .wb-neutral .search.is-filled input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+    padding-right: 38px;
+  }
+
+  .wb-neutral .graph-search input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+    padding-right: 62px;
+  }
+
+  .wb-neutral .wb-search-clear {
+    position: absolute;
+    isolation: isolate;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    --wb-state-radius: calc(7px - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    color: var(--quiet);
+    cursor: pointer;
+    transition: color var(--wb-motion-feedback) var(--wb-ease);
+  }
+
+  .wb-neutral .wb-search-clear[hidden] {
+    display: none;
+  }
+
+  .wb-neutral .wb-search-clear .icon {
+    width: 13px;
+    height: 13px;
+    color: currentColor;
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-search-clear:not(:disabled):hover {
+      color: var(--ink);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-search-clear:not(:disabled):active,
+  .wb-neutral .wb-search-clear:not(:disabled)[data-wb-pressed] {
+    background-color: var(--control-selected);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .wb-search-clear:focus-visible {
+    outline-offset: 1px;
+  }
+
+  .wb-neutral :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare):enabled:hover:not([aria-invalid='true']),
+  .wb-neutral :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare):focus-visible,
+  .wb-neutral :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare):disabled {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+  }
+
+  .wb-neutral :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare):disabled {
+    color: var(--disabled-ink);
+  }
+
+  .wb-neutral :is(.search, .graph-search):focus-within {
+    border-color: var(--wb-input-edge);
+    background-color: var(--wb-input-face);
+    box-shadow: var(--wb-input-inset);
+    outline: var(--wb-focus-outline);
+    outline-offset: var(--wb-focus-offset);
+  }
+
+  .wb-neutral .wb-date-control .wb-date-entry {
+    align-items: stretch;
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+  }
+
+  .wb-neutral .wb-date-control .wb-date-entry .wb-date-input-label input[type='text'] {
+    box-sizing: border-box;
+    min-height: var(--wb-control-height);
+    margin: 0;
+    padding: 7px 12px;
+    border-radius: var(--wb-control-radius);
+    font: 400 14px/1.4 var(--wb-code);
+  }
+
+  .wb-neutral .wb-date-trigger {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--wb-control-height);
+    padding: 7px 14px;
+    border: 1px solid var(--wb-attached-edge);
+    border-radius: var(--wb-control-radius);
+    --wb-state-radius: calc(var(--wb-control-radius) - var(--wb-edge-width));
+    background: var(--wb-secondary-face);
+    background-clip: padding-box;
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+    font: 500 14px/1.4 var(--wb-ui);
+    align-self: stretch;
+  }
+
+  .wb-neutral .wb-date-trigger:hover:not(:disabled),
+  .wb-neutral .wb-date-nav:hover:not(:disabled),
+  .wb-neutral .wb-date-action:hover:not(:disabled) {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--wb-attached-edge);
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-date-trigger:hover:not(:disabled),
+    html:not([data-wb-direct]) .wb-neutral .wb-date-nav:hover:not(:disabled),
+    html:not([data-wb-direct]) .wb-neutral .wb-date-action:hover:not(:disabled) {
+      background-color: var(--wb-secondary-face);
+      border-color: var(--control-selected-border);
+      box-shadow: var(--control-hover-shadow);
+      color: var(--ink);
+    }
+  }
+
+  .wb-neutral .wb-date-trigger[aria-expanded='true'],
+  .wb-neutral .wb-date-trigger[aria-expanded='true']:hover:not(:disabled) {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-hover-shadow);
+    color: var(--ink);
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-date-trigger:active:not(:disabled),
+  html:not([data-wb-direct]) .wb-neutral .wb-date-nav:active:not(:disabled),
+  html:not([data-wb-direct]) .wb-neutral .wb-date-action:active:not(:disabled),
+  .wb-neutral .wb-date-trigger[data-wb-pressed]:not(:disabled),
+  .wb-neutral .wb-date-nav[data-wb-pressed]:not(:disabled),
+  .wb-neutral .wb-date-action[data-wb-pressed]:not(:disabled) {
+    background-color: var(--selection);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .wb-date-dialog {
+    background: var(--sheet);
+    background-clip: padding-box;
+    border-color: var(--wb-overlay-edge);
+    box-shadow: var(--picker-shadow);
+    color: var(--ink);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wb-neutral .wb-date-dialog {
+      background-color: var(--glass-dialog);
+      -webkit-backdrop-filter: var(--soft-blur);
+      backdrop-filter: var(--soft-blur);
+    }
+  }
+
+  .wb-neutral .wb-date-day {
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    background-color: transparent;
+    background-clip: padding-box;
+    color: var(--ink);
+    transition: none;
+  }
+
+  .wb-neutral .wb-date-day.today {
+    border-color: var(--control-selected-border);
+  }
+
+  .wb-neutral .wb-date-day:hover {
+    background-color: transparent;
+  }
+
+  .wb-neutral .wb-date-day.selected,
+  .wb-neutral .wb-date-day.selected:hover {
+    background-color: var(--control-selected);
+    box-shadow: inset 0 0 0 1px var(--control-selected-border);
+    color: var(--active-label);
+    font-weight: 500;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-date-day:not(:disabled):not(.selected):hover {
+      background-color: var(--option-hover);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-date-day:not(:disabled):not(.selected):active,
+  .wb-neutral .wb-date-day:not(:disabled):not(.selected)[data-wb-pressed] {
+    background-color: var(--selection);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-date-day.selected:not(:disabled):active,
+  .wb-neutral .wb-date-day.selected:not(:disabled)[data-wb-pressed] {
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .wb-date-nav {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 1px solid var(--wb-attached-edge);
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    background: var(--wb-secondary-face);
+    background-clip: padding-box;
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+  }
+
+  .wb-neutral .wb-date-action {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--wb-attached-edge);
+    border-radius: var(--control-radius);
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    background: var(--wb-secondary-face);
+    background-clip: padding-box;
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+    font: 500 13px/1.3 var(--wb-ui);
+  }
+
+  .wb-neutral .wb-date-dialog .wb-date-jump input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+    box-sizing: border-box;
+    height: 34px;
+    min-height: 34px;
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: var(--control-radius);
+    font: 400 13px/1.3 var(--wb-code);
+    text-align: center;
+  }
+
+  .wb-neutral .wb-schema-graph .graph-tools {
+    gap: 5px;
+  }
+
+  .wb-neutral .wb-schema-graph .graph-tools button {
+    box-sizing: border-box;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--wb-attached-edge);
+    border-radius: 8px;
+    --wb-state-radius: calc(8px - var(--wb-edge-width));
+    background: var(--wb-secondary-face);
+    background-clip: padding-box;
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+    font: 500 12px/1 var(--wb-ui);
+    transition: none;
+  }
+
+  .wb-neutral .wb-schema-graph .graph-tools button:not(:disabled):not([aria-pressed='true']):hover {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--wb-attached-edge);
+    box-shadow: var(--control-rest-shadow);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-schema-graph .graph-tools button:not(:disabled):not([aria-pressed='true']):hover {
+      background-color: var(--wb-secondary-face);
+      border-color: var(--control-selected-border);
+      box-shadow: var(--control-hover-shadow);
+    }
+  }
+
+  .wb-neutral .wb-schema-graph .graph-tools button[aria-pressed='true'],
+  .wb-neutral .wb-schema-graph .graph-tools button[aria-pressed='true']:not(:disabled):hover {
+    background-color: var(--control-selected);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-schema-graph .graph-tools button:not(:disabled):not([aria-pressed='true']):active,
+  .wb-neutral .wb-schema-graph .graph-tools button:not(:disabled):not([aria-pressed='true'])[data-wb-pressed] {
+    background-color: var(--selection);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .graph-controls .graph-filters {
+    --segment-radius: 13px;
+    border-color: var(--rest-edge);
+    border-radius: var(--segment-radius);
+    background: var(--track);
+    background-clip: padding-box;
+    box-shadow: none;
+  }
+
+  .wb-neutral .graph-controls .graph-filters > .graph-filter-indicator {
+    border-color: var(--segment-edge);
+    border-radius: calc(var(--segment-radius) - var(--segment-inset));
+    background: var(--segment-selected);
+    background-clip: padding-box;
+    box-shadow: var(--segment-shadow);
+  }
+
+  .wb-neutral .graph-controls .graph-filters button {
+    border: 1px solid transparent;
+    border-radius: calc(var(--segment-radius) - var(--segment-inset));
+    --wb-state-radius: calc(var(--segment-radius) - var(--segment-inset) - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    color: var(--quiet);
+    font: 500 12px/1.3 var(--wb-ui);
+    transition: none;
+  }
+
+  .wb-neutral .graph-controls .graph-filters button:not(:disabled):hover {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--quiet);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .graph-controls .graph-filters button:not(:disabled):not([aria-pressed='true']):hover {
+      background: transparent;
+      box-shadow: none;
+      color: var(--ink);
+    }
+  }
+
+  .wb-neutral .graph-controls .graph-filters:not([data-indicator-ready]) button[aria-pressed='true'],
+  .wb-neutral .graph-controls .graph-filters:not([data-indicator-ready]) button[aria-pressed='true']:hover {
+    background: var(--segment-selected);
+    border-color: var(--segment-edge);
+    box-shadow: var(--segment-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .graph-controls .graph-filters[data-indicator-ready] button[aria-pressed='true'],
+  .wb-neutral .graph-controls .graph-filters[data-indicator-ready] button[aria-pressed='true']:hover {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--active-label);
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .graph-controls .graph-filters button:not(:disabled):active,
+  .wb-neutral .graph-controls .graph-filters button:not(:disabled)[data-wb-pressed] {
+    box-shadow: none;
+    color: var(--active-label);
+  }
+
+  .wb-neutral .graph-controls .path-modes > .segment-indicator {
+    border-color: var(--segment-edge);
+    border-radius: 8px;
+    background: var(--segment-selected);
+    background-clip: padding-box;
+    box-shadow: var(--segment-shadow);
+  }
+
+  .wb-neutral .graph-controls .path-modes button,
+  .wb-neutral .graph-controls [data-graph-action='focus-readable'] {
+    box-sizing: border-box;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--wb-attached-edge);
+    border-radius: 8px;
+    --wb-state-radius: calc(8px - var(--wb-edge-width));
+    background: var(--wb-secondary-face);
+    background-clip: padding-box;
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+    font: 500 12px/1 var(--wb-ui);
+    transition: none;
+  }
+
+  .wb-neutral .graph-controls .path-modes button:not(:disabled):not([aria-pressed='true']):hover,
+  .wb-neutral .graph-controls [data-graph-action='focus-readable']:not(:disabled):hover {
+    background-color: var(--wb-secondary-face);
+    border-color: var(--wb-attached-edge);
+    box-shadow: var(--control-rest-shadow);
+    color: var(--ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .graph-controls .path-modes button:not(:disabled):not([aria-pressed='true']):hover,
+    html:not([data-wb-direct]) .wb-neutral .graph-controls [data-graph-action='focus-readable']:not(:disabled):hover {
+      background-color: var(--wb-secondary-face);
+      border-color: var(--control-selected-border);
+      box-shadow: var(--control-hover-shadow);
+      color: var(--ink);
+    }
+  }
+
+  .wb-neutral .graph-controls .path-modes:not([data-segment-ready]) button[aria-pressed='true'],
+  .wb-neutral .graph-controls .path-modes:not([data-segment-ready]) button[aria-pressed='true']:hover {
+    background-color: var(--control-selected);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .graph-controls .path-modes[data-segment-ready] button[aria-pressed='true'],
+  .wb-neutral .graph-controls .path-modes[data-segment-ready] button[aria-pressed='true']:hover {
+    color: var(--active-label);
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .graph-controls .path-modes button:not(:disabled):not([aria-pressed='true']):active,
+  .wb-neutral .graph-controls .path-modes button:not(:disabled):not([aria-pressed='true'])[data-wb-pressed],
+  html:not([data-wb-direct]) .wb-neutral .graph-controls [data-graph-action='focus-readable']:not(:disabled):active,
+  .wb-neutral .graph-controls [data-graph-action='focus-readable']:not(:disabled)[data-wb-pressed] {
+    background-color: var(--selection);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral :is(.wb-schema-graph .graph-tools button, .graph-controls .path-modes button, .graph-controls [data-graph-action='focus-readable']):disabled {
+    opacity: 0.45;
+    box-shadow: none;
+  }
+
+  .wb-neutral .graph-controls [data-graph-action='clear-search'] {
+    position: absolute;
+    isolation: isolate;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    min-height: 28px;
+    padding: 3px 9px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    --wb-state-radius: calc(7px - var(--wb-edge-width));
+    background: transparent;
+    background-clip: padding-box;
+    color: var(--quiet);
+    font: 500 12px/1.3 var(--wb-ui);
+    flex: none;
+  }
+
+  .wb-neutral .graph-controls [data-graph-action='clear-search']:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .graph-controls [data-graph-action='clear-search']:not(:disabled):hover {
+      color: var(--ink);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .graph-controls [data-graph-action='clear-search']:not(:disabled):active,
+  .wb-neutral .graph-controls [data-graph-action='clear-search']:not(:disabled)[data-wb-pressed] {
+    background-color: var(--control-selected);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .graph-controls .graph-search-match {
+    border: 1px solid var(--rest-edge);
+    border-radius: 8px;
+    --wb-state-radius: calc(8px - var(--wb-edge-width));
+    background-color: var(--surface-inset);
+    background-clip: padding-box;
+    color: var(--ink);
+  }
+
+  .wb-neutral .graph-controls .graph-search-match:hover {
+    background-color: var(--surface-inset);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .graph-controls .graph-search-match:not(:disabled):hover {
+      background-color: var(--surface-inset);
+      border-color: var(--control-selected-border);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .graph-controls .graph-search-match:not(:disabled):active,
+  .wb-neutral .graph-controls .graph-search-match:not(:disabled)[data-wb-pressed] {
+    background-color: var(--selection);
+    border-color: var(--control-selected-border);
+  }
+
+  .wb-neutral .wb-schema-graph .graph-zoom-field {
+    position: relative;
+    flex: 0 0 92px;
+    width: 92px;
+  }
+
+  .wb-neutral .wb-schema-graph .graph-zoom-input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 28px;
+    min-height: 28px;
+    margin: 0;
+    padding: 3px 26px 3px 8px;
+    border-radius: 8px;
+    font: 500 12px/1.3 var(--wb-ui);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .wb-neutral .wb-schema-graph .graph-zoom-field > span[aria-hidden='true'] {
+    inset-inline-end: 8px;
+    font: 500 11px/1 var(--wb-ui);
+    color: var(--quiet);
+  }
+
+  .wb-neutral :is(input.wb-check, input[type='checkbox'], input[type='radio']) {
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    margin: 0;
+    flex: none;
+    cursor: pointer;
+  }
+
+  .wb-neutral :is(input.wb-check, input[type='checkbox'], input[type='radio']):disabled {
+    cursor: default;
+  }
+
+  @media (forced-colors: none) {
+    html .wb-neutral :is(input.wb-check, input[type='checkbox'], input[type='radio']) {
+      appearance: none;
+      -webkit-appearance: none;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--wb-check-edge);
+      background: var(--wb-check-face);
+      color: var(--wb-check-ink);
+      box-shadow: none;
+      transition:
+        background-color var(--wb-motion-feedback) var(--wb-ease),
+        border-color var(--wb-motion-feedback) var(--wb-ease);
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox']) {
+      border-radius: 5.5px;
+    }
+
+    html .wb-neutral input[type='radio'] {
+      border-radius: 50%;
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox']):is(:checked, :indeterminate),
+    html .wb-neutral input[type='radio']:checked {
+      border-color: var(--wb-check-selected);
+      background: var(--wb-check-selected);
+      box-shadow: none;
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox'])::before {
+      content: '';
+      display: block;
+      box-sizing: border-box;
+      width: 6px;
+      height: 10px;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      background: transparent;
+      -webkit-mask: none;
+      mask: none;
+      opacity: 0;
+      transform: translateY(-1px) rotate(45deg) scale(0.75);
+      transition:
+        opacity var(--wb-motion-feedback) var(--wb-ease),
+        transform var(--wb-motion-feedback) var(--wb-ease);
+      pointer-events: none;
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox']):checked:not(:indeterminate)::before {
+      opacity: 1;
+      transform: translateY(-1px) rotate(45deg) scale(1);
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox']):indeterminate::before {
+      width: 9px;
+      height: 2px;
+      border: 0;
+      border-radius: 1px;
+      background: currentColor;
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    html .wb-neutral input[type='radio']::before {
+      content: '';
+      display: block;
+      box-sizing: border-box;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0;
+      transform: scale(0.6);
+      transition:
+        opacity var(--wb-motion-feedback) var(--wb-ease),
+        transform var(--wb-motion-feedback) var(--wb-ease);
+      pointer-events: none;
+    }
+
+    html .wb-neutral input[type='radio']:checked::before {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox'], input[type='radio']):disabled {
+      opacity: 0.48;
+      box-shadow: none;
+    }
+    .wb-neutral :is(input.wb-check, input[type='checkbox'], input[type='radio']):hover {
+      box-shadow: none;
+    }
+  }
+
+  @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral :is(
+      label:hover :is(input.wb-check, input[type='checkbox'], input[type='radio']),
+      :is(input.wb-check, input[type='checkbox'], input[type='radio']):hover
+    ):enabled {
+      border-color: var(--ink);
+      box-shadow: none;
+    }
+
+    html:not([data-wb-direct]) .wb-neutral :is(
+      label:hover :is(input.wb-check, input[type='checkbox']),
+      :is(input.wb-check, input[type='checkbox']):hover
+    ):enabled:is(:checked, :indeterminate),
+    html:not([data-wb-direct]) .wb-neutral :is(label:hover input[type='radio'], input[type='radio']:hover):enabled:checked {
+      background-color: color-mix(in srgb, var(--wb-check-selected) 84%, var(--plane));
+      border-color: color-mix(in srgb, var(--wb-check-selected) 84%, var(--plane));
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--wb-check-selected) 18%, transparent);
+    }
+  }
+
+  @media (forced-colors: none) {
+    html:not([data-wb-direct]) .wb-neutral :is(
+      label:active :is(input.wb-check, input[type='checkbox'], input[type='radio']),
+      :is(input.wb-check, input[type='checkbox'], input[type='radio']):active
+    ):enabled {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--wb-check-edge) 22%, transparent);
+    }
+
+    html:not([data-wb-direct]) .wb-neutral :is(
+      label:active :is(input.wb-check, input[type='checkbox']),
+      :is(input.wb-check, input[type='checkbox']):active
+    ):enabled:is(:checked, :indeterminate),
+    html:not([data-wb-direct]) .wb-neutral :is(label:active input[type='radio'], input[type='radio']:active):enabled:checked {
+      background-color: color-mix(in srgb, var(--wb-check-selected) 74%, var(--plane));
+      border-color: color-mix(in srgb, var(--wb-check-selected) 74%, var(--plane));
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-check-selected) 24%, transparent);
+    }
+  }
+
+  .wb-neutral .wb-write-strategy {
+    margin: 12px 0 0;
+    padding: 14px 16px;
+    border: 1px solid var(--divider);
+    border-radius: var(--wb-disclosure-radius);
+    background: var(--wb-card-face);
+    background-clip: padding-box;
+    box-shadow: none;
+    min-width: 0;
+  }
+
+  .wb-neutral .wb-write-strategy legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin: 0 0 8px;
+    font: 500 13px/1.4 var(--wb-ui);
+    color: var(--ink);
+  }
+
+  .wb-neutral .wb-write-strategy > :not(legend) {
+    clear: both;
+  }
+
+  .wb-neutral .wb-write-strategy label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .wb-neutral .wb-write-strategy input[type='radio'] {
+    margin-top: 2px;
+  }
+
+  .wb-neutral .wb-write-strategy small {
+    display: block;
+    margin-top: 3px;
+    color: var(--quiet);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill) {
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    font-family: var(--wb-code);
+    font-size: 13px;
+    background: #e7eee9;
+    color: #31553d;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill) i {
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #367950;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill)[data-value='pending'] {
+    background: #f3edda;
+    color: #6b531b;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill)[data-value='pending'] i {
+    background: #9a7522;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill)[data-value='shipped'] {
+    background: #e6eef5;
+    color: #33506d;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill)[data-value='shipped'] i {
+    background: #547998;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill)[data-value='refunded'] {
+    background: #f4e7e9;
+    color: #773746;
+  }
+
+  .wb-neutral :is(.status-value, .wb-status-pill)[data-value='refunded'] i {
+    background: #a5586b;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill) {
+    background: #273b2d;
+    color: #c4dfc9;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill) i {
+    background: #9edba9;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill)[data-value='pending'] {
+    background: #403923;
+    color: #edd998;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill)[data-value='pending'] i {
+    background: #e8c668;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill)[data-value='shipped'] {
+    background: #233a48;
+    color: #b7d8ee;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill)[data-value='shipped'] i {
+    background: #8dc5ea;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill)[data-value='refunded'] {
+    background: #402932;
+    color: #efbdc9;
+  }
+
+  :root[data-theme='dark'] .wb-neutral :is(.status-value, .wb-status-pill)[data-value='refunded'] i {
+    background: #eb99ae;
+  }
+
+  /* ── 10. Unified Flat Disclosure Cards & Modals ───────────────────── */
+  .wb-neutral details.wb-disclosure-card,
+  .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: var(--wb-edge-width) solid var(--wb-disclosure-edge);
+    border-radius: var(--wb-disclosure-radius);
+    background: var(--wb-disclosure-face);
+    background-clip: padding-box;
+    box-shadow: none;
+    overflow: clip;
+  }
+
+  .wb-neutral details.wb-disclosure-card,
+  .wb-neutral details.wb-disclosure-card[open] {
+    width: 100%;
+    margin: 16px 0 0;
+    padding: 0;
+  }
+
+  .wb-neutral details.wb-disclosure-card > summary,
+  .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary {
+    min-block-size: var(--wb-control-height);
+    padding: 6px 36px 6px 14px;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: calc(var(--wb-disclosure-radius) - var(--wb-edge-width));
+    --wb-state-radius: inherit;
+    --wb-hover-alpha: var(--wb-disclosure-hover-alpha);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    font: 500 14px/1.4 var(--wb-ui);
+  }
+
+  .wb-neutral details.wb-disclosure-card > summary:hover,
+  .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary:hover {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .wb-neutral details.wb-disclosure-card > summary:focus-visible,
+  .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary:focus-visible {
+    outline: var(--wb-focus-outline);
+    outline-offset: -2px;
+  }
+
+  .wb-neutral details.wb-disclosure-card[open] > summary,
+  .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))[open] > summary {
+    border-radius:
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width))
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width)) 0 0;
+    border-bottom: 1px solid var(--divider);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .wb-neutral .wb-editor-advanced > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 14px;
+  }
+
+  .wb-neutral .wb-editor-advanced > summary::after {
+    position: static;
+    transform: none;
+  }
+
+  .wb-neutral .wb-editor-advanced[open] > summary::after {
+    transform: rotate(180deg);
+  }
+
+  .wb-neutral .wb-editor-advanced-body {
+    padding: 12px 14px 14px;
+  }
+
+  .wb-neutral .wb-editor-advanced-body > .editor-note {
+    margin: 0;
+  }
+
+  .wb-neutral .wb-editor-advanced-body > .control:last-child {
+    margin-bottom: 0;
+  }
+
+  .wb-neutral details.wb-disclosure-card > .wb-disclosure-body {
+    margin: 0;
+    padding: 0;
+    border-radius: 0 0
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width))
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width));
+    background: var(--plane);
+  }
+
+  .wb-neutral details.wb-disclosure-card > .wb-disclosure-body > p {
+    margin: 0;
+    padding: 12px 14px 0;
+  }
+
+  .wb-neutral details.wb-disclosure-card > .wb-disclosure-body > p:last-child {
+    padding-bottom: 12px;
+  }
+
+  .wb-neutral details.wb-disclosure-card pre {
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 0 0
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width))
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width));
+    background: var(--plane);
+    color: var(--ink);
+    font: 13px/1.6 var(--wb-code);
+    max-height: 9lh;
+    overflow: auto;
+    tab-size: 2;
+    white-space: pre;
+  }
+
+  .wb-neutral .wb-disclosure-code-head {
+    background: var(--wash);
+    border-bottom: 1px solid var(--fine);
+  }
+
+  .wb-neutral details.wb-disclosure-card > .wb-disclosure-body > p + .wb-disclosure-code-head {
+    margin-top: 12px;
+    border-top: 1px solid var(--fine);
+  }
+
+  .wb-neutral .wb-disclosure-code-head .wb-code-lang {
+    color: var(--quiet);
+    font-family: var(--wb-code);
+  }
+
+  .wb-neutral .wb-code-editor {
+    border: 1px solid var(--wb-input-edge);
+    border-radius: var(--wb-control-radius);
+    background: var(--wb-input-face);
+    background-clip: padding-box;
+    box-shadow: var(--wb-input-inset);
+  }
+
+  .wb-neutral .wb-code-editor-bar {
+    border-bottom-color: var(--divider);
+    background: var(--wash);
+  }
+
+  .wb-neutral .wb-code-editor-meta .wb-code-lang,
+  .wb-neutral .wb-code-status,
+  .wb-neutral .wb-code-cursor {
+    color: var(--quiet);
+    font-family: var(--wb-ui);
+  }
+
+  .wb-neutral .wb-code-editor-meta .wb-code-lang {
+    font-family: var(--wb-code);
+  }
+
+  .wb-neutral .wb-code-status.is-warning {
+    color: var(--warning);
+  }
+
+  .wb-neutral .wb-code-gutter {
+    border-right-color: var(--divider);
+    background: var(--surface-inset);
+    color: var(--quiet);
+    font-family: var(--wb-code);
+  }
+
+  .wb-neutral .wb-code-gutter-num.is-active {
+    color: var(--ink);
+    background: var(--control-selected);
+  }
+
+  .wb-neutral .wb-code-editor-stage,
+  .wb-neutral .wb-code-surface {
+    background: var(--wb-input-face);
+  }
+
+  .wb-neutral .wb-code-highlight,
+  .wb-neutral .wb-code-editor textarea.wb-code-input {
+    padding: 12px 14px;
+    font: 400 13px/var(--wb-code-lh) var(--wb-code);
+    letter-spacing: 0;
+  }
+
+  .wb-neutral .wb-code-highlight {
+    color: var(--ink);
+  }
+
+  .wb-neutral .wb-code-highlight .wb-code-line.is-active {
+    background: rgb(10 10 12 / 3.5%);
+  }
+
+  :root[data-theme='dark'] .wb-neutral .wb-code-highlight .wb-code-line.is-active {
+    background: rgb(255 255 255 / 4%);
+  }
+
+  .wb-neutral .wb-code-editor textarea.wb-code-input,
+  .wb-neutral .wb-code-editor textarea.wb-code-input:enabled,
+  .wb-neutral .wb-code-editor textarea.wb-code-input:enabled:hover,
+  .wb-neutral .wb-code-editor textarea.wb-code-input:focus-visible,
+  .wb-neutral .wb-code-editor textarea.wb-code-input:disabled {
+    min-height: var(--wb-code-min-height, 220px);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: var(--ink);
+  }
+
+  .wb-neutral .wb-code-editor textarea.wb-code-input::placeholder {
+    color: var(--quiet);
+    -webkit-text-fill-color: var(--quiet);
+    opacity: 1;
+  }
+
+  .wb-neutral .wb-code-editor textarea.wb-code-input::selection {
+    background: rgb(47 117 195 / 22%);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  :root[data-theme='dark'] .wb-neutral .wb-code-editor textarea.wb-code-input::selection {
+    background: rgb(122 167 237 / 26%);
+  }
+
+  .wb-neutral .wb-code-editor:has(textarea.wb-code-input:focus-visible) {
+    outline: var(--wb-focus-outline);
+    outline-offset: var(--wb-focus-offset);
+  }
+
+  .wb-neutral .wb-editor-constraints-code {
+    --wb-code-min-height: calc(4 * var(--wb-code-lh) + 24px);
+    margin-top: 8px;
+  }
+
+  .wb-neutral .wb-editor-constraints-code textarea.wb-code-input {
+    margin: 0;
+  }
+
+  .wb-neutral .wb-editor-constraints-code:has(textarea[aria-invalid='true']) {
+    border-color: var(--danger);
+  }
+
+  .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > :not(summary) {
+    margin: 0;
+    border: 0;
+    border-radius: 0 0
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width))
+      calc(var(--wb-disclosure-radius) - var(--wb-edge-width));
+    background: var(--plane);
+  }
+
+  .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > p:where(:not(.wb-plan-note)) {
+    padding: 12px 14px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)):not([open]) > summary {
+      transition:
+        background-color 160ms var(--wb-ease),
+        border-bottom-color 0s var(--wb-motion-panel),
+        border-bottom-left-radius 0s var(--wb-motion-panel),
+        border-bottom-right-radius 0s var(--wb-motion-panel);
+    }
+
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))[open] > summary {
+      transition: background-color 160ms var(--wb-ease);
+    }
+
+    @supports selector(details::details-content) and (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) and (interactivity: inert) {
+      .wb-neutral details.wb-disclosure-card::details-content,
+      .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))::details-content {
+        border-radius: 0 0
+          calc(var(--wb-disclosure-radius) - var(--wb-edge-width))
+          calc(var(--wb-disclosure-radius) - var(--wb-edge-width));
+        background: var(--plane);
+        transition:
+          block-size var(--wb-motion-panel) var(--wb-ease-panel),
+          content-visibility var(--wb-motion-panel) allow-discrete,
+          overflow-x 0s allow-discrete,
+          overflow-y 0s allow-discrete;
+      }
+
+      .wb-neutral details.wb-disclosure-card[open]::details-content,
+      .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))[open]::details-content {
+        transition-delay: 0s, 0s, var(--wb-motion-panel), var(--wb-motion-panel);
+      }
+    }
+  }
+
+  .wb-neutral .wb-modal {
+    border-radius: var(--panel-radius);
+    color: var(--ink);
+    padding: clamp(18px, 3vw, 26px);
+  }
+
+  .wb-neutral .wb-modal .modal-head h2 {
+    font-family: var(--wb-ui);
+    font-size: 24px;
+    font-weight: 500;
+  }
+
+  .wb-neutral .wb-modal .modal-head .close {
+    width: 40px;
+    min-height: 40px;
+    border-radius: var(--wb-control-radius);
+    --wb-state-radius: calc(var(--wb-control-radius) - var(--wb-edge-width));
+    background-clip: padding-box;
+    color: var(--quiet);
+  }
+
+  .wb-neutral .wb-modal .modal-head .close:hover {
+    background-color: transparent;
+    color: var(--quiet);
+    box-shadow: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .wb-modal .modal-head .close:not(:disabled):hover {
+      background-color: var(--selection);
+      border-color: var(--wb-attached-edge);
+      color: var(--ink);
+    }
+  }
+
+  html:not([data-wb-direct]) .wb-neutral .wb-modal .modal-head .close:not(:disabled):active,
+  .wb-neutral .wb-modal .modal-head .close:not(:disabled)[data-wb-pressed] {
+    background-color: var(--control-selected);
+    border-color: var(--control-selected-border);
+    box-shadow: var(--control-inset-shadow);
+    color: var(--active-label);
+  }
+
+  .wb-neutral .wb-modal-actions {
+    border-top-color: var(--divider);
+  }
+
+  .wb-neutral .wb-preview-modal-wrap {
+    overflow: auto;
+    max-height: 60dvh;
+    margin: 12px 0 4px;
+  }
+
+  .wb-neutral .wb-plan-note {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--quiet);
+    margin: 0 0 10px;
+  }
+
+  .wb-neutral .wb-demo-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--quiet);
+    margin: 8px 0 0;
+  }
+
+  /* ── 11. Non-Modal Resizable Frosted Glass Drawer & Tabs ───────────── */
+  .wb-neutral .wb-glass-drawer,
+  .wb-neutral #field-drawer {
+    --panel-width: clamp(290px, 40vw, 484px);
+    position: fixed;
+    z-index: 5;
+    top: calc(var(--bar-bottom) + 18px);
+    right: 20px;
+    bottom: 20px;
+    max-height: 650px;
+    width: var(--panel-width);
+    max-width: calc(100% - 35px);
+    display: flex;
+    flex-direction: column;
+    color: var(--ink);
+    border-radius: var(--panel-radius);
+    transform: translateX(calc(100% + 40px));
+    visibility: hidden;
+    transition:
+      transform var(--wb-motion-panel) var(--wb-ease-panel),
+      visibility 0s linear var(--wb-motion-panel);
+  }
+
+  .wb-neutral :is(.wb-glass-drawer, #field-drawer)[data-open='true'] {
+    transform: translateX(0);
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .wb-neutral :is(.wb-glass-drawer, #field-drawer)[data-resizing='true'] {
+    transition: none;
+  }
+
+  .wb-neutral :is(.wb-glass-drawer, #field-drawer):focus {
+    outline: none;
+  }
+
+  .wb-neutral .edge-grip {
+    position: absolute;
+    z-index: 3;
+    inset: var(--panel-radius) auto var(--panel-radius) -9px;
+    width: 23px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    touch-action: none;
+    cursor: ew-resize;
+    display: grid;
+    place-items: center;
+  }
+
+  .wb-neutral .edge-grip span {
+    display: block;
+    height: 29px;
+    width: 2px;
+    border-radius: 3px;
+    background: var(--quiet);
+    opacity: 0.55;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-wb-direct]) .wb-neutral .edge-grip:hover span {
+      opacity: 1;
+    }
+  }
+
+  .wb-neutral .edge-grip:focus-visible span {
+    opacity: 1;
+  }
+
+  .wb-neutral .inspector-top,
+  .wb-neutral .inspector-footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .wb-neutral .inspector-top {
+    padding: 18px 20px 0 28px;
+    font-weight: 500;
+    font-size: 14px;
+  }
+
+  .wb-neutral .inspector-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    margin: 6px 8px 0 0;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--quiet) 75%, var(--plane)) transparent;
+  }
+
+  .wb-neutral .inspector-body {
+    max-height: none;
+    overflow: visible;
+    padding: 12px 16px 20px 28px;
+  }
+
+  .wb-neutral :is(.wb-glass-drawer, #field-drawer) details.wb-disclosure-card pre {
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .wb-neutral .inspector-path,
+  .wb-neutral .field-type {
+    color: var(--quiet);
+    font: 13px/1.6 var(--wb-code);
+  }
+
+  .wb-neutral .inspector-body h2 {
+    margin: 2px 0 4px;
+    font-family: var(--wb-code);
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+  }
+
+  .wb-neutral .field-tabs {
+    box-sizing: border-box;
+    width: min(100%, 288px);
+    margin: 20px 0 17px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--segment-inset);
+    padding: var(--segment-inset);
+    border-radius: var(--segment-radius);
+    background: var(--track);
+  }
+
+  .wb-neutral .field-tabs::before {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    z-index: -1;
+    inset: var(--segment-inset) auto var(--segment-inset) var(--segment-inset);
+    width: calc(50% - 1.5 * var(--segment-inset));
+    border-radius: var(--control-radius);
+    background: var(--segment-selected);
+    background-clip: padding-box;
+    border: 1px solid var(--segment-edge);
+    box-shadow: var(--segment-shadow);
+    pointer-events: none;
+  }
+
+  .wb-neutral .field-tabs:is([data-active='rules'], :has(> button:nth-child(2)[aria-selected='true']))::before {
+    transform: translateX(calc(100% + var(--segment-inset)));
+  }
+
+  .wb-neutral .field-tabs :is(.tab-motion-marker, .tab-motion-surface) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wb-neutral .field-tabs::before {
+      transition: transform var(--wb-motion-selection) var(--wb-ease);
+    }
+  }
+
+  .wb-neutral .field-tabs button {
+    border: 0;
+    border-radius: var(--control-radius);
+    background: transparent;
+    padding: 7px 9px;
+    color: var(--quiet);
+    font-size: 13px;
+  }
+
+  .wb-neutral .field-tabs button[aria-selected='true'] {
+    color: var(--active-label);
+    font-weight: 500;
+  }
+
+  .wb-neutral .field-panel {
+    min-height: 85px;
+    outline-offset: 3px;
+  }
+
+  .wb-neutral .field-facts {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .wb-neutral .field-facts div {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin: 7px 0;
+  }
+
+  .wb-neutral .field-facts dt {
+    color: var(--quiet);
+    min-width: 4em;
+  }
+
+  .wb-neutral .field-facts dd {
+    margin: 0;
+    font-family: var(--wb-code);
+    color: var(--ink);
+  }
+
+  .wb-neutral .enum-section h3 {
+    font-size: 14px;
+    font-weight: 500;
+    margin: 0 0 9px;
+  }
+
+  .wb-neutral .enum-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 13px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 13px/1.8 var(--wb-code);
+  }
+
+  .wb-neutral .enum-options li + li::before {
+    content: '·';
+    margin-right: 10px;
+    color: var(--quiet);
+  }
+
+  .wb-neutral .rule-detail-copy {
+    margin: 0;
+    font: 13px/1.7 var(--wb-ui);
+    color: var(--ink);
+  }
+
+  .wb-neutral .inspector-footer {
+    padding: 12px 18px 14px 26px;
+    border-top: 1px solid var(--divider);
+    border-radius: 0 0 calc(var(--panel-radius) - 1px) calc(var(--panel-radius) - 1px);
+    background-color: var(--sheet);
+    background-clip: padding-box;
+    font-size: 12px;
+    color: var(--quiet);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wb-neutral .inspector-footer {
+      background-color: rgb(var(--glass-rgb) / 16%);
+    }
+  }
+
+  .wb-neutral .inspector-footer kbd {
+    margin-right: 4px;
+    font-size: 11px;
+  }
+
+  /* ── 12. Three-Layer Exclusive Scrollbar Behavior (700ms Idle Reset) ─ */
+  @media (forced-colors: none) {
+    :root:has(.wb-neutral) {
+      --wb-visible-thumb: var(--wb-scroll-thumb-idle);
+      scrollbar-color: var(--wb-visible-thumb) transparent;
+    }
+
+    .wb-neutral :is(.wb-orders-viewport, :where(#sample-response) pre, .wb-scroll-box, .wb-scroll-layer, .wb-disclosure-card pre[tabindex='0']),
+    .wb-product .inspector-scroll {
+      --wb-visible-thumb: var(--wb-scroll-thumb-idle);
+      scrollbar-width: thin;
+      scrollbar-color: var(--wb-visible-thumb) transparent;
+    }
+
+    :root:has(.wb-neutral[data-scroll-active='page']),
+    .wb-neutral[data-scroll-active='orders'] :is(.wb-orders-viewport, .wb-scroll-box[data-scrolling='true'], .wb-scroll-layer[data-scrolling='true']),
+    .wb-neutral[data-scroll-active='json'] :is(:where(#sample-response) pre, .wb-disclosure-card pre[data-scrolling='true']),
+    .wb-neutral :is(.wb-orders-viewport, .wb-scroll-box, .wb-scroll-layer, .wb-disclosure-card pre)[data-scrolling='true'],
+    .wb-product .inspector-scroll[data-scrolling='true'] {
+      --wb-visible-thumb: var(--wb-scroll-thumb-moving);
+      --scrollbar-thumb: var(--wb-scroll-thumb-moving);
+      --scrollbar-thumb-hover: var(--wb-scroll-thumb-moving);
+    }
+
+    @media (prefers-contrast: more) {
+      :root:has(.wb-neutral) {
+        --wb-scroll-thumb-idle: var(--wb-scroll-thumb);
+      }
+    }
+
+    :root:has(.wb-neutral)::-webkit-scrollbar {
+      width: 14px;
+      height: 14px;
+    }
+
+    .wb-neutral :is(.wb-orders-viewport, :where(#sample-response) pre, .inspector-scroll, .wb-scroll-box, .wb-scroll-layer, .wb-disclosure-card pre[tabindex='0'])::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    :root:has(.wb-neutral)::-webkit-scrollbar-thumb,
+    .wb-neutral :is(.wb-orders-viewport, :where(#sample-response) pre, .wb-scroll-box, .wb-scroll-layer, .wb-disclosure-card pre[tabindex='0'])::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background-color: var(--wb-visible-thumb);
+      background-clip: padding-box;
+    }
+
+    .wb-neutral .inspector-scroll::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 999px;
+      background-color: var(--wb-scroll-thumb);
+      background-clip: padding-box;
+    }
+
+    .wb-product .inspector-scroll::-webkit-scrollbar-thumb {
+      background-color: var(--wb-visible-thumb);
+    }
+  }
+
+  .wb-neutral :is(.wb-orders-viewport, :where(#sample-response) pre, .inspector-scroll, .wb-scroll-box, .wb-scroll-layer)[data-scrollable] {
+    overscroll-behavior-y: contain;
+  }
+
+  /* ── 13. Focus, Touch, Responsive, Reduced Transparency & Forced Colors */
+  .wb-neutral :is(button, a, summary, input, textarea, select, [tabindex='0']):focus-visible {
+    outline: var(--wb-focus-outline);
+    outline-offset: var(--wb-focus-offset);
+  }
+
+  .wb-neutral :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):focus-visible,
+  .wb-neutral .wb-code-editor textarea.wb-code-input:focus-visible {
+    outline: none;
+  }
+
+  .wb-neutral :is(.wb-orders-viewport[data-scrollable], :where(#sample-response) pre[data-scrollable], .inspector-scroll[data-scrollable], .wb-scroll-box[data-scrollable], .wb-scroll-layer[tabindex='0'], .wb-scroll-layer[data-scrollable], .wb-disclosure-card pre[tabindex='0']):focus-visible {
+    outline: var(--wb-focus-outline);
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    .wb-neutral .wb-icon-button,
+    .wb-neutral .wb-theme-toggle,
+    .wb-neutral .wb-modal .modal-head .close {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+    }
+
+    .wb-neutral .wb-check-row,
+    .wb-neutral .ds-choice {
+      min-height: 44px;
+    }
+
+    .wb-neutral :is(.wb-input, input:not([type='checkbox']):not([type='radio'])):not(.wb-code-input):enabled,
+    .wb-neutral .wb-date-trigger,
+    .wb-neutral .search,
+    .wb-neutral .dropdown-btn {
+      min-height: 44px;
+    }
+
+    .wb-neutral :is(.search, .graph-search) input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare):enabled {
+      min-height: 0;
+    }
+
+    .wb-neutral .wb-search-clear {
+      width: 28px;
+      height: 28px;
+      min-height: 28px;
+    }
+
+    .wb-neutral .wb-date-dialog .wb-date-action,
+    .wb-neutral .wb-date-dialog .wb-date-jump input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+      height: 44px;
+      min-height: 44px;
+    }
+
+    .wb-neutral .wb-schema-graph .graph-tools button,
+    .wb-neutral .graph-controls .path-modes button,
+    .wb-neutral .graph-controls [data-graph-action='focus-readable'] {
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
+    }
+
+    .wb-neutral .wb-schema-graph .graph-zoom-input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+      height: 44px;
+      min-height: 44px;
+    }
+
+    .wb-neutral .connection-peek summary.wb-connection,
+    .wb-neutral .wb-field-toggle {
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 760px), (pointer: coarse) {
+    .wb-neutral .graph-search {
+      min-width: 0;
+    }
+
+    .wb-neutral .wb-number-control {
+      width: min(100%, 220px);
+      gap: 6px;
+    }
+
+    .wb-neutral .wb-number-control > input:not([type='checkbox']):not([type='radio']):not(.wb-search-bare) {
+      min-height: 44px;
+      padding: 6px 12px;
+    }
+
+    .wb-neutral .wb-number-actions {
+      position: static;
+      flex-direction: row;
+      flex: none;
+      width: auto;
+      height: auto;
+      gap: 4px;
+    }
+
+    .wb-neutral .wb-number-actions button {
+      flex: none;
+      width: 44px;
+      min-height: 44px;
+      --wb-state-radius: 5px;
+      border: 1px solid var(--wb-attached-edge);
+      background-color: var(--wb-secondary-face);
+      background-clip: padding-box;
+      box-shadow: var(--control-rest-shadow);
+    }
+
+    .wb-neutral .wb-number-actions button:not(:disabled):hover {
+      background-color: var(--wb-secondary-face);
+      color: var(--quiet);
+    }
+
+    .wb-neutral .wb-number-actions button:disabled {
+      background-clip: padding-box;
+      box-shadow: none;
+    }
+  }
+
+  @media (min-width: 700px) and (max-width: 1120px) {
+    .wb-neutral .glass-nav {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+  }
+
+  @media (min-width: 700px) and (max-width: 930px) {
+    .wb-neutral .wb-main-nav a:not([aria-current]) span {
+      display: none;
+    }
+  }
+
+  @media (max-width: 699px) {
+    .wb-neutral .glass-nav {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: 43px 40px;
+      align-content: center;
+      gap: 0 6px;
+      padding: 0 11px;
+    }
+
+    .wb-neutral .wordmark {
+      font-size: 23px;
+    }
+
+    .wb-neutral .wordmark .brand-mark {
+      width: 24px;
+      height: 24px;
+    }
+
+    .wb-neutral .wb-nav-end {
+      grid-column: 2;
+      grid-row: 1;
+      gap: 4px;
+    }
+
+    .wb-neutral .wb-field-toggle {
+      padding: 6px 8px;
+    }
+
+    .wb-neutral .wb-field-toggle span {
+      display: none;
+    }
+
+    .wb-neutral .wb-main-nav {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .wb-neutral .wb-main-nav .wb-item {
+      min-height: 34px;
+      flex: 1;
+      padding-inline: 3px;
+      gap: 4px;
+    }
+
+    .wb-neutral .wb-main-nav .wb-item .icon {
+      width: 13px;
+      height: 13px;
+    }
+
+    .wb-neutral :is(.wb-glass-drawer, #field-drawer) {
+      top: calc(var(--bar-bottom) + 10px);
+      right: 10px;
+      bottom: 10px;
+      max-width: calc(100% - 27px);
+    }
+
+    .wb-neutral .inspector-top {
+      padding: 14px 14px 0 20px;
+    }
+
+    .wb-neutral .inspector-body {
+      padding: 14px 14px 12px 20px;
+    }
+
+    .wb-neutral .inspector-footer {
+      padding: 10px 12px 12px 18px;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .wb-neutral .glass-nav,
+    .wb-neutral :is(.connection-summary, .connection-peek > .connection-summary, .config-pop > .plan-facts),
+    .wb-neutral :is(.wb-glass-drawer, #field-drawer, .wb-drawer),
+    .wb-neutral .wb-modal,
+    .wb-neutral .wb-date-dialog,
+    .wb-neutral .dropdown-popup,
+    .wb-neutral :is(.wb-sticky-bar, .wb-orders-bar)[data-overlap],
+    .wb-neutral :is(.wb-scroll-overlap[data-overlap], .wb-orders-viewport[data-overlap]) :is(.wb-sticky-bar, .wb-orders-bar) {
+      background-color: var(--sheet);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .wb-neutral .inspector-footer {
+      background-color: var(--sheet);
+    }
+
+    .wb-neutral .field-tabs {
+      background-color: var(--selection);
+    }
+
+    .wb-neutral .field-tabs::before {
+      background-color: var(--sheet);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .wb-neutral :is(.wb-sticky-bar, .wb-orders-bar) {
+      transition-property: box-shadow;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .wb-neutral :is(.wb-glass-drawer, #field-drawer),
+    .wb-neutral :is(.wb-sticky-bar, .wb-orders-bar),
+    .wb-neutral .wb-fields-toggle::after,
+    .wb-neutral details.wb-disclosure-card > summary,
+    .wb-neutral details.wb-disclosure-card:not([open]) > summary,
+    .wb-neutral details.wb-disclosure-card[open] > summary,
+    .wb-neutral details.wb-disclosure-card::details-content,
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)):not([open]) > summary,
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))[open] > summary,
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary,
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))::details-content {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .wb-neutral,
+    .wb-neutral .glass-nav,
+    .wb-neutral .wb-sticky-dock,
+    .wb-neutral .settings-panel,
+    .wb-neutral .wb-catalog,
+    .wb-neutral :is(.connection-summary, .connection-peek > .connection-summary, .config-pop > .plan-facts),
+    .wb-neutral :is(.wb-glass-drawer, #field-drawer, .wb-drawer),
+    .wb-neutral .wb-modal,
+    .wb-neutral .wb-date-dialog,
+    .wb-neutral .dropdown-popup,
+    .wb-neutral .inspector-footer,
+    .wb-neutral details.wb-disclosure-card,
+    .wb-neutral details.wb-disclosure-card::details-content,
+    .wb-neutral details.wb-disclosure-card > .wb-disclosure-body,
+    .wb-neutral details.wb-disclosure-card pre,
+    .wb-neutral .wb-disclosure-code-head,
+    .wb-neutral .wb-code-editor,
+    .wb-neutral .wb-code-editor-bar,
+    .wb-neutral .wb-code-gutter,
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)),
+    .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))::details-content,
+    .wb-neutral details:where(:not(.wb-disclosure-card):not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > :not(summary) {
+      background: Canvas;
+      color: CanvasText;
+      border-color: CanvasText;
+      box-shadow: none;
+    }
+
+    .wb-neutral :is(.wb-sticky-bar, .wb-orders-bar),
+    .wb-neutral :is(.wb-sticky-bar, .wb-orders-bar)[data-overlap],
+    .wb-neutral :is(.wb-scroll-overlap[data-overlap], .wb-orders-viewport[data-overlap]) :is(.wb-sticky-bar, .wb-orders-bar),
+    .wb-neutral .wb-input:enabled,
+    .wb-neutral .dropdown-btn,
+    .wb-neutral .wb-date-trigger,
+    .wb-neutral .wb-date-nav,
+    .wb-neutral .wb-date-action,
+    .wb-neutral .wb-schema-graph .graph-tools button,
+    .wb-neutral .graph-controls .path-modes button,
+    .wb-neutral .graph-controls [data-graph-action='focus-readable'],
+    html .wb-neutral details.wb-disclosure-card > summary,
+    html .wb-neutral details.wb-disclosure-card > summary:hover,
+    html .wb-neutral details.wb-disclosure-card[open] > summary,
+    html .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary,
+    html .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary:hover,
+    html .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))[open] > summary,
+    .wb-neutral :is(.wb-action, .btn):not(.text):not(.is-quiet) {
+      background-color: ButtonFace;
+      background-image: none;
+      color: ButtonText;
+      border-color: ButtonText;
+      box-shadow: none;
+    }
+
+    .wb-neutral .wb-search-clear {
+      background: transparent;
+      color: ButtonText;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    html .wb-neutral details.wb-disclosure-card > summary,
+    html .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop)) > summary {
+      border: 0;
+    }
+
+    html .wb-neutral details.wb-disclosure-card[open] > summary,
+    html .wb-neutral details:where(:not(.wb-table-data-value):not(.wb-structure-menu):not(.connection-peek):not(.config-pop))[open] > summary {
+      border-bottom: 1px solid ButtonText;
+    }
+
+    .wb-neutral :is(.wb-action.is-primary, .btn.primary):enabled::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border: 1px solid ButtonText;
+      border-radius: calc(var(--wb-control-radius) - 3px);
+      corner-shape: superellipse(1.25);
+      pointer-events: none;
+    }
+
+    .wb-neutral .wb-main-nav::before,
+    .wb-neutral .graph-controls .graph-filters > .graph-filter-indicator {
+      display: none;
+    }
+
+    .wb-neutral :is(.wb-action, .btn, .table-graph-shortcut, .wb-schema-graph .graph-tools button, .graph-controls .path-modes button):not(.wb-button-plain)[aria-pressed='true'],
+    .wb-neutral .graph-controls .graph-filters:not([data-indicator-ready]) button[aria-pressed='true'],
+    .wb-neutral .graph-controls .graph-filters[data-indicator-ready] button[aria-pressed='true'] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+
+    .wb-neutral .wb-item[aria-current],
+    .wb-neutral .field-tabs button[aria-selected='true'] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .wb-neutral .field-tabs {
+      border: 1px solid CanvasText;
+    }
+
+    .wb-neutral .field-tabs::before {
+      box-shadow: none;
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox'], input[type='radio']) {
+      appearance: auto;
+      -webkit-appearance: auto;
+      background: none;
+    }
+
+    html .wb-neutral :is(input.wb-check, input[type='checkbox'], input[type='radio'])::before {
+      display: none;
+    }
+
+    .wb-neutral .wb-write-strategy {
+      border-color: ButtonText;
+      background: Canvas;
+    }
+
+    .wb-neutral .wordmark,
+    .wb-neutral .wordmark span,
+    .wb-neutral .wordmark .brand-mark {
+      color: LinkText;
+    }
+
+    .wb-neutral .wb-code-highlight {
+      display: none;
+    }
+
+    .wb-neutral .wb-code-editor textarea.wb-code-input,
+    .wb-neutral .wb-code-editor textarea.wb-code-input:enabled,
+    .wb-neutral .wb-code-editor textarea.wb-code-input:focus-visible {
+      background: Field;
+      color: FieldText;
+      -webkit-text-fill-color: FieldText;
+      caret-color: FieldText;
+    }
+
+    :root:has(.wb-neutral),
+    .wb-neutral :is(.wb-orders-viewport, #sample-response pre, .inspector-scroll, .wb-scroll-box, .wb-scroll-layer, .wb-disclosure-card pre) {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    :root:has(.wb-neutral)::-webkit-scrollbar-track,
+    .wb-neutral ::-webkit-scrollbar-track {
+      background: Canvas;
+    }
+
+    :root:has(.wb-neutral)::-webkit-scrollbar-thumb,
+    .wb-neutral ::-webkit-scrollbar-thumb {
+      background: ButtonText;
+      border: 2px solid Canvas;
+    }
+  }
+
+  html[data-theme-switching]:has(.wb-neutral),
+  html[data-theme-switching]:has(.wb-neutral) *,
+  html[data-theme-switching]:has(.wb-neutral) *::before,
+  html[data-theme-switching]:has(.wb-neutral) *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

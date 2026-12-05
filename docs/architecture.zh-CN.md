@@ -529,10 +529,16 @@ classDiagram
         +count: int = 1000
         +batch_size: int = 5000
         +columns: list~ColumnConfig~
+        +foreign_key_targets: ForeignKeyTargets | None
         +clear_before: bool = False
         +seed: int | None
         +transform: str | None
         +enrich: bool = False
+    }
+
+    class ForeignKeyTargets {
+        +columns: 两个子表列名
+        +keys: 有序父键对
     }
 
     class ColumnConfig {
@@ -581,6 +587,7 @@ classDiagram
     GeneratorConfig o-- TableConfig
     GeneratorConfig o-- ColumnAssociation
     GeneratorConfig --> ProviderType
+    TableConfig o-- ForeignKeyTargets
     TableConfig o-- ColumnConfig
     ColumnConfig o-- ColumnConstraintsConfig
     ColumnConfig --> ProviderType

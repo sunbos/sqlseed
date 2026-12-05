@@ -50,7 +50,10 @@ html input[type=radio]:checked::before { opacity:1; transform:scale(1); }
 
 @media(prefers-reduced-motion:no-preference) {
   .segment-motion[data-segment-slide=true] > .segment-indicator {
-    transition:transform 160ms cubic-bezier(.2,.8,.2,1),width 160ms ease,height 160ms ease;
+    transition:
+      transform var(--wb-motion-selection, 160ms) var(--wb-ease, cubic-bezier(.2,.8,.2,1)),
+      width var(--wb-motion-selection, 160ms) var(--wb-ease, ease),
+      height var(--wb-motion-selection, 160ms) var(--wb-ease, ease);
   }
   html input:is([type=checkbox],[type=radio])::before {
     transition:opacity 130ms ease-out,transform 130ms ease-out;
@@ -66,6 +69,9 @@ html input[type=radio]:checked::before { opacity:1; transform:scale(1); }
   .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active):not(:disabled):hover {
     forced-color-adjust:none; background:Highlight; color:HighlightText; border-color:Highlight;
   }
+  .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active) :is(small,.muted) { color:inherit; }
+  .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active) .wb-guide-number { forced-color-adjust:none; background:HighlightText; color:Highlight; }
+  .segment-motion[data-segment-ready] button:is([aria-current=step],[aria-pressed=true],.active):focus-visible { outline-color:HighlightText; }
   html input:is([type=checkbox],[type=radio]) { display:inline-block; appearance:auto; }
   html input:is([type=checkbox],[type=radio])::before { display:none; }
   html input[type=checkbox]:checked,html input[type=checkbox]:indeterminate,

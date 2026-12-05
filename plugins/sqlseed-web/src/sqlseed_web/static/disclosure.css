@@ -1,30 +1,45 @@
-/* Shared native disclosures in the product pages and their overlays. */
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control) {
+/* Shared native disclosures and disclosure cards in product pages and overlays. */
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control, .wb-disclosure-card, .wb-editor-advanced) {
   --disclosure-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary {
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary,
+details.wb-editor-advanced > summary,
+details.wb-disclosure-card > summary {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   min-block-size: 38px;
   padding: 8px 34px 8px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   list-style: none;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
 
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::marker {
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details:where(:not(.wb-table-data-value):not(.wb-structure-menu)) > summary,
+details.wb-disclosure-card > summary {
+  background: var(--control-surface);
+  box-shadow: var(--control-rest-shadow);
+  color: var(--ink);
+}
+
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::marker,
+details.wb-editor-advanced > summary::marker,
+details.wb-disclosure-card > summary::marker {
   content: "";
 }
 
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::-webkit-details-marker {
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::-webkit-details-marker,
+details.wb-editor-advanced > summary::-webkit-details-marker,
+details.wb-disclosure-card > summary::-webkit-details-marker {
   display: none;
 }
 
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::after,
+details.wb-editor-advanced > summary::after,
+details.wb-disclosure-card > summary::after,
 .wb-page details.wb-structure-menu[open] > summary::after,
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control) .dropdown-btn::after {
   content: "";
@@ -37,14 +52,18 @@
   mask: var(--disclosure-chevron) center / contain no-repeat;
 }
 
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::after {
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::after,
+details.wb-editor-advanced > summary::after,
+details.wb-disclosure-card > summary::after {
   position: absolute;
   inset-inline-end: 10px;
   top: 50%;
   transform: translateY(-50%);
 }
 
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details[open] > summary::after {
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details[open] > summary::after,
+details.wb-editor-advanced[open] > summary::after,
+details.wb-disclosure-card[open] > summary::after {
   transform: translateY(-50%) rotate(180deg);
 }
 
@@ -52,14 +71,110 @@
   transform: rotate(180deg);
 }
 
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary:hover {
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary:hover,
+details.wb-disclosure-card > summary:hover {
   background-color: var(--wash);
 }
 
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary:focus-visible {
-  outline: 2px solid var(--teal);
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details:where(:not(.wb-table-data-value):not(.wb-structure-menu)) > summary:hover,
+details.wb-disclosure-card > summary:hover {
+  background: var(--control-hover);
+  box-shadow: var(--control-hover-shadow);
+}
+
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details:where(:not(.wb-table-data-value):not(.wb-structure-menu))[open] > summary,
+details.wb-disclosure-card[open] > summary {
+  background: var(--surface-inset);
+  box-shadow: var(--control-inset-shadow);
+}
+
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary:focus-visible,
+details.wb-disclosure-card > summary:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   background-color: var(--soft);
+}
+
+.disclosure-action {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+/* Shared bordered card for JSON/code disclosures: continuous outer frame in both
+   states, seamless top corners when open, and unclipped keyboard focus rings. */
+details.wb-disclosure-card {
+  margin: 16px 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: var(--text-caption);
+}
+
+details.wb-disclosure-card[open] {
+  padding-bottom: 2px;
+}
+
+html details.wb-disclosure-card > summary {
+  min-block-size: 40px;
+  padding: 9px 36px 9px 14px;
+  border-radius: calc(var(--radius) - 1px);
+  font-weight: var(--font-weight-emphasis);
+}
+
+html details.wb-disclosure-card[open] > summary {
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  border-bottom: 1px solid var(--line);
+}
+
+html details.wb-disclosure-card > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+details.wb-disclosure-card > .wb-disclosure-body {
+  padding: 12px 14px 14px;
+}
+
+details.wb-disclosure-card > .wb-disclosure-body > :first-child {
+  margin-top: 0;
+}
+
+details.wb-disclosure-card > .wb-disclosure-body > :last-child {
+  margin-bottom: 0;
+}
+
+details.wb-disclosure-card > :not(summary):not(.wb-disclosure-body) {
+  margin: 12px 14px;
+}
+
+details.wb-disclosure-card pre,
+details.wb-disclosure-card > code,
+details.wb-disclosure-card > .wb-disclosure-body > code {
+  display: block;
+  max-height: 320px;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--solid-surface);
+  font: var(--text-caption)/1.75 var(--mono);
+  color: var(--ink);
+  tab-size: 2;
+  white-space: pre;
+}
+
+details.wb-disclosure-card pre > code {
+  display: block;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
 }
 
 /* Give the table-level constraints one visible disclosure boundary. */
@@ -107,17 +222,20 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary {
+  :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary,
+  details.wb-disclosure-card > summary {
     transition: background-color 160ms ease;
   }
 
   :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::after,
+  details.wb-disclosure-card > summary::after,
   :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control) .dropdown-btn::after {
     transition: transform 200ms ease;
   }
 
   @supports selector(details::details-content) and (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) and (interactivity: inert) {
-    :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details::details-content {
+    :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details::details-content,
+    details.wb-disclosure-card::details-content {
       /* Keep child margins inside the interpolated height. Otherwise they
          appear/disappear outside it when content-visibility switches. */
       display: flow-root;
@@ -131,7 +249,8 @@
         overflow-x 0s allow-discrete, overflow-y 0s allow-discrete;
     }
 
-    :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details[open]::details-content {
+    :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details[open]::details-content,
+    details.wb-disclosure-card[open]::details-content {
       block-size: auto;
       content-visibility: visible;
       interactivity: auto;
@@ -145,8 +264,25 @@
 
 @media (forced-colors: active) {
   :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::after,
+  details.wb-disclosure-card > summary::after,
   :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control) .dropdown-btn::after {
     background-color: ButtonText;
     forced-color-adjust: none;
+  }
+
+  details.wb-disclosure-card {
+    border-color: ButtonText;
+  }
+
+  html details.wb-disclosure-card > summary {
+    border: 0;
+  }
+
+  html details.wb-disclosure-card[open] > summary {
+    border-bottom: 1px solid ButtonText;
+  }
+
+  html details.wb-disclosure-card > summary:focus-visible {
+    outline-color: Highlight;
   }
 }

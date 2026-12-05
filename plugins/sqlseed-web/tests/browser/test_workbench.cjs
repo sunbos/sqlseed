@@ -13,6 +13,7 @@ const {test} = require('node:test');
 const python = process.env.PYTHON || 'python';
 const chrome = process.env.CHROME_BIN || 'google-chrome';
 const artifacts = path.resolve(process.env.BROWSER_ARTIFACTS || 'browser-artifacts');
+const selectAllModifier = process.platform === 'darwin' ? 4 : 2;
 
 async function until(check, description, timeout = 20000) {
   const deadline = Date.now() + timeout;
@@ -124,6 +125,7 @@ test('browser workbench: connect, preview, cancel, generate and restore', {timeo
     browser = spawn(chrome, ['--headless=new', '--remote-debugging-pipe',
       `--user-data-dir=${path.join(temporary, 'chrome')}`, '--no-first-run',
       '--no-default-browser-check', '--password-store=basic', '--disable-background-networking', '--disable-component-update',
+      '--proxy-server=direct://', ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
       '--window-size=1440,900', 'about:blank'],
     {env: environment, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe']});
     browser.stderr.on('data', chunk => { browserLog += chunk; });
@@ -154,13 +156,13 @@ test('browser workbench: connect, preview, cancel, generate and restore', {timeo
       await call('Input.dispatchMouseEvent', {type: 'mousePressed', ...point, button: 'left', clickCount: 1});
       await call('Input.dispatchMouseEvent', {type: 'mouseReleased', ...point, button: 'left', clickCount: 1});
     }
-    async function key(key, code, modifiers = 0) {
-      await call('Input.dispatchKeyEvent', {type: 'keyDown', key, code, modifiers, windowsVirtualKeyCode: key === 'Escape' ? 27 : 65});
+    async function key(key, code, modifiers = 0, commands) {
+      await call('Input.dispatchKeyEvent', {type: 'keyDown', key, code, modifiers, commands, windowsVirtualKeyCode: key === 'Escape' ? 27 : 65});
       await call('Input.dispatchKeyEvent', {type: 'keyUp', key, code, modifiers, windowsVirtualKeyCode: key === 'Escape' ? 27 : 65});
     }
     async function fill(selector, value) {
       await click(selector);
-      await key('a', 'KeyA', 2);
+      await key('a', 'KeyA', selectAllModifier, ['selectAll']);
       await call('Input.insertText', {text: value});
     }
     await call('Runtime.enable');
@@ -209,8 +211,30 @@ test('browser workbench: connect, preview, cancel, generate and restore', {timeo
     await wait("document.querySelector('.run-detail .run-status.done')", 'run restored after browser reload');
     await click('#nav [data-page="workbench"]');
     await wait("document.querySelector('[data-table=\"smoke_items\"]')", 'restored connection on workbench');
+    await call('Emulation.setDeviceMetricsOverride', {
+      width: 983, height: 868, deviceScaleFactor: 1, mobile: false
+    });
+    await click('#nav [data-page="configs"]');
+    const openConfig = '.config-card a[href^="#/workbench?draft="]';
+    await wait(element(openConfig), 'saved configuration in the list');
+    const draftLink = await evaluate(`${element(openConfig)}.getAttribute('href')`);
+    await click(openConfig);
+    await wait(`location.hash === ${JSON.stringify(draftLink)} &&
+      document.querySelector('.draft-tag')?.textContent.includes('Saved') &&
+      document.querySelector('.wb-number-control input')?.value === '3'`, 'saved draft opened at its recorded generation count');
+    assert.equal(sql('SELECT count(*) FROM smoke_items'), '[[3]]', 'opening a configuration must not write rows');
+    const margins = await evaluate(`(() => {
+      const nav = document.querySelector('.glass-nav');
+      const bounds = nav.getBoundingClientRect();
+      const style = getComputedStyle(nav);
+      return { left: bounds.left, right: innerWidth - bounds.right,
+        startPadding: style.paddingInlineStart, endPadding: style.paddingInlineEnd };
+    })()`);
+    assert.ok(Math.abs(margins.left - margins.right) <= 1, `symmetric window margins at 983px: ${JSON.stringify(margins)}`);
+    assert.equal(margins.startPadding, margins.endPadding, 'symmetric navigation padding');
+    console.log(`983px navigation margins: ${JSON.stringify(margins)}`);
     assert.deepEqual(cdp.errors, [], 'no uncaught browser JavaScript errors');
-    console.log('PASS: connection cancellation, real schema, preview without writes, plan cancellation, three committed rows, persisted run and connection restoration');
+    console.log('PASS: connection cancellation, real schema, preview without writes, plan cancellation, three committed rows, run restoration and saved configuration opening');
   } catch (error) {
     fs.writeFileSync(path.join(artifacts, 'server.log'), serverLog);
     fs.writeFileSync(path.join(artifacts, 'chrome.log'), browserLog);

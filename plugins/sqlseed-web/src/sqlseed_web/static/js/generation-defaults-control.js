@@ -1,11 +1,12 @@
 import {tr, formatNumber, setText, setAttr, UserFacingError, errorText} from './i18n.js';
 import './i18n/messages/components.js';
 import {h, api} from './api.js';
-import {button} from './workbench/ui.js';
+import {button, createNumberControl} from './workbench/ui.js';
 import {createDropdown} from './dropdown.js';
 import {GENERATION_DEFAULTS, readGenerationDefaults, saveGenerationDefaults, validateGenerationDefaults} from './generation-defaults.js';
 
 function validNumberInput(input, max, optional) {
+  if (input.validity?.badInput) return false;
   if (optional && input.value === '') return true;
   const number = Number(input.value);
   return /^\d+$/.test(String(input.value)) && number >= (optional ? 0 : 1) && number <= max;
@@ -18,19 +19,28 @@ export function createGenerationDefaultsControl() {
   const provider = createDropdown({label: tr('defaults.providerAria'), value: saved.provider, options: [
     {value: 'base', label: 'Base'}, {value: 'faker', label: 'Faker'}, {value: 'mimesis', label: 'Mimesis'}], onChange: changed});
   const locale = createDropdown({label: tr('defaults.localeAria'), value: saved.locale, options: [{value: saved.locale, label: saved.locale}], onChange: changed});
-  const count = h('input', {type: 'number', min: '1', max: '1000000', step: '1', value: saved.count, 'aria-label': tr('defaults.countAria'), oninput: changed});
-  const previewCount = h('input', {type:'number', min:'1', max:'100', step:'1', value:saved.previewCount, 'aria-label':tr('defaults.previewAria'), oninput:changed});
-  const seed = h('input', {type:'number', min:'0', max:'4294967295', step:'1', value:saved.seed ?? '', placeholder:tr('defaults.seedPlaceholder'), 'aria-label':tr('defaults.seedAria'), oninput:changed});
+  const numberFields = [
+    {id: 'settings-generation-count', title: tr('defaults.count'), ariaLabel: tr('defaults.countAria'), value: saved.count, min: 1, max: 1000000},
+    {id: 'settings-generation-preview', title: tr('defaults.preview'), ariaLabel: tr('defaults.previewAria'), value: saved.previewCount, min: 1, max: 100},
+    {id: 'settings-generation-seed', title: tr('defaults.seed'), ariaLabel: tr('defaults.seedAria'), value: saved.seed ?? '', min: 0, max: 4294967295, placeholder: tr('defaults.seedPlaceholder')}
+  ].map(({title, id, ariaLabel, ...options}) => {
+    const control = createNumberControl({
+      ...options, id, ariaLabel, onInput: changed,
+      increaseLabel: tr('common.increaseValue', {label: ariaLabel}),
+      decreaseLabel: tr('common.decreaseValue', {label: ariaLabel})
+    });
+    return {control, field: h('div', {class: 'settings-field'}, h('label', {for: id}, title), control.el)};
+  });
+  const [count, previewCount, seed] = numberFields.map(({control}) => control.input);
   const save = button(tr('defaults.save'), persist, {primary: true});
   const reset = button(tr('defaults.reset'), () => {
     provider.set(GENERATION_DEFAULTS.provider); locale.set(GENERATION_DEFAULTS.locale); count.value = String(GENERATION_DEFAULTS.count);
     previewCount.value = String(GENERATION_DEFAULTS.previewCount); seed.value = '';
     changed(); setText(notice, tr('defaults.resetNotice'));
-  });
+  }, {text: true});
   const retry = button(tr('defaults.retry'), load, {hidden: true});
   const el = h('div', {class: 'settings-generation-control'}, h('div', {class: 'settings-fields'},
-    field(tr('defaults.provider'), provider.el), field(tr('defaults.locale'), locale.el), field(tr('defaults.count'), count),
-    field(tr('defaults.preview'), previewCount), field(tr('defaults.seed'), seed)),
+    field(tr('defaults.provider'), provider.el), field(tr('defaults.locale'), locale.el), numberFields.map(({field}) => field)),
     h('p', {class:'muted'}, tr('defaults.previewHint')),
     h('p', {class: 'muted'}, tr('defaults.browserHint')),
     h('p', {class: 'muted'}, tr('defaults.uiLanguageHint')),
@@ -80,5 +90,5 @@ export function createGenerationDefaultsControl() {
       if (!destroyed && error.name !== 'AbortError') {setText(notice, tr('defaults.loadError')); retry.hidden = false;}
     } finally { loading = false; }
   }
-  return {el, load, close() {provider.close(); locale.close();}, destroy() {destroyed = true; controller?.abort(); provider.destroy(); locale.destroy();}};
+  return {el, load, close() {provider.close(); locale.close();}, destroy() {destroyed = true; controller?.abort(); numberFields.forEach(({control}) => control.destroy()); provider.destroy(); locale.destroy();}};
 }

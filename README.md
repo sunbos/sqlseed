@@ -118,6 +118,8 @@ for row in rows:
 
 ### Reuse your rules with YAML
 
+The source candidate can append one row for each specified two-column SQLite parent key through `foreign_key_targets`. [Configuration example](https://sunbos.github.io/sqlseed/guide/#exact-parent-keys)
+
 For the same `demo.db`, save this as `generate.yaml`. Here the column generators
 are explicit, so the rules can be reviewed and reused:
 

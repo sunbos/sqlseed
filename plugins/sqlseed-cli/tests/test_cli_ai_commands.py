@@ -158,9 +158,9 @@ class TestStreamingProgressDisplayInit:
         display = _StreamingProgressDisplay()
         assert display._model == ""
 
-    def test_default_token_count_is_zero(self) -> None:
+    def test_default_chunk_count_is_zero(self) -> None:
         display = _StreamingProgressDisplay()
-        assert display._token_count == 0
+        assert display._chunk_count == 0
 
     def test_default_preview_is_empty(self) -> None:
         display = _StreamingProgressDisplay()
@@ -195,10 +195,10 @@ class TestStreamingProgressDisplayRender:
         assert "gemma-4" in text.plain
         assert "Connecting" in text.plain
 
-    def test_render_streaming_phase_includes_token_count(self) -> None:
+    def test_render_streaming_phase_includes_chunk_count(self) -> None:
         display = _StreamingProgressDisplay()
         display._phase = "streaming"
-        display._token_count = 42
+        display._chunk_count = 42
         text = display._render()
         assert "42" in text.plain
         assert "Generating" in text.plain
@@ -206,7 +206,7 @@ class TestStreamingProgressDisplayRender:
     def test_render_streaming_phase_includes_preview_when_set(self) -> None:
         display = _StreamingProgressDisplay()
         display._phase = "streaming"
-        display._token_count = 1
+        display._chunk_count = 1
         display._preview = "last token text"
         text = display._render()
         # Preview is shown (last 60 chars)
@@ -215,15 +215,15 @@ class TestStreamingProgressDisplayRender:
     def test_render_streaming_phase_omits_preview_when_empty(self) -> None:
         display = _StreamingProgressDisplay()
         display._phase = "streaming"
-        display._token_count = 1
+        display._chunk_count = 1
         display._preview = ""
         text = display._render()
         assert "Generating" in text.plain
 
-    def test_render_parsing_phase_includes_token_count(self) -> None:
+    def test_render_parsing_phase_includes_chunk_count(self) -> None:
         display = _StreamingProgressDisplay()
         display._phase = "parsing"
-        display._token_count = 100
+        display._chunk_count = 100
         text = display._render()
         assert "100" in text.plain
         assert "Parsing" in text.plain
@@ -256,7 +256,7 @@ class TestStreamingProgressDisplayRender:
     def test_render_done_phase_includes_token_count(self) -> None:
         display = _StreamingProgressDisplay()
         display._phase = "done"
-        display._token_count = 200
+        display._completion_tokens = 200
         text = display._render()
         assert "200" in text.plain
         assert "Done" in text.plain
@@ -348,15 +348,15 @@ class TestStreamingProgressDisplayUpdate:
         display.update("connecting", {"model": "gemma-4-e4b"})
         assert display._model == "gemma-4-e4b"
 
-    def test_update_sets_token_count_via_count_key(self) -> None:
+    def test_update_sets_chunk_count_via_count_key(self) -> None:
         display = _StreamingProgressDisplay()
         display.update("streaming", {"count": 99})
-        assert display._token_count == 99
+        assert display._chunk_count == 99
 
-    def test_update_sets_token_count_via_tokens_key(self) -> None:
+    def test_update_sets_chunk_count_via_tokens_key(self) -> None:
         display = _StreamingProgressDisplay()
         display.update("streaming", {"tokens": 200})
-        assert display._token_count == 200
+        assert display._chunk_count == 200
 
     def test_update_appends_token_to_preview(self) -> None:
         display = _StreamingProgressDisplay()
@@ -405,13 +405,13 @@ class TestStreamingProgressDisplayUpdate:
         # Should not raise
         display.update("streaming", {"count": 1, "token": "abc"})
         # Internal state still updated
-        assert display._token_count == 1
+        assert display._chunk_count == 1
         assert display._preview == "abc"
 
     def test_update_ignores_unknown_info_keys(self) -> None:
         display = _StreamingProgressDisplay()
         display.update("streaming", {"unknown_key": "value", "count": 5})
-        assert display._token_count == 5
+        assert display._chunk_count == 5
 
 
 # ---------------------------------------------------------------------------

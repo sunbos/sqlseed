@@ -225,3 +225,30 @@ test('disabling a date control while its calendar is open prevents a pending dat
     assert.equal(ui.document.listeners.get('keydown').size, 0);
   }
 });
+
+test('month jump input validates live range 1-12 and calibrates out-of-range values on blur', async () => {
+  const ui = harness();
+  await ui.picker.button.click();
+  const month = ui.calendar().querySelector('[data-calendar-month]');
+  const alert = ui.calendar().querySelector('[role="alert"]');
+  assert.equal(month.getAttribute('placeholder'), '1–12');
+  assert.equal(month.getAttribute('aria-label'), '月');
+
+  month.value = '15';
+  await month.dispatchEvent('input');
+  assert.equal(month.getAttribute('aria-invalid'), 'true');
+  assert.match(alert.textContent, /1.*12/);
+
+  await month.dispatchEvent('blur');
+  assert.equal(month.value, '12');
+  assert.equal(month.getAttribute('aria-invalid'), null);
+  assert.equal(alert.textContent, '');
+
+  month.value = '0';
+  await month.dispatchEvent('input');
+  assert.equal(month.getAttribute('aria-invalid'), 'true');
+  await month.dispatchEvent('blur');
+  assert.equal(month.value, '1');
+  assert.equal(month.getAttribute('aria-invalid'), null);
+  assert.equal(alert.textContent, '');
+});

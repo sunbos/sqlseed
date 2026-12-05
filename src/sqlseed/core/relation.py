@@ -22,6 +22,8 @@ from sqlseed.database._sqlite_schema import resolve_sqlite_table_name
 from sqlseed.generators._protocol import ConfigurationError
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from sqlseed.database._protocol import ForeignKeyInfo
 
 logger = get_logger(__name__)
@@ -63,6 +65,19 @@ class SharedPool:
 
     def __init__(self) -> None:
         self._pools: dict[str, list[Any]] = {}
+
+    @contextlib.contextmanager
+    def rollback_merges_on_error(self) -> Iterator[None]:
+        """Discard merged entries when an exact fill rolls back its database transaction."""
+        original = {name: (values, len(values)) for name, values in self._pools.items()}
+        try:
+            yield
+        except BaseException:
+            self._pools.clear()
+            for name, (values, length) in original.items():
+                del values[length:]
+                self._pools[name] = values
+            raise
 
     def register(self, column_name: str, values: list[Any]) -> None:
         """Register (replace) the value pool for a column."""

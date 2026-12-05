@@ -15,6 +15,7 @@ from sqlseed.generators._protocol import ConfigurationError, GenerationError, Un
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+    from sqlseed.config.models import ForeignKeyTargets
     from sqlseed.core.column_dag import ColumnNode
     from sqlseed.core.constraints import ConstraintSolver, RegisterResult
     from sqlseed.core.expression import ExpressionEngine
@@ -132,6 +133,7 @@ class DataStream:
         composite_unique_constraints: list[list[str]] | None = None,
         inequality_constraints: list[tuple[str, str, str]] | list[tuple[str, str]] | None = None,
         *,
+        foreign_key_targets: ForeignKeyTargets | None = None,
         max_attempts: int | None = None,
         cancel_check: Callable[[], None] | None = None,
         table_name: str | None = None,
@@ -177,6 +179,8 @@ class DataStream:
         self._last_attempt_node: ColumnNode | None = None
         self._last_row_registrations: dict[str, Any] = {}
         self._selected_fk_pairs: dict[str, tuple[Any, Any]] = {}
+        self._foreign_key_targets = foreign_key_targets
+        self._pinned_values: dict[str, Any] = {}
         self._nodes = dag_nodes
         self._provider = provider
         self._expr_engine = expr_engine
@@ -325,6 +329,8 @@ class DataStream:
         Returns:
             The value generated for the node.
         """
+        if node.name in self._pinned_values:
+            return self._pinned_values[node.name]
         if node.is_derived and node.expression:
             return self._evaluate_derived_expression(node.expression, node.derive_from_sources, row)
 
@@ -618,6 +624,10 @@ class DataStream:
         max_total_retries = MAX_ROW_RETRIES
         total_retries = 0
 
+        if self._foreign_key_targets is not None:
+            self._pinned_values = dict(
+                zip(self._foreign_key_targets.columns, self._foreign_key_targets.keys[row_idx - 1], strict=True)
+            )
         while total_retries < max_total_retries:
             self._consume_attempt()
             row: dict[str, Any] = {}

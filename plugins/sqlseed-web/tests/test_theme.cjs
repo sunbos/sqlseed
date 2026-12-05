@@ -189,12 +189,46 @@ test('destroy detaches theme subscribers and dropdown listeners and does not upd
   assert.equal(item.trigger.textContent, '浅色');
 });
 
-test('both entry documents synchronously bootstrap theme before their first stylesheet', () => {
-  for (const name of ['index.html', 'design-system.html']) {
+test('all entry documents synchronously bootstrap theme before their first stylesheet', () => {
+  for (const name of ['index.html', 'design-system.html', 'order-workbench.html']) {
     const html = fs.readFileSync(path.join(__dirname, '../src/sqlseed_web/static', name), 'utf8');
     const script = html.match(/<script\b[^>]*src="\/static\/js\/theme\.js"[^>]*><\/script>/);
     assert.ok(script, name);
     assert.doesNotMatch(script[0], /\b(async|defer|type)=?/);
     assert.ok(html.indexOf(script[0]) < html.indexOf('rel="stylesheet"'), name);
   }
+});
+
+test('theme flips temporarily freeze transitions with data-theme-switching across preview and rapid changes', () => {
+  const frames = [];
+  const document = createDom();
+  const window = new Element('window');
+  const root = document.documentElement;
+  window.localStorage = {getItem: () => 'dark', setItem() {}};
+  window.matchMedia = () => ({matches: false, addEventListener() {}});
+  loadFrontend('theme.js', {
+    document,
+    window,
+    CustomEvent: ThemeEvent,
+    requestAnimationFrame(cb) {
+      frames.push(cb);
+      return frames.length;
+    }
+  });
+  assert.equal(root.attributes['data-theme-switching'], undefined);
+  // Simulate ?theme=light preview overriding DOM without updating saved dark preference.
+  root.dataset.theme = 'light';
+  window.sqlseedTheme.setPreference('dark');
+  assert.equal(root.attributes['data-theme-switching'], '');
+  // A rapid second flip cancels the stale double-rAF cleanup until its own second frame runs.
+  window.sqlseedTheme.setPreference('light');
+  assert.equal(frames.length, 2);
+  frames.shift()();
+  frames.shift()();
+  assert.equal(frames.length, 2);
+  assert.equal(root.attributes['data-theme-switching'], '');
+  frames.shift()();
+  assert.equal(root.attributes['data-theme-switching'], '');
+  frames.shift()();
+  assert.equal(root.attributes['data-theme-switching'], undefined);
 });

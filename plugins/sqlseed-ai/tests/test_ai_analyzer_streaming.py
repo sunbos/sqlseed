@@ -121,7 +121,7 @@ def _patch_streaming_chain(
         patch("sqlseed_ai.analyzer._streaming.get_openai_client", return_value=mock_client),
         patch.object(analyzer, "_build_llm_kwargs", return_value={}),
         patch.object(analyzer, "_create_with_reasoning_fallback", return_value=mock_stream),
-        patch.object(analyzer, "_collect_stream_chunks", return_value=collect_return),
+        patch.object(analyzer, "_collect_stream_chunks", return_value=(*collect_return, None)),
     ]
     if patch_parse_as_mock:
         parse_patch = patch.object(analyzer, "_parse_json_response")
@@ -364,7 +364,7 @@ class TestCollectStreamChunks:
             return chunk
 
         stream = [make_chunk('{"name": '), make_chunk('"users"}')]
-        content, token_count = analyzer._collect_stream_chunks(stream, None)
+        content, token_count, _ = analyzer._collect_stream_chunks(stream, None)
         assert content == '{"name": "users"}'
         assert token_count == 2
 
@@ -376,7 +376,7 @@ class TestCollectStreamChunks:
         empty_chunk = make_empty_streaming_chunk()
         content_chunk = make_streaming_chunk("hello")
 
-        content, token_count = analyzer._collect_stream_chunks([empty_chunk, content_chunk], None)
+        content, token_count, _ = analyzer._collect_stream_chunks([empty_chunk, content_chunk], None)
         assert content == "hello"
         assert token_count == 1
 
@@ -388,7 +388,7 @@ class TestCollectStreamChunks:
         reasoning_chunk = make_reasoning_chunk("thinking...")
         content_chunk = make_streaming_chunk("answer")
 
-        content, token_count = analyzer._collect_stream_chunks([reasoning_chunk, content_chunk], None)
+        content, token_count, _ = analyzer._collect_stream_chunks([reasoning_chunk, content_chunk], None)
         # Only the content token is accumulated, reasoning is skipped
         assert content == "answer"
         assert token_count == 1
@@ -526,7 +526,7 @@ class TestCollectStreamChunksReasoningCallback:
         reasoning_chunk = make_reasoning_chunk("thinking")
 
         # Should not raise even with many reasoning chunks and no callback.
-        content, token_count = analyzer._collect_stream_chunks([reasoning_chunk] * 15, None)
+        content, token_count, _ = analyzer._collect_stream_chunks([reasoning_chunk] * 15, None)
         assert content == ""
         assert token_count == 0
 

@@ -80,6 +80,8 @@ The prompt requests one JSON object configuring only the named table, preserving
 its table and column names. Other table names are reference context, not additional
 output targets; the response still passes target validation.
 
+While streaming, the CLI shows the number of received chunks. On completion it displays the final response’s completion-token count when the backend supplies it.
+
 Direct analysis (`--no-verify` or `--max-retries 0`), streaming or non-streaming,
 reports empty replies, invalid JSON, output-limit truncation, and empty configuration
 objects separately, without

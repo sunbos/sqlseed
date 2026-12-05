@@ -133,10 +133,14 @@ test('field AI opens from its rule context with only that column selected and ke
   const drawer=ui.document.querySelector('.drawer');assert.ok(drawer);
   const information=drawer.querySelector('#field-information'),rules=drawer.querySelector('#field-rule');
   assert.equal(information.hidden,false);assert.equal(rules.hidden,true);
+  const footerButtons=()=>drawer.querySelector('.inspector-footer').querySelectorAll('button').map(node=>node.textContent);
+  assert.deepEqual(footerButtons(),['关闭']);
   assert.equal(information.querySelector('[data-rule-ai]'),null);
   const fieldAI=rules.querySelector('[data-rule-ai]');assert.ok(fieldAI);assert.equal(fieldAI.disabled,false);
   assert.equal(ui.root().querySelector('.heading-actions').querySelectorAll('button').filter(button=>button.textContent==='AI 配置助手').length,1);
-  await ui.button('编辑取值规则',drawer).click();assert.equal(rules.hidden,false);
+  await drawer.querySelector('#field-rule-tab').click();assert.equal(rules.hidden,false);
+  assert.deepEqual(footerButtons(),['取消','应用规则']);
+  assert.deepEqual(plain(ui.modelState().document),before);
   await fieldAI.click();await new Promise(resolve=>setImmediate(resolve));
   assert.equal(ui.document.querySelector('[role="dialog"]').getAttribute('aria-label'),'AI 配置助手');
   await ui.button('开始分析',ui.document).click();
@@ -146,7 +150,7 @@ test('field AI opens from its rule context with only that column selected and ke
   assert.deepEqual(plain(ui.modelState().document),before);
   await ui.button('取消',ui.document).click();await ui.selectColumn('id');
   assert.match(ui.document.querySelector('#field-information').textContent,/数据库自动分配|由数据库.*分配/);
-  await ui.button('编辑取值规则',ui.document).click();
+  await ui.document.querySelector('#field-rule-tab').click();
   const protectedAI=ui.document.querySelector('#field-rule').querySelector('[data-rule-ai]');
   assert.equal(protectedAI.disabled,true);await protectedAI.dispatchEvent('click');
   assert.equal(ui.document.querySelector('.drawer').getAttribute('aria-label'),'id');

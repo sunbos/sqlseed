@@ -12,7 +12,7 @@ from math import isfinite
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import rstr as _rstr
+from rstr.xeger import Xeger
 
 from sqlseed.generators._datetime_methods import date_method, datetime_method, time_method
 from sqlseed.generators._dispatch import GeneratorDispatchMixin
@@ -436,8 +436,7 @@ class BaseProvider(GeneratorDispatchMixin):
     def _gen_pattern(self, *, pattern: str | None = None, regex: str | None = None) -> str:
         """Generate a string matching the regex pattern."""
         effective = pattern or regex or ""
-        r = _rstr.Rstr(self._rng)
-        return r.xeger(effective)
+        return Xeger(self._rng).xeger(effective)
 
     def _gen_template(
         self,

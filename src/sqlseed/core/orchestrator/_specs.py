@@ -29,6 +29,7 @@ from sqlseed.database._unique_keys import get_unique_keys, sqlite_key_normalizer
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from sqlseed.config.models import ForeignKeyTargets
     from sqlseed.core.enrichment import EnrichmentEngine
     from sqlseed.core.mapper import ColumnMapper
     from sqlseed.core.plugin_mediator import PluginMediator
@@ -116,6 +117,7 @@ class SpecResolverMixin:
         enrich: bool,
         *,
         clear_before: bool = False,
+        pinned_columns: tuple[str, ...] = (),
     ) -> ResolvedSpecs:
         """Resolve column generator specs, executing schema inference, column mapping, enrichment,
         uniqueness adjustment, and foreign key resolution in order.
@@ -178,6 +180,10 @@ class SpecResolverMixin:
             self._enhance_fallback_specs(
                 self._schema_fallback, column_infos, user_configs, generator_specs, check_constraints, unique_columns
             )
+        # Exact members are supplied by the logical row. Exclude them from
+        # ordinary UNIQUE expansion and FK sampling (including capped pools).
+        for column in pinned_columns:
+            generator_specs.pop(column)
         generator_specs = self._unique_adjuster.adjust(
             generator_specs, unique_columns, count, column_infos, check_constraints
         )
@@ -202,6 +208,7 @@ class SpecResolverMixin:
             user_configs=user_configs,
         )
         generator_specs = self._fill_composite_pk_integer_columns(column_infos, generator_specs)
+        generator_specs.update({column: GeneratorSpec(generator_name="foreign_key") for column in pinned_columns})
         return generator_specs, user_configs, unique_columns, composite_unique
 
     def _enhance_fallback_specs(
@@ -439,6 +446,7 @@ class SpecResolverMixin:
         table_name: str | None = None,
         composite_unique: list[list[str]] | None = None,
         *,
+        foreign_key_targets: ForeignKeyTargets | None = None,
         max_attempts: int | None = None,
         cancel_check: Callable[[], None] | None = None,
     ) -> DataStream:
@@ -493,6 +501,7 @@ class SpecResolverMixin:
             seed=seed,
             composite_unique_constraints=composite_unique,
             inequality_constraints=inequality_constraints,
+            foreign_key_targets=foreign_key_targets,
             max_attempts=max_attempts,
             cancel_check=cancel_check,
             table_name=table_name,
@@ -548,6 +557,8 @@ class SpecResolverMixin:
         enrich: bool,
         clear_before: bool,
         skip_ai: bool = False,
+        *,
+        pinned_columns: tuple[str, ...] = (),
     ) -> tuple[dict[str, Any], dict[str, Any], set[str], list[list[str]]]:
         """Prepare generator specs, handling the execution order of clear_before and enrich,
         and apply AI suggestions and template pool.
@@ -573,7 +584,7 @@ class SpecResolverMixin:
         """
         t_resolve = time.monotonic()
         specs, user_configs, unique_columns, composite_unique = self._resolve_specs(
-            table_name, count, columns, column_configs, enrich, clear_before=clear_before
+            table_name, count, columns, column_configs, enrich, clear_before=clear_before, pinned_columns=pinned_columns
         )
         logger.debug("resolve_specs", table_name=table_name, elapsed=f"{time.monotonic() - t_resolve:.3f}s")
         builtin_count = sum(
@@ -593,6 +604,7 @@ class SpecResolverMixin:
             # user_configs is a dict[str, ColumnConfig]; iterate .values() so that
             # hasattr(uc, "name") is evaluated on ColumnConfig objects (not dict keys).
             user_configured = {uc.name for uc in user_configs.values() if hasattr(uc, "name")}
+            user_configured.update(pinned_columns)
             t_ai = time.monotonic()
             # AI suggestion mediation lives in sqlseed-ai (per ARCHITECTURE.md
             # Section 7.6). The orchestrator invokes it via the high-level
@@ -619,6 +631,7 @@ class SpecResolverMixin:
                 unique_columns=unique_columns,
             )
             logger.debug("template_pool", table_name=table_name, elapsed=f"{time.monotonic() - t_tpl:.3f}s")
+            specs.update({column: GeneratorSpec(generator_name="foreign_key") for column in pinned_columns})
         return specs, user_configs, unique_columns, composite_unique
 
     def _resolve_user_configs(

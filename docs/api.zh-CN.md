@@ -39,6 +39,7 @@ sqlseed.fill(
 | `table` | `str` | — | 目标表名。**必填。** |
 | `count` | `int` | `1000` | 要生成的行数。 |
 | `options` | `FillOptions \| None` | `None` | 可复用的生成设置。下面的独立关键字参数会覆盖此对象中的值。 |
+| `foreign_key_targets` | `ForeignKeyTargets \| None` | `None` | 已有 SQLite 父表的两列组合外键。每组键按输入顺序生成一行。 |
 | `columns` | `dict[str, Any] \| None` | `None` | 各字段的生成配置。键为列名；值可以是生成器名称（`"email"`）或完整字典（`{"type": "integer", "min_value": 18}`）。 |
 | `provider` | `str` | `"mimesis"` | 数据生成引擎：`mimesis`、`faker` 或 `base`。 |
 | `locale` | `str` | `"en_US"` | 姓名、地址等本地化生成器使用的数据语言地区。 |
@@ -101,7 +102,7 @@ result = sqlseed.fill(
 
 ### `FillOptions`
 
-这个冻结的、仅接受关键字参数的数据类，用于在多次调用之间复用上表中的生成设置。它包含上述十个字段，默认值相同；数据库目标、表名和行数由每次 `fill()` 调用单独指定。显式关键字参数始终优先，即使值为 `False`、`0` 或 `None`，也不会修改传入的设置对象。`columns` 字典本身仍可修改。
+这个冻结的、仅接受关键字参数的数据类，用于在多次调用之间复用上表中的生成设置。各字段的默认值见上表。数据库目标、表名和行数由每次 `fill()` 调用单独指定。显式关键字参数始终优先，即使值为 `False`、`0` 或 `None`，也不会修改传入的设置对象。`columns` 字典本身仍可修改。
 
 ```python
 settings = sqlseed.FillOptions(provider="faker", seed=42, batch_size=500)
@@ -177,6 +178,7 @@ sqlseed.fill_from_config(
     seed: int | None = None,
     batch_size: int | None = None,
     locale: str | None = None,
+    on_table_plan: Callable[[str, int], None] | None = None,
 ) -> list[GenerationResult]
 ```
 
@@ -192,6 +194,7 @@ sqlseed.fill_from_config(
 | `seed` | `int \| None` | `None` | 覆盖所有表的随机种子。 |
 | `batch_size` | `int \| None` | `None` | 覆盖所有表的批次大小。 |
 | `locale` | `str \| None` | `None` | 覆盖数据语言地区。 |
+| `on_table_plan` | `Callable[[str, int], None] \| None` | `None` | 填充前接收配置中的表名和实际计划行数。 |
 
 **返回值**
 
@@ -349,6 +352,7 @@ class TableConfig(BaseModel):
     count: int = 1000           # must be > 0
     batch_size: int = 5000      # must be > 0
     columns: list[ColumnConfig] = []
+    foreign_key_targets: ForeignKeyTargets | None = None
     clear_before: bool = False
     seed: int | None = None
     transform: str | None = None
@@ -356,6 +360,17 @@ class TableConfig(BaseModel):
 ```
 
 ---
+
+### `ForeignKeyTargets`
+
+```python
+targets = sqlseed.ForeignKeyTargets(
+    columns=("tenant_id", "order_id"),
+    keys=((1, 91001), (1, 91002), (2, 92001)),
+)
+```
+
+通过 `FillOptions(foreign_key_targets=targets)` 或 `TableConfig.foreign_key_targets` 使用。列名和父键须成对，按外键定义的顺序提供。可接受非空的字符串、整数和有限浮点数，数量须与生成行数相等。详见[指定父记录](guide.md#exact-parent-keys)。
 
 ### `ColumnConfig`
 
@@ -656,6 +671,7 @@ __all__ = [
     "ColumnConfig",
     "DataOrchestrator",
     "FillOptions",
+    "ForeignKeyTargets",
     "GenerationResult",
     "GeneratorConfig",
     "ProviderType",

@@ -1,9 +1,11 @@
 import {tr, joinText, setText, setAttr, replaceContent, UserFacingError, errorText, appendContent, liveText} from '../i18n.js';
 import '../i18n/messages/flow.js';
+import '../i18n/messages/components.js';
 import { cycleFocus } from "./focus.js";
 import { h, get, send, store, rememberConnId, setConnBadge, safeTargetLabel, safeTargetIdentity } from '../api.js';
 import { lockPageScroll } from './scroll-lock.js';
 import { createSegmentIndicator } from '../segment-motion.js';
+import { button, createNumberControl } from './ui.js';
 let activeDialog = null;
 let dialogSequence = 0;
 
@@ -38,6 +40,7 @@ export function openConnectionDialog({
     kind = 'sqlite';
   let pendingOperation = null;
   let connections = [];
+  let portControl = null;
   const fields = {};
   const errorId = `connection-error-${++dialogSequence}`;
   const error = h('p', {
@@ -57,46 +60,61 @@ export function openConnectionDialog({
   const controls = h('div', {
     class: 'connection-fields'
   });
+  let directoryPath = '';
+  let parentDirectory = null;
+  const pathInput = h('input', {
+    class: 'wb-code',
+    value: '',
+    'aria-label': tr("flow.files.path"),
+    spellcheck: 'false'
+  });
+  const goToDirectory = () => browseFiles(pathInput.value.trim());
+  pathInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      return goToDirectory();
+    }
+  });
+  const parentButton = button(tr("flow.files.parent"), () => browseFiles(parentDirectory), {
+    small: true,
+    disabled: true
+  });
+  const fileList = h('div', {class: 'connection-file-list'});
+  const fileStatus = h('p', {class: 'connection-file-status', role: 'status'});
+  const fileFeedback = h('div', {class: 'connection-file-feedback'});
   const browser = h('section', {
     class: 'connection-browser',
     hidden: true,
     'aria-label': tr("flow.files.chooseDatabase")
-  });
+  }, h('div', {class: 'connection-file-path'}, pathInput,
+    button(tr("flow.files.go"), goToDirectory, {small: true}), parentButton),
+  fileList, fileStatus, fileFeedback);
   const subtitle = h('p', {
     class: 'muted'
   }, tr("flow.connection.intro"));
   const heading = h('h2', { tabindex: '-1' }, tr("flow.connection.connect"));
-  const submit = h('button', {
-    class: 'btn primary',
-    type: 'button',
-    onclick: connect
-  }, tr("flow.connection.connect"));
+  const submit = button(tr("flow.connection.connect"), connect, {primary: true});
   const choices = h('div', {
     class: 'segmented',
     role: 'group',
     'aria-label': tr("flow.connection.kind")
-  }, ...['sqlite', 'postgresql'].map(value => h('button', {
-    type: 'button',
-    class: value === kind ? 'active' : '',
-    'aria-pressed': String(value === kind),
-    onclick: () => {
+  }, ...['sqlite', 'postgresql'].map(value =>
+    button(value === 'sqlite' ? 'SQLite' : 'PostgreSQL', () => {
       if (busy || kind === value) {
         return;
       }
       clearSecrets();
       kind = value;
       setText(error, '');
-      browser.hidden = true;
-      fileSequence++;
+      hideFileBrowser();
       for (const button of choices.querySelectorAll('button')) {
         const selected = button.textContent === (kind === 'sqlite' ? 'SQLite' : 'PostgreSQL');
         button.classList.toggle('active', selected);
         setAttr(button, 'aria-pressed', String(selected));
       }
-      kindIndicator.update({animate: true});
       renderFields();
-    }
-  }, value === 'sqlite' ? 'SQLite' : 'PostgreSQL')));
+      kindIndicator.update({animate: true});
+    }, {plain: true, class: value === kind ? 'active' : '', 'aria-pressed': String(value === kind)})));
   const kindIndicator = createSegmentIndicator(choices);
   const overlay = h('div', {
     class: 'overlay open wb-overlay connection-overlay',
@@ -117,12 +135,8 @@ export function openConnectionDialog({
   }, subtitle, existing, h('h3', {
     class: 'connection-add-title'
   }, tr("flow.connection.add")), choices, controls, browser, error, notice), h('footer', {
-    class: 'modal-footer connection-footer'
-  }, h('button', {
-    class: 'btn',
-    type: 'button',
-    onclick: close
-  }, tr("flow.action.cancel")), submit)));
+    class: 'modal-footer wb-modal-actions wb-actions-equal connection-footer'
+  }, button(tr("flow.action.cancel"), close), submit)));
   function clearSecrets() {
     if (fields.password) {
       fields.password.value = '';
@@ -137,6 +151,7 @@ export function openConnectionDialog({
     fileSequence++;
     existingSequence++;
     clearSecrets();
+    portControl?.destroy();
     kindIndicator.destroy();
     overlay.remove();
     unlockScroll();
@@ -165,25 +180,42 @@ export function openConnectionDialog({
       class: 'connection-field'
     }, h('span', {}, label), input);
   }
+  function portField() {
+    const label = tr("flow.connection.port");
+    const id = `${errorId}-port`;
+    portControl = createNumberControl({
+      id,
+      name: 'port',
+      value: '5432',
+      min: 1,
+      max: 65535,
+      inputAttrs: {autocomplete: 'off'},
+      increaseLabel: tr('common.increaseValue', {label}),
+      decreaseLabel: tr('common.decreaseValue', {label}),
+      onInput: event => clearFieldError(event.target)
+    });
+    fields.port = portControl.input;
+    return h('div', {class: 'connection-field'},
+      h('label', {for: id}, label), portControl.el);
+  }
   function renderFields() {
+    portControl?.destroy();
+    portControl = null;
     for (const name of Object.keys(fields)) {
       delete fields[name];
     }
     if (kind === 'sqlite') {
-      replaceContent(controls, field('db_path', tr("flow.connection.file")), h('button', {
-        type: 'button',
-        class: 'btn',
-        onclick: () => {
+      replaceContent(controls, field('db_path', tr("flow.connection.file")),
+        button(tr("flow.connection.chooseFile"), () => {
           browser.hidden = false;
           return browseFiles();
-        }
-      }, tr("flow.connection.chooseFile")));
+        }));
       setAttr(fields.db_path, 'placeholder', '/path/to/database.sqlite3');
       fields.db_path.classList.add('wb-code');
     } else {
       replaceContent(controls, h('div', {
         class: 'connection-pair'
-      }, field('host', tr("flow.connection.host"), 'localhost'), field('port', tr("flow.connection.port"), '5432', 'number')), field('database', tr("flow.connection.database")), h('div', {
+      }, field('host', tr("flow.connection.host"), 'localhost'), portField()), field('database', tr("flow.connection.database")), h('div', {
         class: 'connection-pair'
       }, field('user', tr("flow.connection.username")), field('password', tr("flow.connection.password"), '', 'password')));
     }
@@ -198,8 +230,7 @@ export function openConnectionDialog({
     setAttr(existing, 'aria-busy', String(busy));
     if (operation) {
       setText(notice, operation.message);
-      fileSequence++;
-      browser.hidden = true;
+      hideFileBrowser();
     } else if (notice.textContent === String(previous?.message ?? '')) {
       setText(notice, '');
     }
@@ -405,19 +436,21 @@ export function openConnectionDialog({
         class: 'mono connection-target'
       }, targetDescription(target)), ...group.map((connection, index) => h('div', {
         class: 'connection-session'
-      }, h('button', {
+      }, button(h('span', {class: 'connection-card-label'},
+        h('span', {}, tr("flow.connection.session", {number: index + 1})),
+        h('small', {}, switchConnectionLabel(connection))), () => useConnection(connection), {
+        plain: true,
         class: 'connection-card',
-        type: 'button',
         disabled: busy || connection.conn_id === store.connId,
-        onclick: () => useConnection(connection),
         'aria-label': tr("flow.connection.sessionLabel", {action: connection.conn_id === store.connId ? tr("flow.connection.current") : tr("flow.connection.switchTo"), target: safeTargetLabel(target), number: index + 1})
-      }, h('span', {}, tr("flow.connection.session", {number: index + 1})), h('small', {}, switchConnectionLabel(connection))), h('button', {
-        class: 'btn small connection-disconnect',
-        type: 'button',
+      }), button(pendingOperation?.kind === 'disconnect' && pendingOperation.connId === connection.conn_id
+        ? tr("flow.connection.disconnecting") : tr("flow.connection.disconnect"), () => disconnect(connection), {
+        small: true,
+        text: true,
+        class: 'connection-disconnect',
         disabled: busy,
-        'aria-label': tr("flow.connection.disconnectLabel", {target: safeTargetLabel(target), number: index + 1}),
-        onclick: () => disconnect(connection)
-      }, pendingOperation?.kind === 'disconnect' && pendingOperation.connId === connection.conn_id ? tr("flow.connection.disconnecting") : tr("flow.connection.disconnect")))));
+        'aria-label': tr("flow.connection.disconnectLabel", {target: safeTargetLabel(target), number: index + 1})
+      }))));
     }));
   }
   async function loadExisting(expected) {
@@ -428,71 +461,60 @@ export function openConnectionDialog({
     connections = response.connections || [];
     renderExisting();
   }
+  function hideFileBrowser() {
+    fileSequence++;
+    browser.hidden = true;
+    fileList.removeAttribute('aria-busy');
+    setText(fileStatus, '');
+  }
   async function browseFiles(path) {
     if (closed || busy) {
       return;
     }
     const expected = ++fileSequence;
-    replaceContent(browser, h('p', {
-      role: 'status'
-    }, tr("flow.files.reading")));
+    const draftPath = pathInput.value;
+    const current = () => !closed && expected === fileSequence;
+    setAttr(fileList, 'aria-busy', 'true');
+    if (!directoryPath) setText(fileStatus, tr("flow.files.reading"));
+    const loading = setTimeout(() => {
+      if (current()) setText(fileStatus, tr("flow.files.reading"));
+    }, 180);
     try {
       const response = await get(`/api/fs/browse${path ? "?path=" + encodeURIComponent(path) : ''}`);
-      if (closed || expected !== fileSequence) {
+      if (!current()) {
         return;
       }
-      const pathInput = h('input', {
-        class: 'wb-code',
-        value: response.path,
-        'aria-label': tr("flow.files.path"),
-        spellcheck: 'false'
-      });
-      const go = () => browseFiles(pathInput.value.trim());
-      pathInput.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          return go();
-        }
-      });
-      replaceContent(browser, h('div', {
-        class: 'connection-file-path'
-      }, pathInput, h('button', {
-        class: 'btn small',
-        type: 'button',
-        onclick: go
-      }, tr("flow.files.go")), h('button', {
-        class: 'btn small',
-        type: 'button',
-        disabled: !response.parent,
-        onclick: () => browseFiles(response.parent)
-      }, tr("flow.files.parent"))), h('div', {
-        class: 'connection-file-list'
-      }, ...response.entries.map(entry => h('button', {
-        type: 'button',
-        class: `connection-file${entry.is_dir ? ' directory' : ''}`,
-        onclick: () => {
-          if (entry.is_dir) {
-            return browseFiles(entry.path);
-          } else {
-            fields.db_path.value = entry.path;
-            clearFieldError(fields.db_path);
-            browser.hidden = true;
-            fileSequence++;
-            fields.db_path.focus();
-          }
-        }
-      }, entry.name))), ...(response.entries.length ? [] : [h('p', {
+      const focused = document.activeElement;
+      const restorePathFocus = fileList.contains(focused) || fileFeedback.contains(focused) ||
+        (focused === parentButton && !response.parent);
+      if (pathInput.value === draftPath) pathInput.value = response.path;
+      parentDirectory = response.parent;
+      parentButton.disabled = !parentDirectory;
+      const previousTop = directoryPath === response.path ? fileList.scrollTop : 0;
+      directoryPath = response.path;
+      replaceContent(fileList, ...response.entries.map(entry => button(entry.name, () => {
+        if (entry.is_dir) return browseFiles(entry.path);
+        fields.db_path.value = entry.path;
+        clearFieldError(fields.db_path);
+        hideFileBrowser();
+        fields.db_path.focus({preventScroll: true});
+      }, {plain: true, class: `connection-file${entry.is_dir ? ' directory' : ''}`})), ...(response.entries.length ? [] : [h('p', {
         class: 'muted'
       }, tr("flow.files.noDatabase"))]));
+      fileList.scrollTop = previousTop;
+      replaceContent(fileFeedback);
+      if (restorePathFocus) pathInput.focus({preventScroll: true});
     } catch (error_) {
-      if (!closed && expected === fileSequence) replaceContent(browser, h('p', {
-        role: 'alert',
-        class: 'connection-error'
-      }, connectionError(errorText(error_))), h('button', {
-        type: 'button',
-        class: 'btn small',
-        onclick: () => browseFiles()
-      }, tr("flow.files.returnHome")));
+      if (current()) {
+        replaceContent(fileFeedback, h('p', {role: 'alert', class: 'connection-error'},
+          connectionError(errorText(error_))), button(tr("flow.files.returnHome"), () => browseFiles(), {small: true}));
+      }
+    } finally {
+      clearTimeout(loading);
+      if (current()) {
+        fileList.removeAttribute('aria-busy');
+        setText(fileStatus, '');
+      }
     }
   }
   function keydown(event) {

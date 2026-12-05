@@ -52,6 +52,10 @@
       "外观主题",
       "Theme"
     ],
+    "switchTheme": [
+      "切换至{color}主题",
+      "Switch to {color} theme"
+    ],
     "light": [
       "浅色",
       "Light"

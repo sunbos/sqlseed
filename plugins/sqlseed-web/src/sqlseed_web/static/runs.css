@@ -1,10 +1,45 @@
-/* Run-specific layout stays stronger than the shared base rules. */
+/* Run history pairs a recessed list with solid cards and a stable table surface. */
+.runs-page :is(.run-list,.run-card,.run-detail,.run-empty,.run-table-scroll,.run-total) {
+  background-clip: padding-box;
+  corner-shape: superellipse(1.25);
+}
+
+.runs-page :is(.run-card,.run-detail,.run-empty) {
+  background: var(--wb-card-face);
+  border-color: var(--rest-edge);
+  border-radius: var(--wb-disclosure-radius);
+  background-clip: padding-box;
+}
+
+.runs-page .run-card[aria-pressed=true] {
+  background-color: var(--control-selected);
+  border-color: var(--control-selected-border);
+}
+
+.runs-page .run-table-scroll {
+  min-width: 0;
+  border: 1px solid var(--rest-edge);
+  border-radius: var(--wb-control-radius);
+  background: var(--plane);
+  background-clip: padding-box;
+}
+
+.runs-page .run-metrics .run-total {
+  border-color: var(--rest-edge);
+  border-radius: var(--wb-control-radius);
+}
+
+.runs-page .run-metrics .run-planned {
+  background: var(--surface-inset);
+  background-clip: padding-box;
+}
 .runs-page .run-list {
   min-width: 0;
   padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-inset);
+  border: 1px solid var(--rest-edge);
+  border-radius: var(--wb-rail-radius);
+  background: var(--shell-surface);
+  background-clip: padding-box;
   scrollbar-gutter: stable;
   scroll-padding: 8px;
 }
@@ -41,8 +76,26 @@
 .runs-page .run-table td:nth-child(4),
 .runs-page .run-total strong { font-variant-numeric: tabular-nums; }
 
+.runs-page .run-snapshot pre {
+  max-height: 320px;
+}
+
 @media (max-width: 760px) {
   .runs-page .run-list {
     max-height: min(240px, 45vh);
+  }
+}
+
+@media (forced-colors: active) {
+  .runs-page .run-card[aria-pressed=true] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .runs-page .run-card[aria-pressed=true] :is(small, .run-status) {
+    color: inherit;
+    background: transparent;
   }
 }

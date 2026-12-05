@@ -1,7 +1,9 @@
-import {tr, joinText, formatNumber, formatDate, setText, setAttr, replaceContent, errorText, serverText, serverMessages, isLocalized} from '../i18n.js';
+import {tr, appendContent, joinText, formatNumber, formatDate, setText, setAttr, replaceContent, errorText, serverText, serverMessages, isLocalized} from '../i18n.js';
 import '../i18n/messages/runs.js';
+import '../i18n/messages/payments.js';
 import { h, get } from '../api.js';
-import { download, valueText } from '../workbench/ui.js';
+import { button, createDisclosureCard, download, valueText } from '../workbench/ui.js';
+import { trackScrollActivity } from '../components/scroll-activity.js';
 import { remainingRun } from '../workbench/recovery.js';
 import { openTableData } from '../workbench/table-data.js';
 const labels = {
@@ -22,16 +24,24 @@ let root,
   timer = null,
   selectedId = null;
 let dataViewer = null;
-const snapshotStates = new Map();
-const action = (label, handler, attrs = {}) => h('button', {
-  type: 'button',
-  class: 'btn',
-  onclick: handler,
-  ...attrs
-}, label);
+let listScrollTracker = null,
+  tableScrollTracker = null,
+  snapshotCard = null,
+  snapshotExport = null;
+const runViews = new Map();
+function clearDetailTrackers() {
+  snapshotCard?.destroy();
+  snapshotCard = null;
+  snapshotExport = null;
+  tableScrollTracker?.destroy();
+  tableScrollTracker = null;
+}
 export function render() {
   version++;
-  snapshotStates.clear();
+  listScrollTracker?.destroy();
+  listScrollTracker = null;
+  clearDetailTrackers();
+  runViews.clear();
   selectedId = new URLSearchParams(location.hash.split('?')[1] || '').get('id');
   notice = h('p', {
     class: 'run-notice wb-notice',
@@ -39,9 +49,10 @@ export function render() {
     'aria-live': 'polite'
   });
   list = h('aside', {
-    class: 'run-list',
+    class: 'run-list wb-scroll-layer',
     'aria-label': tr('runs.list')
   });
+  listScrollTracker = trackScrollActivity(list);
   detail = h('section', {
     class: 'run-detail wb-run-detail'
   }, h('p', {
@@ -60,8 +71,8 @@ export function render() {
     class: 'heading-actions'
   }, h('a', {
     href: '#/workbench',
-    class: 'btn'
-  }, tr('runs.workbench')), action(tr('runs.refresh'), () => refresh(version)))), notice, workspace);
+    class: 'btn wb-button'
+  }, tr('runs.workbench')), button(tr('runs.refresh'), () => refresh(version), {glyph: 'refresh'}))), notice, workspace);
   return root;
 }
 export function mount() {
@@ -71,6 +82,9 @@ export function unmount() {
   version++;
   clearTimeout(timer);
   timer = null;
+  listScrollTracker?.destroy();
+  listScrollTracker = null;
+  clearDetailTrackers();
   dataViewer?.close();
   dataViewer = null;
 }
@@ -85,12 +99,13 @@ async function refresh(expected) {
     const runs = Array.isArray(response) ? response : response.runs || [];
     if (!runs.length) {
       selectedId = null;
+      clearDetailTrackers();
       replaceContent(workspace, h('section', {
         class: 'run-empty',
         role: 'status'
       }, h('h2', {}, tr('runs.empty')), h('p', {}, tr('runs.emptyHint')), h('a', {
         href: '#/workbench',
-        class: 'btn primary'
+        class: 'btn wb-button primary wb-primary'
       }, tr('runs.workbench'))));
       setText(notice, '');
       return;
@@ -115,14 +130,14 @@ function drawList(runs) {
   const previousCards = new Map([...list.children].map(card => [card.dataset.runId, card]));
   const focused = list.contains(document.activeElement) ? document.activeElement : null;
   const cards = runs.map(run => {
-    const card = previousCards.get(String(run.id)) || action('', () => {
+    const card = previousCards.get(String(run.id)) || button('', () => {
       selectedId = run.id;
       dataViewer?.close();
       dataViewer = null;
       return refresh(version);
-    });
+    }, {plain: true, class: 'run-card wb-run-card wb-state-layer'});
     card.dataset.runId = run.id;
-    card.className = `run-card wb-run-card${run.id === selectedId ? ' active' : ''}`;
+    card.classList.toggle('active', run.id === selectedId);
     setAttr(card, 'aria-pressed', String(run.id === selectedId));
     replaceContent(card, h('strong', {}, run.name || run.id), status(run.status), h('small', {}, runTime(run.created_at ?? run.started_at)), h('small', {}, run.target_label));
     return card;
@@ -203,28 +218,69 @@ function viewTable(run, table) {
 }
 function captureRunView(run) {
   const previousSnapshot = detail.querySelector('.run-snapshot');
-  if (previousSnapshot && detail.dataset.runId) {
+  const previousTable = detail.querySelector('.run-table-scroll');
+  if (previousSnapshot && previousTable && detail.dataset.runId) {
     const code = previousSnapshot.querySelector('pre');
-    snapshotStates.set(detail.dataset.runId, {open: previousSnapshot.open, top: code.scrollTop, left: code.scrollLeft});
+    runViews.set(detail.dataset.runId, {
+      open: previousSnapshot.open,
+      codeTop: code.scrollTop,
+      codeLeft: code.scrollLeft,
+      tableLeft: previousTable.scrollLeft
+    });
   }
   const active = document.activeElement;
   return detail.dataset.runId === String(run.id) && detail.contains(active) ? active.dataset.runFocus : null;
 }
-function restoreRunView(run, content, focusedKey) {
-  const snapshot = content.find(element => element?.classList.contains('run-snapshot'));
-  const saved = snapshotStates.get(String(run.id));
-  if (saved) snapshot.open = saved.open;
-  replaceContent(detail, ...content.filter(element => element !== null));
-  detail.dataset.runId = run.id;
-  if (saved) {
-    const code = snapshot.querySelector('pre');
-    code.scrollTop = saved.top;
-    code.scrollLeft = saved.left;
+function restoreRunView(run, content, actions, focusedKey, tableScroll) {
+  const saved = runViews.get(String(run.id));
+  const snapshot = snapshotCard.el;
+  if (snapshot.parentElement === detail) {
+    // Poll only the mutable result. Keep the disclosure mounted so keyboard focus,
+    // selection, and copy feedback remain attached to the same controls.
+    for (const child of [...detail.children]) {
+      if (child !== snapshot) child.remove();
+    }
+    for (const child of content.filter(Boolean)) {
+      detail.insertBefore(child, snapshot);
+    }
+    appendContent(detail, actions);
+  } else {
+    if (saved) snapshotCard.setOpen(saved.open);
+    replaceContent(detail, content, snapshot, actions);
+    if (saved) {
+      snapshotCard.pre.scrollTop = saved.codeTop;
+      snapshotCard.pre.scrollLeft = saved.codeLeft;
+    }
   }
+  detail.dataset.runId = run.id;
+  if (saved) tableScroll.scrollLeft = saved.tableLeft;
   if (focusedKey) {
     const target = [...detail.querySelectorAll('[data-run-focus]')].find(element => element.dataset.runFocus === focusedKey);
-    if (target && !target.disabled) target.focus({preventScroll: true});
+    if (target && !target.disabled && target !== document.activeElement) target.focus({preventScroll: true});
   }
+}
+function updateSnapshot(run) {
+  const exportText = JSON.stringify({
+    target_key: run.target_key,
+    schema_hash: run.schema_hash,
+    document: run.document,
+    execution: run.execution || {mode: 'append', reset_identity: false},
+    plan_hash: run.plan_hash
+  }, null, 2);
+  if (snapshotCard && detail.dataset.runId === String(run.id) && snapshotExport === exportText) return;
+  snapshotCard?.destroy();
+  snapshotExport = exportText;
+  snapshotCard = createDisclosureCard({
+    class: 'run-snapshot',
+    title: tr('runs.snapshot'),
+    summaryAttrs: {'data-run-focus': 'snapshot'},
+    description: tr('runs.snapshotHint'),
+    code: JSON.stringify(run.document, null, 2),
+    codeLabel: joinText([tr('runs.snapshot'), ' JSON']),
+    preAttrs: {'data-run-focus': 'snapshot-code'},
+    actions: [button(tr('runs.exportSnapshot'), () => download(`sqlseed-run-${run.id}.json`, exportText),
+      {'data-run-focus': 'export-snapshot'})]
+  });
 }
 function plannedRunCounts(run, tables) {
   const configured = Array.isArray(run.document?.tables) ? run.document.tables : [];
@@ -245,7 +301,22 @@ function atomicRunNotices(run, replacement) {
   return notices;
 }
 function drawRun(run) {
+  if (run.kind === 'payment') {
+    clearDetailTrackers();
+    const plan = run.payment_plan || {};
+    const snapshot = run.payment_receipt;
+    const href = '#/workbench?task=payments&run=' + encodeURIComponent(run.id);
+    replaceContent(detail, h('div', {class:'run-heading'}, h('h2', {}, run.name || tr('payments.title')), status(run.status)),
+      h('p', {class:'run-target'}, run.target_label),
+      h('p', {}, snapshot?.committed ? tr('payments.submitted', {count:snapshot.count, amount:formatNumber(snapshot.committed_total_cents)})
+        : tr('payments.planFacts', {count:plan.count ?? 0, amount:formatNumber(plan.total_cents ?? 0)})),
+      h('p', {}, tr('payments.configFacts',{rule:plan.rule_id || '—'})),
+      h('a',{href, class:'btn wb-button primary wb-primary'}, tr('payments.openReceipt')));
+    detail.dataset.runId = String(run.id);
+    return;
+  }
   const focusedKey = captureRunView(run);
+  tableScrollTracker?.destroy();
   const recovery = remainingRun(run);
   const count = run.rows_inserted;
   const replacement = run.execution?.mode === 'replace_selected';
@@ -288,12 +359,34 @@ function drawRun(run) {
       }, tr('runs.recoveryCaveat')), h('a', {
         href: `#/workbench?run=${encodeURIComponent(run.id)}&recover=remaining`,
         'data-run-focus': 'remaining-config',
-        class: 'btn primary'
+        class: 'btn wb-button primary wb-primary'
       }, tr('runs.recover'))] : []));
     } else {
       return null;
     }
   }
+  const tableScroll = h('div', {
+    class: 'run-table-scroll wb-scroll-layer',
+    tabindex: 0,
+    'data-run-focus': 'table-scroll',
+    'aria-label': tr('runs.table')
+  }, h('table', {
+    class: 'run-table'
+  }, h('thead', {}, h('tr', {}, ...[tr('runs.table'), tr('runs.status'), tr('runs.plannedRows'), tr('runs.committedColumn'), tr('runs.result')].map(text => h('th', {}, text)))), h('tbody', {}, ...tables.map(table => h('tr', {}, h('td', {
+    class: 'run-table-name'
+  }, table.name), h('td', {}, status(table.status)), h('td', {}, knownCount(plannedCount(table)) ? formatNumber(plannedCount(table)) : tr('runs.notRecorded')), h('td', {}, tableCommittedCount(table)), h('td', {
+    class: table.status === 'error' ? 'run-error' : ''
+  }, h('div', {
+    class: 'run-result-content'
+  }, h('span', {}, tableResult(table)), button(tr('runs.viewData'), () => viewTable(run, table), {
+    class: 'run-view-data',
+    small: true,
+    'data-run-focus': `table:${table.name}`,
+    disabled: ['queued', 'running'].includes(run.status),
+    title: ['queued', 'running'].includes(run.status) ? tr('runs.viewAfterRun') : tr('runs.viewActualData')
+  }))))))));
+  tableScrollTracker = trackScrollActivity(tableScroll);
+  updateSnapshot(run);
   const content = [h('div', {
     class: 'run-heading'
   }, h('h2', {}, run.name || tr('runs.generationTask')), status(run.status)), h('p', {
@@ -316,43 +409,16 @@ function drawRun(run) {
     class: 'muted run-count-explanation'
   }, tr('runs.countHint')), !exact ? h('p', {
     class: 'run-warning'
-  }, tr('runs.uncertainCount')) : null, h('div', {
-    class: 'run-table-scroll'
-  }, h('table', {
-    class: 'run-table'
-  }, h('thead', {}, h('tr', {}, ...[tr('runs.table'), tr('runs.status'), tr('runs.plannedRows'), tr('runs.committedColumn'), tr('runs.result')].map(text => h('th', {}, text)))), h('tbody', {}, ...tables.map(table => h('tr', {}, h('td', {
-    class: 'run-table-name'
-  }, table.name), h('td', {}, status(table.status)), h('td', {}, knownCount(plannedCount(table)) ? formatNumber(plannedCount(table)) : tr('runs.notRecorded')), h('td', {}, tableCommittedCount(table)), h('td', {
-    class: table.status === 'error' ? 'run-error' : ''
-  }, h('div', {
-    class: 'run-result-content'
-  }, h('span', {}, tableResult(table)), action(tr('runs.viewData'), () => viewTable(run, table), {
-    class: 'btn run-view-data',
-    'data-run-focus': `table:${table.name}`,
-    disabled: ['queued', 'running'].includes(run.status),
-    title: ['queued', 'running'].includes(run.status) ? tr('runs.viewAfterRun') : tr('runs.viewActualData')
-  })))))))), errors.length ? h('div', {
+  }, tr('runs.uncertainCount')) : null, tableScroll, errors.length ? h('div', {
     class: 'run-error',
     role: 'alert'
-  }, ...errors.map(error => h('p', {}, error))) : null, runRecoveryCard(), h('details', {
-    class: 'run-snapshot'
-  }, h('summary', {'data-run-focus': 'snapshot'}, tr('runs.snapshot')), h('p', {
-    class: 'muted'
-  }, tr('runs.snapshotHint')), h('pre', {}, JSON.stringify(run.document, null, 2)), action(tr('runs.exportSnapshot'), () => download(`sqlseed-run-${run.id}.json`, JSON.stringify({
-    target_key: run.target_key,
-    schema_hash: run.schema_hash,
-    document: run.document,
-    execution: run.execution || {
-      mode: 'append',
-      reset_identity: false
-    },
-    plan_hash: run.plan_hash
-  }, null, 2)), {'data-run-focus': 'export-snapshot'})), h('div', {
+  }, ...errors.map(error => h('p', {}, error))) : null, runRecoveryCard()];
+  const actions = [h('div', {
     class: 'run-actions'
   }, h('a', {
     href: `#/workbench?run=${encodeURIComponent(run.id)}`,
     'data-run-focus': 'new-config',
-    class: 'btn'
+    class: 'btn wb-button'
   }, tr('runs.newFromSnapshot'))), run.status === 'error' ? h('p', {
     class: 'muted'
   }, tr('runs.fullSnapshotHint')) : null, replacement ? h('p', {
@@ -360,5 +426,5 @@ function drawRun(run) {
   }, tr('runs.replacementSnapshotHint')) : null, ['queued', 'running'].includes(run.status) ? h('p', {
     class: 'muted'
   }, tr('runs.serverRunning')) : null];
-  restoreRunView(run, content, focusedKey);
+  restoreRunView(run, content, actions, focusedKey, tableScroll);
 }
