@@ -6,7 +6,7 @@ Public API: fill, FillOptions, connect, fill_from_config, preview, load_config.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from typing_extensions import Unpack
 
@@ -15,6 +15,7 @@ from sqlseed._version import __version__
 from sqlseed.config.loader import load_config
 from sqlseed.config.models import (
     ColumnConfig,
+    ForeignKeyTargets,
     GeneratorConfig,
     ProviderType,
     TableConfig,
@@ -22,10 +23,14 @@ from sqlseed.config.models import (
 from sqlseed.core.orchestrator import DataOrchestrator
 from sqlseed.core.result import GenerationResult
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 __all__ = [
     "ColumnConfig",
     "DataOrchestrator",
     "FillOptions",
+    "ForeignKeyTargets",
     "GenerationResult",
     "GeneratorConfig",
     "ProviderType",
@@ -52,6 +57,7 @@ class FillOptions:
 
     Attributes:
         columns: Optional column overrides (column name → generator params).
+        foreign_key_targets: Ordered pairs of existing SQLite parent keys.
         provider: Data provider name (``"mimesis"``, ``"faker"``, or ``"base"``).
         locale: Locale for localized data (e.g. ``"en_US"``, ``"zh_CN"``).
         seed: Random seed for reproducible generation.
@@ -64,6 +70,7 @@ class FillOptions:
     """
 
     columns: dict[str, Any] | None = None
+    foreign_key_targets: ForeignKeyTargets | None = None
     provider: str = "mimesis"
     locale: str = "en_US"
     seed: int | None = None
@@ -79,6 +86,7 @@ class _FillOverrides(TypedDict, total=False):
     """Typed compatibility keywords accepted by ``fill`` alongside grouped settings."""
 
     columns: dict[str, Any] | None
+    foreign_key_targets: ForeignKeyTargets | None
     provider: str
     locale: str
     seed: int | None
@@ -111,8 +119,8 @@ def fill(
         table: Target table name to fill.
         count: Number of rows to generate.
         options: Reusable generation settings. Individual keywords below take precedence.
-        **overrides: Per-call keywords matching the ten ``FillOptions`` fields,
-            including ``columns``, ``provider``, ``locale``, ``seed``, ``batch_size``,
+        **overrides: Per-call keywords matching the ``FillOptions`` fields,
+            including ``columns``, ``foreign_key_targets``, ``provider``, ``locale``, ``seed``, ``batch_size``,
             ``clear_before``, ``optimize_pragma``, ``enrich``, ``transform`` and ``skip_ai``.
 
     Existing keyword calls remain supported with the same defaults. Use
@@ -134,6 +142,7 @@ def fill(
             table_name=table,
             count=count,
             columns=settings.columns,
+            foreign_key_targets=settings.foreign_key_targets,
             seed=settings.seed,
             batch_size=settings.batch_size,
             clear_before=settings.clear_before,
@@ -208,6 +217,7 @@ def fill_from_config(
     seed: int | None = None,
     batch_size: int | None = None,
     locale: str | None = None,
+    on_table_plan: Callable[[str, int], None] | None = None,
 ) -> list[GenerationResult]:
     """Load data generation config from a YAML/JSON file and fill multiple tables.
 
@@ -223,11 +233,22 @@ def fill_from_config(
         seed: Override random seed (None uses each table's config).
         batch_size: Override batch size (None uses each table's config).
         locale: Override locale (None uses config value).
+        on_table_plan: Optional callback reporting each table and effective count before writes.
 
     Returns:
         List of generation results per table, in topological order.
     """
     config = load_config(config_path)
+    exact_table = next((table for table in config.tables if table.foreign_key_targets is not None), None)
+    if exact_table is not None:
+        # Clearing an ancestor can cascade through tables outside this generation plan.
+        clears = [table.name for table in config.tables if clear_before or table.clear_before]
+        if clears:
+            planned_count = exact_table.count if count is None else count
+            raise ValueError(
+                f"Table {exact_table.name!r}, count={planned_count}: foreign_key_targets requires an append-only "
+                f"generation plan; clear_before requested for {clears!r}"
+            )
     if provider is not None:
         config.provider = ProviderType(provider)
     if locale is not None:
@@ -240,6 +261,23 @@ def fill_from_config(
             raise ValueError("Configuration contains duplicate references to the same table")
         sorted_names = orch.get_topological_table_order(list(canonical_names.values()))
         name_to_config = {canonical_names[tc.name]: tc for tc in config.tables}
+        for name, table_config in name_to_config.items():
+            effective_count = table_config.count if count is None else count
+            if on_table_plan is not None:
+                on_table_plan(name, effective_count)
+            if table_config.foreign_key_targets is not None:
+                parent = orch.validate_foreign_key_targets(
+                    name,
+                    table_config.foreign_key_targets,
+                    count=effective_count,
+                    clear_before=clear_before or table_config.clear_before,
+                    column_configs=table_config.columns,
+                )
+                if parent in name_to_config:
+                    raise ValueError(
+                        f"Table {name!r}: foreign_key_targets requires an existing parent table; "
+                        f"{parent!r} is also scheduled for generation"
+                    )
         total_tables = len(sorted_names)
         for idx, name in enumerate(sorted_names, 1):
             table_config = name_to_config[name]
@@ -259,6 +297,7 @@ def fill_from_config(
                 batch_size=effective_batch_size,
                 clear_before=clear_before or table_config.clear_before,
                 column_configs=table_config.columns,
+                foreign_key_targets=table_config.foreign_key_targets,
                 transform=table_config.transform,
                 enrich=table_config.enrich,
                 skip_ai=skip_ai,

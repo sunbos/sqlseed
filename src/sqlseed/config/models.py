@@ -15,7 +15,19 @@ from collections.abc import Collection, Mapping
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictFloat,
+    StrictInt,
+    StrictStr,
+    ValidationError,
+    ValidationInfo,
+    ValidatorFunctionWrapHandler,
+    field_validator,
+    model_validator,
+)
 from typing_extensions import Self
 
 from sqlseed._utils.logger import get_logger
@@ -149,6 +161,48 @@ class ColumnConfig(BaseModel):
         return self
 
 
+_KeyValue = StrictInt | StrictStr | StrictFloat
+
+
+class ForeignKeyTargets(BaseModel):
+    """Ordered, immutable pairs of existing SQLite parent-key values."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+
+    columns: tuple[StrictStr, StrictStr]
+    keys: tuple[tuple[_KeyValue, _KeyValue], ...] = Field(min_length=1)
+
+    @field_validator("columns", "keys", mode="before")
+    @classmethod
+    def require_ordered_sequences(cls, value: object, info: ValidationInfo) -> object:
+        """Keep the caller's order, rejecting mappings, sets and strings as sequences."""
+        if not isinstance(value, (tuple, list)):
+            raise ValueError(f"{info.field_name} must be an ordered list")
+        if info.field_name == "keys":
+            for key in value:
+                if not isinstance(key, (tuple, list)) or len(key) != 2:
+                    raise ValueError(f"foreign key target {key!r} must be an ordered pair")
+                if any(type(part) not in (int, float, str) for part in key):
+                    raise ValueError(f"foreign key target {key!r} requires two non-null text or numeric values")
+        return value
+
+    @model_validator(mode="after")
+    def validate_pairs(self) -> Self:
+        """Reject repeated keys and integers SQLite cannot bind."""
+        if self.columns[0] == self.columns[1] or not all(self.columns):
+            raise ValueError("foreign_key_targets requires two distinct, nonempty column names")
+        seen = set()
+        for key in self.keys:
+            # TEXT parent affinity distinguishes an input integer 1 ("1") from a real 1.0 ("1.0").
+            identity = (type(key[0]), key[0], type(key[1]), key[1])
+            if identity in seen:
+                raise ValueError(f"duplicate foreign key target {key!r}")
+            if any(isinstance(value, int) and not -(2**63) <= value < 2**63 for value in key):
+                raise ValueError(f"foreign key target {key!r} exceeds the SQLite INTEGER range")
+            seen.add(identity)
+        return self
+
+
 class TableConfig(BaseModel):
     """Single-table generation configuration"""
 
@@ -156,10 +210,35 @@ class TableConfig(BaseModel):
     count: int = Field(default=1000, gt=0)
     batch_size: int = Field(default=5000, gt=0)
     columns: list[ColumnConfig] = Field(default_factory=list)
+    foreign_key_targets: ForeignKeyTargets | None = None
     clear_before: bool = False
     seed: int | None = None
     transform: str | None = None
     enrich: bool = False
+
+    @field_validator("foreign_key_targets", mode="wrap")
+    @classmethod
+    def identify_invalid_targets(
+        cls, value: object, handler: ValidatorFunctionWrapHandler, info: ValidationInfo
+    ) -> ForeignKeyTargets | None:
+        """Include the table name and planned count when a nested key fails validation."""
+        try:
+            targets: ForeignKeyTargets | None = handler(value)
+        except ValidationError as exc:
+            raise ValueError(
+                f"Table {info.data.get('name')!r}, count={info.data.get('count')}: invalid foreign_key_targets: {exc}"
+            ) from exc
+        return targets
+
+    @model_validator(mode="after")
+    def validate_target_count(self) -> Self:
+        """Validate the saved count as well as any later execution override."""
+        if self.foreign_key_targets is not None and self.count != len(self.foreign_key_targets.keys):
+            raise ValueError(
+                f"Table {self.name!r}: count={self.count} must match {len(self.foreign_key_targets.keys)} "
+                "foreign key targets"
+            )
+        return self
 
 
 class ColumnAssociation(BaseModel):

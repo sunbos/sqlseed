@@ -35,7 +35,7 @@ from pydantic import BaseModel
 from sqlseed._utils.logger import get_logger
 from sqlseed._utils.sql_safe import quote_identifier, validate_table_name
 from sqlseed.config.loader import load_config
-from sqlseed.config.models import GeneratorConfig
+from sqlseed.config.models import ForeignKeyTargets, GeneratorConfig
 from sqlseed.core.orchestrator import DataOrchestrator
 from sqlseed.generators._dispatch import GeneratorDispatchMixin
 
@@ -80,6 +80,7 @@ class PreviewRequest(BaseModel):
 
 
 class FillRequest(BaseModel):
+    foreign_key_targets: ForeignKeyTargets | None = None
     table: str
     count: int = 1000
     columns: dict[str, Any] | None = None
@@ -175,6 +176,7 @@ def _run_fill_job(conn_id: str, job_id: str, req: FillRequest) -> None:
                     req.table,
                     count=req.count,
                     columns=req.columns,
+                    foreign_key_targets=req.foreign_key_targets,
                     seed=req.seed,
                     batch_size=req.batch_size,
                     clear_before=req.clear_before,
@@ -856,6 +858,8 @@ def run_query(conn_id: str, req: QueryRequest) -> dict[str, Any]:
 def config_parse(req: YamlRequest) -> dict[str, Any]:
     try:
         cfg = load_config_from_text(req.yaml)
+        if any(table.foreign_key_targets is not None for table in cfg.tables):
+            return {"valid": False, "error": tr_en("backend.workbench_runtime.foreign_key_targets_not_supported")}
     except HTTPException:
         raise
     except (ValueError, TypeError, OSError, yaml.YAMLError) as exc:

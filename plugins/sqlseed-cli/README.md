@@ -63,6 +63,8 @@ sqlseed fill --url "postgresql+psycopg://user:pass@host/db" -t users -n 1000 --p
 sqlseed inspect --url "postgresql+psycopg://user:pass@host/db"
 ```
 
+The source candidate accepts `tables[].foreign_key_targets` with `fill --config` for ordered pairs referencing an existing SQLite parent table. [Configuration example](../../docs/guide.md#exact-parent-keys)
+
 For configuration-driven generation, put exactly one of `db_path` or `url` in the YAML.
 Set `provider: faker` in a generated template, or install the optional Mimesis provider
 if the template uses `provider: mimesis`:

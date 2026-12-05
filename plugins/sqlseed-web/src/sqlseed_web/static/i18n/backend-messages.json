@@ -1199,6 +1199,10 @@
     "配置",
     "Configuration"
   ],
+  "backend.workbench_runtime.foreign_key_targets_not_supported": [
+    "此 Web 工作流暂不支持 foreign_key_targets。请使用 sqlseed fill --config 或 Python API。",
+    "This web workflow does not support foreign_key_targets. Use sqlseed fill --config or the Python API."
+  ],
   "backend.workbench_runtime.contains_unknown_fields": [
     "{p1} 包含未知字段：{p2}",
     "{p1} contains unknown fields: {p2}"

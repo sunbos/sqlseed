@@ -6,6 +6,7 @@ database layer — see root AGENTS.md Pitfall #13).
 
 from __future__ import annotations
 
+import time
 from importlib import import_module
 from pathlib import Path
 
@@ -299,6 +300,22 @@ class TestPreviewFill:
         rows = client.get(f"/api/connections/{conn_id}/tables/users/rows?limit=5").json()
         assert rows["total"] == 10
         assert len(rows["rows"]) == 5
+
+    def test_fill_accepts_exact_keys_in_request_order(self, client: TestClient, db_path: str) -> None:
+        with sqlite_connection(db_path) as db:
+            db.executescript(
+                "CREATE TABLE p(t INT,k INT,PRIMARY KEY(t,k)); INSERT INTO p VALUES(1,7),(2,7),(4,8);"
+                "CREATE TABLE c(t INT,k INT,FOREIGN KEY(t,k) REFERENCES p(t,k));"
+            )
+        conn_id = client.post("/api/connections", json={"db_path": db_path, "provider": "base"}).json()["conn_id"]
+        payload = {"table": "c", "count": 2, "foreign_key_targets": {"columns": ["t", "k"], "keys": [[4, 8], [2, 7]]}}
+        job_id = client.post(f"/api/connections/{conn_id}/fill", json=payload).json()["job_id"]
+        deadline = time.monotonic() + 10
+        while (job := client.get(f"/api/jobs/{job_id}").json())["status"] == "running" and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert job["status"] == "done", job
+        with sqlite_connection(db_path) as db:
+            assert db.execute("SELECT * FROM c ORDER BY rowid").fetchall() == [(4, 8), (2, 7)]
 
     def test_query_rejects_non_select(self, client: TestClient, conn_id: str) -> None:
         res = client.post(f"/api/connections/{conn_id}/query", json={"sql": "DROP TABLE users"})

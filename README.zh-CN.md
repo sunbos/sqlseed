@@ -111,6 +111,8 @@ for row in rows:
 
 ### 用 YAML 复用规则
 
+当前源码候选支持通过 `foreign_key_targets` 为指定的 SQLite 两列父键逐组追加一行。[配置示例](docs/guide.zh-CN.md#exact-parent-keys)
+
 针对同一个 `demo.db`，将下面的内容保存为 `generate.yaml`。
 这里明确写出各列的生成器，便于审阅和复用：
 

@@ -58,14 +58,17 @@ def cli() -> None:
 def _fill_from_config_cmd(config_path: str, *, clear_before: bool = False, **kwargs: Any) -> None:
     click.echo(f"Loading config: {config_path}")
     if not clear_before:
-        click.echo(
-            "Note: Tables without clear_before=true will receive appended data. Use --clear to reset configured tables."
-        )
+        click.echo("Note: Tables without clear_before=true will receive appended data.")
 
     try:
         # Let the core API load and execute one configuration, without a separate
         # diagnostic read that could observe a different version of the file.
-        results = fill_from_config(config_path, clear_before=clear_before, **kwargs)
+        results = fill_from_config(
+            config_path,
+            clear_before=clear_before,
+            on_table_plan=lambda name, count: click.echo(f"Planned table={name}, count={count}"),
+            **kwargs,
+        )
     except (OSError, TypeError, ValueError, yaml.YAMLError) as exc:
         raise click.UsageError(_redact_credentials(f"Configuration fill failed: {exc}")) from None
 
@@ -639,6 +642,10 @@ def replay(snapshot_path: str) -> None:
         with DataOrchestrator.from_config(config) as orch:
             dialect_name = orch._get_dialect_name()
             table_config = _replay_table_config(config, table_name, dialect_name)
+            if table_config is None and any(table.foreign_key_targets is not None for table in config.tables):
+                raise ValueError(
+                    f"Snapshot has foreign_key_targets but no configuration for replay table {table_name!r}"
+                )
             if dialect_name == "sqlite" and table_config and table_config.columns:
                 # Inference otherwise silently drops stale explicit mappings, even
                 # before a saved clear-and-rebuild runs. Match the mapper's exact
@@ -661,6 +668,7 @@ def replay(snapshot_path: str) -> None:
                 batch_size=table_config.batch_size if table_config else 5000,
                 clear_before=table_config.clear_before if table_config else False,
                 column_configs=table_config.columns if table_config else None,
+                foreign_key_targets=table_config.foreign_key_targets if table_config else None,
                 transform=table_config.transform if table_config else None,
                 enrich=table_config.enrich if table_config else False,
             )

@@ -252,3 +252,25 @@ def test_yaml_graph_guard_is_iterative_and_preserves_shared_nodes(cyclic: bool) 
         _validate_acyclic_yaml(nodes[0])
 
     assert [[id(child) for child in node] for node in nodes] == before
+
+
+def test_exact_yaml_uses_tool_count_and_preserves_key_order(tmp_path: Path) -> None:
+    database = tmp_path / "targets.db"
+    with closing(sqlite3.connect(database)) as conn:
+        conn.executescript(
+            "CREATE TABLE parents(t INT,id INT,PRIMARY KEY(t,id));INSERT INTO parents VALUES(1,4),(2,4),(3,8);"
+            "CREATE TABLE children(t INT,p INT,FOREIGN KEY(t,p) REFERENCES parents(t,id));"
+        )
+    table = {"name": "children", "count": 2, "foreign_key_targets": {"columns": ["t", "p"], "keys": [[3, 8], [2, 4]]}}
+    ambiguous = yaml.safe_dump({"db_path": str(database), "tables": [{"name": "CHILDREN"}, table]})
+    assert (
+        "multiple definitions"
+        in sqlseed_execute_fill(str(database), "children", count=2, yaml_config=ambiguous)["error"]
+    )
+    document = yaml.safe_dump({"db_path": str(database), "tables": [table]})
+    rejected = sqlseed_execute_fill(str(database), "children", count=1, yaml_config=document)
+    assert "count" in rejected["error"]
+    accepted = sqlseed_execute_fill(str(database), "children", count=2, yaml_config=document)
+    assert accepted["count"] == 2 and accepted["errors"] == []
+    with closing(sqlite3.connect(database)) as conn:
+        assert conn.execute("SELECT * FROM children ORDER BY rowid").fetchall() == [(3, 8), (2, 4)]

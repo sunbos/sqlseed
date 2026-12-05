@@ -45,6 +45,7 @@ sqlseed.fill(
 | `table` | `str` | — | Target table name. **Required.** |
 | `count` | `int` | `1000` | Number of rows to generate. |
 | `options` | `FillOptions \| None` | `None` | Reusable generation settings. Individual keywords below override this object's values. |
+| `foreign_key_targets` | `ForeignKeyTargets \| None` | `None` | Append one row for each existing SQLite parent key, in input order, using the two columns of a declared composite foreign key. |
 | `columns` | `dict[str, Any] \| None` | `None` | Per-column generation config. Keys are column names; values are generator names (`"email"`) or full dicts (`{"type": "integer", "min_value": 18}`). |
 | `provider` | `str` | `"mimesis"` | Data provider: `mimesis`, `faker`, or `base`. |
 | `locale` | `str` | `"en_US"` | Locale for localized generators (names, addresses, etc.). |
@@ -116,7 +117,7 @@ result = sqlseed.fill(
 ### `FillOptions`
 
 Use this frozen, keyword-only dataclass to reuse the generation settings in the
-table above across calls. It has those ten fields with the same defaults;
+table above across calls. The setting defaults match the table. The
 database target, table and count belong to each `fill()` call. Explicit keywords
 take precedence even when their value is `False`, `0` or `None`, and do not modify
 the supplied options. The `columns` dictionary itself remains mutable.
@@ -199,6 +200,7 @@ sqlseed.fill_from_config(
     seed: int | None = None,
     batch_size: int | None = None,
     locale: str | None = None,
+    on_table_plan: Callable[[str, int], None] | None = None,
 ) -> list[GenerationResult]
 ```
 
@@ -214,6 +216,7 @@ sqlseed.fill_from_config(
 | `seed` | `int \| None` | `None` | Override random seed for all tables. |
 | `batch_size` | `int \| None` | `None` | Override batch size for all tables. |
 | `locale` | `str \| None` | `None` | Override locale. |
+| `on_table_plan` | `Callable[[str, int], None] \| None` | `None` | Receives each configured table name and effective planned count before writing. |
 
 **Returns**
 
@@ -383,6 +386,7 @@ class TableConfig(BaseModel):
     count: int = 1000           # must be > 0
     batch_size: int = 5000      # must be > 0
     columns: list[ColumnConfig] = []
+    foreign_key_targets: ForeignKeyTargets | None = None
     clear_before: bool = False
     seed: int | None = None
     transform: str | None = None
@@ -390,6 +394,17 @@ class TableConfig(BaseModel):
 ```
 
 ---
+
+### `ForeignKeyTargets`
+
+```python
+targets = sqlseed.ForeignKeyTargets(
+    columns=("tenant_id", "order_id"),
+    keys=((1, 91001), (1, 91002), (2, 92001)),
+)
+```
+
+Pass the model through `FillOptions(foreign_key_targets=targets)` or `TableConfig.foreign_key_targets`. Each pair follows the declared foreign-key order and may contain strings, integers or finite floats. Set the row count equal to the number of pairs. See [selecting exact parent records](guide.md#exact-parent-keys).
 
 ### `ColumnConfig`
 
@@ -720,6 +735,7 @@ __all__ = [
     "ColumnConfig",
     "DataOrchestrator",
     "FillOptions",
+    "ForeignKeyTargets",
     "GenerationResult",
     "GeneratorConfig",
     "ProviderType",

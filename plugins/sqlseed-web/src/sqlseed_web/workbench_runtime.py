@@ -103,6 +103,10 @@ def _validate_table_keys(table: Any) -> None:
     _reject_extra(table, TableConfig.model_fields, "table")
     if not isinstance(table, dict):
         return
+    if table.get("foreign_key_targets") is not None:
+        raise WorkbenchError(
+            tr("backend.workbench_runtime.foreign_key_targets_not_supported"), code="foreign_key_targets_not_supported"
+        )
     for column in table.get("columns", []) or []:
         if isinstance(column, dict):
             _reject_extra(column.get("constraints"), ColumnConstraintsConfig.model_fields, "constraints")
@@ -146,9 +150,18 @@ def bind_document(conn: Connection, document: dict[str, Any]) -> GeneratorConfig
         raise WorkbenchError(public_error(exc)) from exc
 
 
+def _unbound_document(config: GeneratorConfig) -> dict[str, Any]:
+    """Keep saved draft and accepted run hashes stable when optional target keys are absent."""
+    document = config.model_dump(mode="json", exclude={"db_path", "url"})
+    for table in document["tables"]:
+        if table["foreign_key_targets"] is None:
+            del table["foreign_key_targets"]
+    return document
+
+
 def normalize_document(conn: Connection, document: dict[str, Any]) -> dict[str, Any]:
     """Round-trip all core fields while omitting the connection and its credentials."""
-    return bind_document(conn, document).model_dump(mode="json", exclude={"db_path", "url"})
+    return _unbound_document(bind_document(conn, document))
 
 
 def parse_document(conn: Connection, text: str) -> dict[str, Any]:
@@ -842,7 +855,7 @@ def _check_generation(
         _issue(issues, "duplicate_table", tr("backend.workbench_runtime.a_table_cannot_occur_more_than_once"))
     tables = {table["name"]: table for table in schema["tables"]}
     _column_issues(config, tables, issues)
-    normalized = config.model_dump(mode="json", exclude={"db_path", "url"})
+    normalized = _unbound_document(config)
     orch: DataOrchestrator | None = None
     try:
         with ExistingSourceOrchestrator.for_config(config) as orch:
