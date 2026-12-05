@@ -4,6 +4,7 @@
 @import url("./configs.css") layer(components);
 @import url("./date-picker.css") layer(components);
 @import url("./workbench.css") layer(components);
+@import url("./payments.css") layer(components);
 @import url("./settings.css") layer(components);
 @import url("./preview.css") layer(components);
 @import url("./graph-clarity.css") layer(components);

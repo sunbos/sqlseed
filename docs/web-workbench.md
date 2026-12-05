@@ -95,6 +95,14 @@ These are **connection sessions in the current service process, not persistent c
 
 <a id="_4"></a>
 
+## Payment backfill {#payment-backfill}
+
+The source candidate offers General generation and Payment backfill in Workbench. Connect a writable SQLite file and choose the payment task. Review the target database, rule source and complete tenant/order keys. The single-capture rule uses the positive integer amount in cents and payment timestamp of each paid order. An existing capture, an unsupported timestamp, a split-capture request or conflicting policies block the backfill.
+
+The task checks the schema of `orders` and `payments`. Order IDs must be globally unique. The child pair `(tenant_id, order_id)` must reference `orders(tenant_id, id)` and payment numbers must be unique within a tenant. The packaged source describes ORD-v1. A target can declare its rule sources in the optional read-only table `sqlseed_payment_rules(rule_id, collection_mode, source_text)`. The workbench displays the declaration and enables writes only for a supported rule. General generation remains available for other schemas.
+
+Select orders, open the plan and review each tenant, order, amount in cents and expected count before confirming. The plan binds the registered connection, draft revision, physical target and rule. Eligibility checks, exact-key generation and reconciliation run together in a SQLite write transaction. Confirming the same accepted request refers to the original run. Changed connections, drafts or order amounts require a fresh review.
+
 ## From rules to a run
 
 1. Connect in **Workbench** to load the real schema. Select the tables to generate in the left sidebar and set their row counts beside the current table's title.

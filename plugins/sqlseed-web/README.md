@@ -50,8 +50,8 @@ For development, install local Core and Web together from the repository root:
 python -m pip install -e . -e ./plugins/sqlseed-web
 ```
 
-Version 0.2.7 and its source candidates require Core `>=0.2.5.dev0,<0.3` for
-connection-target parsing and diagnostic redaction. Install matching Core and Web
+The payment workbench source candidate requires Core `>=0.2.8.dev26,<0.3` for
+the exact parent-key configuration and write contract. Install matching Core and Web
 versions; do not disable dependency checks to keep an older Core.
 
 ## Interface language
@@ -116,7 +116,7 @@ and [support boundaries](https://sunbos.github.io/sqlseed/maintainable-release/)
 ## Requirements
 
 - Python `>=3.10`
-- `sqlseed>=0.2.5.dev0,<0.3`
+- `sqlseed>=0.2.8.dev26,<0.3`
 - `fastapi>=0.110`
 - `uvicorn>=0.29`
 - `pyyaml>=6.0`

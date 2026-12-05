@@ -30,7 +30,7 @@ async function stop(child) {
   try { await ended; } finally { clearTimeout(timeout); }
 }
 
-test('installed workbench payment task against disposable SQLite', {timeout: 360000}, async t => {
+test('installed workbench payment task against disposable SQLite', {timeout: 900000}, async t => {
   assert.ok([1, 2, 3].includes(stage));
   fs.mkdirSync(out, {recursive: true});
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sqlseed-payment-browser-')));
@@ -122,7 +122,7 @@ test('installed workbench payment task against disposable SQLite', {timeout: 360
     const dimensions = async (name, width, height) => {
       const metrics = await evaluate(() => {
         const root = document.documentElement;
-        const rect = document.querySelector('#nav').getBoundingClientRect();
+        const rect = document.querySelector('.glass-nav').getBoundingClientRect();
         return {width:innerWidth, height:innerHeight, documentWidth:root.scrollWidth,
           navLeft:rect.left, navRight:innerWidth - rect.right, overflowing:[...document.querySelectorAll('body *')]
           .filter(n => n.getBoundingClientRect().right > screen.width + 1 && n.getBoundingClientRect().width > 0)
@@ -131,6 +131,7 @@ test('installed workbench payment task against disposable SQLite', {timeout: 360
       report.geometry[name] = metrics;
       assert.deepEqual([metrics.width, metrics.height], [width, height]);
       assert.ok(metrics.documentWidth <= width + 1, 'page horizontal overflow: ' + JSON.stringify(metrics));
+      assert.ok(Math.abs(metrics.navLeft - metrics.navRight) <= 16,'shell margins differ by more than a scrollbar: ' + JSON.stringify(metrics));
     };
     await viewport(983, 868);
     await call('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.setItem('sqlseed.ui.language','zh-CN');"});
@@ -138,46 +139,51 @@ test('installed workbench payment task against disposable SQLite', {timeout: 360
     await present(paymentEntry);
     await keyboardFocus(paymentEntry);
     await key('Enter');
-    await present(capability('disconnected'));
-    await shot('01-light-disconnected');
-    await connect(other);
-    await present(capability('incompatible'));
-    const unavailable = await text(capability('incompatible'));
-    assert.match(unavailable, /orders|payments/i, unavailable);
-    await shot('02-light-incompatible');
-    await connect(target);
-    await present(capability('compatible'));
-    await dimensions('desktop', 983, 868);
-    await shot('03-light-compatible');
-    await click(genericEntry);
-    await present('[data-table="shipment_items"]');
-    await click('[data-table="shipment_items"] .wb-table-name');
-    await present('[data-rule-column="shipment_id"]');
-    await present('[data-rule-column="order_id"]');
-    assert.equal(await evaluate(() => document.querySelectorAll('.wb-table-entry[data-table]').length), 24);
-    await shot('04-light-three-column-fk');
-    await click(paymentEntry);
-    await present(capability('compatible'));
-    await click('#theme-toggle');
-    await wait(() => document.documentElement.dataset.theme === 'dark', 'dark theme');
-    await shot('05-dark-compatible');
-    await viewport(390, 844, true);
-    await call('Emulation.setEmulatedMedia', {features:[
-      {name:'forced-colors', value:'active'}, {name:'prefers-reduced-motion', value:'reduce'},
-      {name:'prefers-reduced-transparency', value:'reduce'},
-    ]});
-    assert.deepEqual(await evaluate(() => ['(forced-colors: active)','(prefers-reduced-motion: reduce)','(prefers-reduced-transparency: reduce)'].map(q => matchMedia(q).matches)),
-      [true, true, true]);
-    await dimensions('mobile', 390, 844);
-    await shot('06-mobile-forced-reduced');
-    await call('Emulation.setEmulatedMedia', {features:[]});
-    await viewport(983, 868);
-    await click('#theme-toggle');
-    await wait(() => document.documentElement.dataset.theme === 'light', 'light theme');
-    assert.deepEqual(sql(other, 'SELECT * FROM incompatible'), []);
-    verify('discovery, target switch, schema browse and back leave all 24 tables intact', 'zero');
-    assert.deepEqual(page.events().filter(e => e.method === 'Runtime.exceptionThrown'), []);
-    note('real task entry and three-column foreign-key schema, light/dark and mobile forced colors/reduced motion');
+    if (stage === 2) {
+      await connect(target);
+      await present(capability('compatible'));
+    } else {
+      await present(capability('disconnected'));
+      await shot('01-light-disconnected');
+      await connect(other);
+      await present(capability('incompatible'));
+      const unavailable = await text(capability('incompatible'));
+      assert.match(unavailable, /orders|payments/i, unavailable);
+      await shot('02-light-incompatible');
+      await connect(target);
+      await present(capability('compatible'));
+      await dimensions('desktop', 983, 868);
+      await shot('03-light-compatible');
+      await click(genericEntry);
+      await present('[data-table="shipment_items"]');
+      await click('[data-table="shipment_items"] .wb-table-name');
+      await present('[data-rule-column="shipment_id"]');
+      await present('[data-rule-column="order_id"]');
+      assert.equal(await evaluate(() => document.querySelectorAll('.wb-table-entry[data-table]').length), 24);
+      await shot('04-light-three-column-fk');
+      await click(paymentEntry);
+      await present(capability('compatible'));
+      await click('#theme-toggle');
+      await wait(() => document.documentElement.dataset.theme === 'dark', 'dark theme');
+      await shot('05-dark-compatible');
+      await viewport(390, 844, true);
+      await call('Emulation.setEmulatedMedia', {features:[
+        {name:'forced-colors', value:'active'}, {name:'prefers-reduced-motion', value:'reduce'},
+        {name:'prefers-reduced-transparency', value:'reduce'},
+      ]});
+      assert.deepEqual(await evaluate(() => ['(forced-colors: active)','(prefers-reduced-motion: reduce)','(prefers-reduced-transparency: reduce)'].map(q => matchMedia(q).matches)),
+        [true, true, true]);
+      await dimensions('mobile', 390, 844);
+      await shot('06-mobile-forced-reduced');
+      await call('Emulation.setEmulatedMedia', {features:[]});
+      await viewport(983, 868);
+      await click('#theme-toggle');
+      await wait(() => document.documentElement.dataset.theme === 'light', 'light theme');
+      assert.deepEqual(sql(other, 'SELECT * FROM incompatible'), []);
+      verify('discovery, target switch, schema browse and back leave all 24 tables intact', 'zero');
+      assert.deepEqual(page.events().filter(e => e.method === 'Runtime.exceptionThrown'), []);
+      note('real task entry and three-column foreign-key schema, light/dark and mobile forced colors/reduced motion');
+    }
     if (stage >= 2) {
       await require('./payment_flow.cjs').paymentFlow({stage, page, chrome, report, target, base, dir, out, sql, verify,
         connect, present, absent, shot, note, type, start, stopServer:() => stop(server), origin, writeArtifact});

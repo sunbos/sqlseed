@@ -2,6 +2,7 @@ import {get, h, store} from '../api.js';
 import {errorText, replaceContent, serverText, tr} from '../i18n.js';
 import '../i18n/messages/payments.js';
 import {button} from './ui.js';
+import {createPaymentFlow} from './payment-flow.js';
 import {openConnectionDialog} from './connection.js';
 
 export function taskSwitcher(paymentTask) {
@@ -18,7 +19,7 @@ export function taskSwitcher(paymentTask) {
 export function mountPayments({root, taskBar, connId, currentMount, requestedHash}) {
   const panel = h('section', {class:'wb-payment-entry', 'data-testid':'payment-capability', 'aria-live':'polite'});
   replaceContent(root, taskBar, panel);
-  let disposed = false;
+  let disposed = false, flow = null;
   const current = () => !disposed && currentMount() && store.connId === connId;
   const connect = () => openConnectionDialog({workbenchRequest:requestedHash});
   function show(status, ...children) {
@@ -35,15 +36,18 @@ export function mountPayments({root, taskBar, connId, currentMount, requestedHas
     try {
       const state = await get(`/api/workbench/payments/${encodeURIComponent(connId)}/state`);
       if (!current()) return;
-      if (state.compatible) {
-        show('compatible', h('p', {}, tr('payments.compatible', {database:state.database})));
+      if (state.compatible || state.rules?.length && state.orders?.length) {
+        flow = createPaymentFlow({panel, connId, state, current});
       } else {
         show('incompatible', h('h2', {}, tr('payments.incompatible')), h('p', {}, serverText(state, 'blocked')), choose());
+        if (state.rules?.length && state.rules.some(rule => rule.collection_mode)) {
+          flow = createPaymentFlow({panel, connId, state, current});
+        }
       }
     } catch (error) {
       if (current()) show('error', h('h2', {}, tr('payments.failed')), h('p', {role:'alert'}, errorText(error)),
         button(tr('payments.retry'), load), choose());
     }
   }
-  return {ready:load(), destroy() { disposed = true; }};
+  return {ready:load(), destroy() { disposed = true; flow?.destroy(); }};
 }

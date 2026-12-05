@@ -8,6 +8,7 @@ server-start recovery boundary; application code should use ``get_store()``.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -263,6 +264,12 @@ class WorkspaceStore:
                 "id TEXT PRIMARY KEY, status TEXT NOT NULL, created_at REAL NOT NULL, payload TEXT NOT NULL)"
             )
             db.execute("CREATE INDEX IF NOT EXISTS workspace_runs_created ON workspace_runs(created_at)")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS workspace_payment_plans ("
+                "id TEXT PRIMARY KEY, conn_id TEXT NOT NULL UNIQUE, payload TEXT NOT NULL)"
+            )
+            # Connection registrations and unaccepted approvals end with the worker.
+            db.execute("DELETE FROM workspace_payment_plans")
             db.execute("PRAGMA user_version = 1")
             unfinished = db.execute("SELECT payload FROM workspace_runs WHERE status IN ('queued', 'running')")
             for row in unfinished.fetchall():
@@ -296,37 +303,157 @@ class WorkspaceStore:
             raise ValueError(tr_en("backend.workbench_store.view_state_must_be_an_object"))  # noqa: TRY004
         record["view_state"] = view_state
         with self._connection(write=True) as db:
-            revision = 1
-            if draft_id is not None:
-                old = db.execute("SELECT revision FROM workspace_drafts WHERE id = ?", (draft_id,)).fetchone()
-                if old is None:
-                    raise KeyError(draft_id)
-                if isinstance(expected_revision, bool) or expected_revision != old[0]:
-                    raise RevisionConflict(
-                        tr_en(
-                            "backend.workbench_store.draft_revision_conflict_expected_current",
-                            p1=expected_revision,
-                            p2=old[0],
-                        )
+            return self._write_draft(db, record, draft_id, expected_revision)
+
+    @staticmethod
+    def _write_draft(
+        db: sqlite3.Connection, record: dict[str, Any], draft_id: str | None, expected_revision: int | None
+    ) -> dict[str, Any]:
+        """Persist one draft under the same transaction as any dependent approval."""
+        revision = 1
+        if draft_id is not None:
+            old = db.execute("SELECT revision, payload FROM workspace_drafts WHERE id = ?", (draft_id,)).fetchone()
+            if old is None:
+                raise KeyError(draft_id)
+            existing = _decode(old[1])
+            if existing.get("kind") != record.get("kind") or (
+                record.get("kind") == "payment" and existing["target_key"] != record["target_key"]
+            ):
+                raise RevisionConflict(tr("backend.workbench_store.draft_changed_while_validating_the_run_save"))
+            if isinstance(expected_revision, bool) or expected_revision != old[0]:
+                raise RevisionConflict(
+                    tr_en(
+                        "backend.workbench_store.draft_revision_conflict_expected_current",
+                        p1=expected_revision,
+                        p2=old[0],
                     )
-                revision = old[0] + 1
-            elif expected_revision is not None:
-                raise ValueError(tr_en("backend.workbench_store.expected_revision_is_only_valid_when_updating"))
-            record.update(id=draft_id or str(uuid.uuid4()), revision=revision, updated_at=time.time())
-            encoded = _json_text(record)
-            if draft_id is None:
-                db.execute(
-                    "INSERT INTO workspace_drafts (id, revision, target_key, updated_at, payload) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (record["id"], revision, record["target_key"], record["updated_at"], encoded),
                 )
-            else:
-                db.execute(
-                    "UPDATE workspace_drafts SET revision = ?, target_key = ?, updated_at = ?, payload = ? "
-                    "WHERE id = ?",
-                    (revision, record["target_key"], record["updated_at"], encoded, draft_id),
-                )
+            revision = old[0] + 1
+        elif expected_revision is not None:
+            raise ValueError(tr_en("backend.workbench_store.expected_revision_is_only_valid_when_updating"))
+        record.update(id=draft_id or str(uuid.uuid4()), revision=revision, updated_at=time.time())
+        encoded = _json_text(record)
+        if draft_id is None:
+            db.execute(
+                "INSERT INTO workspace_drafts (id, revision, target_key, updated_at, payload) VALUES (?, ?, ?, ?, ?)",
+                (record["id"], revision, record["target_key"], record["updated_at"], encoded),
+            )
+        else:
+            db.execute(
+                "UPDATE workspace_drafts SET revision = ?, target_key = ?, updated_at = ?, payload = ? WHERE id = ?",
+                (revision, record["target_key"], record["updated_at"], encoded, draft_id),
+            )
         return _decode(encoded)
+
+    def save_payment_plan(
+        self, payload: dict[str, Any], *, draft_id: str | None = None, expected_revision: int | None = None
+    ) -> dict[str, Any]:
+        """Replace one connection's pending approval and advance the reviewed draft atomically."""
+        conn_id = _text(payload, "conn_id", 128)
+        draft = {
+            **_snapshot(payload),
+            "name": _text(payload, "name"),
+            "kind": "payment",
+            "view_state": {},
+            "receipt": payload["receipt"],
+            "rule_id": payload["rule_id"],
+            "yaml": payload["yaml"],
+        }
+        with self._connection(write=True) as db:
+            saved = self._write_draft(db, draft, draft_id, expected_revision)
+            plan = dict(payload, kind="payment", id=str(uuid.uuid4()), draft_id=saved["id"], revision=saved["revision"])
+            plan["plan_hash"] = hashlib.sha256(_json_text(plan).encode()).hexdigest()
+            encoded = _json_text(plan)
+            db.execute(
+                "INSERT INTO workspace_payment_plans(id,conn_id,payload) VALUES(?,?,?) "
+                "ON CONFLICT(conn_id) DO UPDATE SET id=excluded.id,payload=excluded.payload",
+                (plan["id"], conn_id, encoded),
+            )
+        return _decode(encoded)
+
+    def get_payment_plan(self, plan_id: str) -> dict[str, Any]:
+        """Locate an outstanding approval or the immutable copy of an accepted request."""
+        with self._connection() as db:
+            if row := db.execute("SELECT payload FROM workspace_payment_plans WHERE id=?", (plan_id,)).fetchone():
+                return _decode(row[0])
+        run = self.get_run(plan_id)
+        if run.get("kind") != "payment":
+            raise KeyError(plan_id)
+        plan: dict[str, Any] = run["payment_plan"]
+        return plan
+
+    def begin_payment_review(
+        self, conn_id: str, target_key: str, draft_id: str | None = None, expected_revision: int | None = None
+    ) -> None:
+        """Retire the previous approval as soon as a current draft requests new business validation."""
+        with self._connection(write=True) as db:
+            if draft_id is not None and expected_revision is not None:
+                draft = self._draft_at_revision(db, draft_id, expected_revision)
+                if draft["target_key"] != target_key or draft.get("kind") != "payment":
+                    raise RevisionConflict(tr("backend.workbench_store.draft_changed_while_validating_the_run_save"))
+            elif draft_id is not None or expected_revision is not None:
+                raise RevisionConflict(tr("backend.workbench_store.draft_changed_while_validating_the_run_save"))
+            db.execute("DELETE FROM workspace_payment_plans WHERE conn_id=?", (conn_id,))
+
+    def cancel_payment_plan(self, plan_id: str, conn_id: str) -> None:
+        """Cancel only this plan, even if a newer plan already replaced it."""
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT conn_id FROM workspace_payment_plans WHERE id=?", (plan_id,)).fetchone()
+            if row is not None and row[0] != conn_id:
+                raise RevisionConflict(tr("backend.workbench_store.draft_changed_while_validating_the_run_save"))
+            db.execute("DELETE FROM workspace_payment_plans WHERE conn_id=? AND id=?", (conn_id, plan_id))
+
+    def claim_payment_plan(self, plan_id: str, conn_id: str, target_key: str) -> tuple[dict[str, Any], bool]:
+        """Convert reviewed consent into exactly one run before scheduling the writer."""
+        conflict = "backend.workbench_store.draft_changed_while_validating_the_run_save"
+        with self._connection(write=True) as db:
+            accepted = db.execute("SELECT payload FROM workspace_runs WHERE id=?", (plan_id,)).fetchone()
+            if accepted is not None:
+                run = _decode(accepted[0])
+                if run.get("payment_plan", {}).get("conn_id") != conn_id or run["target_key"] != target_key:
+                    raise RevisionConflict(tr(conflict))
+                return run, False
+            pending = db.execute("SELECT payload FROM workspace_payment_plans WHERE id=?", (plan_id,)).fetchone()
+            if pending is None:
+                raise KeyError(plan_id)
+            plan = _decode(pending[0])
+            draft = self._draft_at_revision(db, plan["draft_id"], plan["revision"])
+            if (
+                plan["conn_id"] != conn_id
+                or plan["target_key"] != target_key
+                or any(
+                    plan[k] != draft.get(k)
+                    for k in ("kind", "target_key", "schema_hash", "document", "receipt", "rule_id")
+                )
+            ):
+                raise RevisionConflict(tr(conflict))
+            run = _run_snapshot(
+                {
+                    **plan,
+                    "atomic_append": True,
+                    "order": ["payments"],
+                    "tables": [{"name": "payments", "count": plan["count"], "status": "queued", "rows_inserted": 0}],
+                }
+            )
+            run.update(kind="payment", payment_plan=plan)
+            db.execute(
+                "INSERT INTO workspace_runs(id,status,created_at,payload) VALUES(?,?,?,?)",
+                (plan_id, "queued", run["created_at"], _json_text(run)),
+            )
+            db.execute("DELETE FROM workspace_payment_plans WHERE id=?", (plan_id,))
+            return run, True
+
+    def list_payment_runs(self, target_key: str, limit: int = 50) -> list[dict[str, Any]]:
+        """Read payment runs for the registered target across worker restarts."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= 500:
+            raise ValueError(tr_en("backend.workbench_store.limit_must_be_an_integer_between_0"))
+        with self._connection() as db:
+            rows = db.execute(
+                "SELECT payload FROM workspace_runs WHERE json_extract(payload,'$.kind')='payment' "
+                "AND json_extract(payload,'$.target_key')=? ORDER BY created_at DESC,rowid DESC LIMIT ?",
+                (target_key, limit),
+            ).fetchall()
+        return [_decode(row[0]) for row in rows]
 
     def get_draft(self, draft_id: str) -> dict[str, Any]:
         """Return a detached draft snapshot, raising KeyError for an unknown id."""
@@ -419,12 +546,18 @@ class WorkspaceStore:
 
     def update_run(self, run_id: str, changes: dict[str, Any]) -> dict[str, Any]:
         """Atomically change run progress while preserving the original snapshot."""
-        if set(changes).difference(_RUN_MUTABLE_FIELDS):
+        if set(changes).difference(_RUN_MUTABLE_FIELDS | {"payment_receipt"}):
             raise ValueError(tr_en("backend.workbench_store.cannot_update_immutable_run_snapshot_fields"))
         with self._connection(write=True) as db:
             if (row := db.execute("SELECT payload FROM workspace_runs WHERE id = ?", (run_id,)).fetchone()) is None:
                 raise KeyError(run_id)
             record = _decode(row[0])
+            if "payment_receipt" in changes and (
+                record.get("kind") != "payment" or changes.get("status") != "done" or "payment_receipt" in record
+            ):
+                raise ValueError(tr_en("backend.workbench_store.cannot_update_immutable_run_snapshot_fields"))
+            if record.get("kind") == "payment" and record["status"] not in {"queued", "running"}:
+                raise RevisionConflict(tr("backend.workbench_store.cannot_update_immutable_run_snapshot_fields"))
             original_tables = [
                 (table["name"], table.get("count", table.get("requested_count"))) for table in record["tables"]
             ]

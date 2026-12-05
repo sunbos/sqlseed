@@ -53,6 +53,36 @@ async function readSaved(ctx) {
     }
     writeArtifact('download-' + control + '.' + extension,contents);
   }
+  await click('#connection-button');
+  await present('.connection-modal');
+  await page.clickText('.connection-modal .segmented button','PostgreSQL');
+  await present('input[name="host"]');
+  await page.clickText('.connection-modal .segmented button','SQLite');
+  await present('input[name="db_path"]');
+  await click('.connection-fields button');
+  const pathBox = '.connection-file-path input';
+  const folder = path.join(dir,'browse-folder');
+  fs.mkdirSync(folder);
+  // Start from the isolated temporary HOME, open a directory, then return.
+  await page.wait(sel => Boolean(document.querySelector(sel)?.value), 'file picker start',pathBox);
+  await click(pathBox);
+  await page.key('KeyA',process.platform === 'darwin' ? 4 : 2,['selectAll']);
+  await page.call('Input.insertText',{text:dir});
+  await page.key('Enter');
+  await page.clickText('.connection-file.directory','browse-folder');
+  await page.wait((sel,val) => document.querySelector(sel)?.value === val,'child directory',pathBox,folder);
+  await click('.connection-file-path button:last-of-type');
+  await page.wait((sel,val) => document.querySelector(sel)?.value === val,'parent directory',pathBox,dir);
+  await page.key('Escape');
+  await step('audit');
+  await click('#nav [data-page="settings"]');
+  await click('#settings-tab-appearance');
+  await present('#settings-appearance');
+  await click('#settings-tab-ai');
+  await click('.settings-storage summary');
+  assert.ok(await page.evaluate(() => document.querySelector('.settings-storage').open));
+  await click('.settings-storage summary');
+  assert.equal(await page.evaluate(() => document.querySelector('.settings-storage').open),false);
   await click('#nav [data-page="configs"]');
   const link = `a[href*="task=payments"][href*="draft=${reviewed.draft_id}"]`;
   await present(link);
@@ -105,6 +135,21 @@ async function restartAndReconcile(ctx) {
   const observed = (await text('body')).replace(/[,，\s]/g,'');
   for (const v of ['15864','15865']) assert.ok(observed.includes(v),observed);
   await shot('16-one-cent-after-restart');
+  await page.viewport(390,844,true);
+  await page.call('Emulation.setEmulatedMedia',{features:[
+    {name:'forced-colors',value:'active'},{name:'prefers-reduced-motion',value:'reduce'},
+    {name:'prefers-reduced-transparency',value:'reduce'},
+  ]});
+  assert.deepEqual(await page.evaluate(() => [innerWidth,innerHeight,document.documentElement.scrollWidth]),[390,844,390]);
+  const fallback = await page.evaluate(() => getComputedStyle(document.querySelector('.pay-bar')).backdropFilter);
+  assert.equal(fallback,'none');
+  await shot('18-mobile-one-cent-forced-reduced');
+  await click(row(first[1]) + ' button');
+  await present('[role="dialog"]');
+  await shot('19-mobile-payment-detail');
+  await page.key('Escape');
+  await page.viewport(983,868);
+  await page.call('Emulation.setEmulatedMedia',{features:[]});
   verify('fresh worker reads the original receipt and current cents without rewriting payments','mismatch',mismatch);
   verify('second fixture and restart leave primary two confirmed batches untouched','both',target);
   note('server restart preserved original 15,864 and a live reconciliation identified 15,865 (+1 on 91002)',{previousURL:new URL(previousURL).hash});

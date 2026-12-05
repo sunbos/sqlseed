@@ -67,6 +67,7 @@ async function paymentFlow(ctx) {
     assert.equal(await checked(check(item)), true);
   };
   const openConfirm = async () => { await click(main); await present(modal); };
+  let competingTab;
   const submit = async (items, total, double = false) => {
     await openConfirm();
     const mark = events().length;
@@ -77,10 +78,23 @@ async function paymentFlow(ctx) {
       const paused = await until(() => events().slice(mark).find(e => e.method === 'Fetch.requestPaused'), 'first apply request');
       await mouseClick(coordinates, 2);
       assert.equal(events().slice(mark).filter(e => e.method === 'Fetch.requestPaused').length, 1);
+      const sibling = await require('./chrome.cjs').attachPage(chrome.cdp);
+      await sibling.call('Page.navigate', {url:origin + '/#/runs'});
+      await sibling.wait(() => location.protocol === 'http:' && Boolean(document.querySelector('#app')), 'second real workbench tab');
+      competingTab = sibling.evaluate(async (url,body) => {
+        const response = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body});
+        return {status:response.status, data:await response.json()};
+      },paused.params.request.url,paused.params.request.postData);
+      await call('Page.bringToFront');
       await call('Fetch.continueRequest', {requestId:paused.params.requestId});
     } else await click(apply);
     const receipt = await seen('/apply', mark);
-    if (double) await call('Fetch.disable');
+    if (double) {
+      await call('Fetch.disable');
+      const competing = await competingTab;
+      assert.equal(competing.data.id,receipt.id,JSON.stringify(competing));
+      assert.equal(events().slice(mark).filter(e => e.method === 'Fetch.requestPaused').length,1);
+    }
     await step('audit');
     assert.match(wrap(await text(tid('page-step'))), new RegExp(String(total)));
     for (const item of items) {
@@ -106,6 +120,18 @@ async function paymentFlow(ctx) {
   await key('Enter');
   await present(drawer);
   assert.match(await text(drawer), /ORD-v1|P2/i);
+  const sourceLink = drawer + ' a[href]';
+  const href = await evaluate(s => document.querySelector(s).href,sourceLink);
+  assert.equal(new URL(href).origin,origin);
+  const raw = await evaluate(async url => (await fetch(url)).text(),href);
+  assert.match(raw,/total_cents/);
+  assert.match(raw,/paid_at/);
+  const oldTargets = new Set((await chrome.cdp.call('Target.getTargets')).targetInfos.map(t => t.targetId));
+  await keyboardFocus(sourceLink);
+  await key('Enter');
+  const opened = await until(async () => (await chrome.cdp.call('Target.getTargets')).targetInfos
+    .find(t => t.url === href && !oldTargets.has(t.targetId)), 'rule text opened in its local tab');
+  await chrome.cdp.call('Target.closeTarget',{targetId:opened.targetId});
   await shot('08-rule-source-light');
   await key('Escape');
   await absent(drawer);
@@ -117,6 +143,7 @@ async function paymentFlow(ctx) {
   await key('Escape');
   await absent(drawer);
   await theme('light');
+  await require('./payment_edges.cjs').delayedConnection({...ctx,endpoint,tid,step});
   const apiRoot = await endpoint();
   const initial = await request('/state', null, apiRoot);
   assert.equal(initial.status, 200);
@@ -131,12 +158,36 @@ async function paymentFlow(ctx) {
   verify('missing, duplicated, wrong-tenant and ineligible keys and unreviewed apply make zero changes', 'zero');
 
   for (const item of first) await toggleOrder(item, true);
+  const filter = tid('tenant-filter');
+  const pickTenant = async value => {
+    await keyboardFocus(filter);
+    // Headless Chrome displays native macOS select popups outside the CDP target.
+    // Dispatch the native select change on its focused control; all payment
+    // checkboxes, steps and confirmations use physical CDP input.
+    await evaluate((s,v) => {
+      const node = document.querySelector(s);
+      node.value = v; node.dispatchEvent(new Event('change',{bubbles:true}));
+    },filter,value);
+  };
+  await pickTenant('2');
+  await absent(check(first[0]));
+  assert.equal(await checked(check(first[2])),true);
+  await pickTenant('');
+  await present(check(first[0]));
   await type(tid('search-orders'), '92001');
   await present(check(first[2]));
   await absent(check(first[0]));
   await type(tid('search-orders'), '');
   await present(check(first[0]));
   assert.deepEqual(await readChecked(), first.map(item => `select-${item[0]}-${item[1]}`).sort());
+  await click('#language-control .dropdown-btn');
+  await page.clickText('[role="option"]','English');
+  await wait(() => document.documentElement.lang === 'en', 'English payment workflow');
+  assert.deepEqual(await readChecked(),first.map(item => `select-${item[0]}-${item[1]}`).sort());
+  await shot('08b-selected-english');
+  await click('#language-control .dropdown-btn');
+  await page.clickText('[role="option"]','简体中文');
+  await wait(() => document.documentElement.lang === 'zh-CN', 'Simplified Chinese payment workflow');
   const canceled = await plan(first,15864);
   await photo('09-review');
   const markCancel = events().length;
@@ -146,6 +197,22 @@ async function paymentFlow(ctx) {
   assert.ok((await request('/apply', {id:canceled.id}, apiRoot)).status >= 400);
   verify('canceled plan cannot be applied', 'zero');
   for (const item of first) assert.equal(await checked(check(item)), true);
+  const stale = await plan(first,15864);
+  const replacement = await request('/plan',{
+    keys:second.map(o => o.slice(0,2)), receipt:'detail', draft_id:stale.draft_id, revision:stale.revision,
+  },apiRoot);
+  assert.ok(replacement.status >= 200 && replacement.status < 300,JSON.stringify(replacement));
+  assert.notEqual(replacement.body.id,stale.id);
+  assert.ok((await request('/apply',{id:stale.id},apiRoot)).status >= 400);
+  assert.ok((await request('/plan',{keys:first.map(o=>o.slice(0,2)),receipt:'detail',draft_id:stale.draft_id,revision:stale.revision},apiRoot)).status >= 400);
+  await request('/cancel',{id:replacement.body.id},apiRoot);
+  verify('superseded plan and obsolete draft revision cannot write or replace the current draft','zero');
+  await click(tid('task-generic'));
+  await present('[data-table="orders"]');
+  await click(tid('task-payments'));
+  await step('select');
+  for (const item of first) if (!(await checked(check(item)))) await toggleOrder(item);
+  for (const item of second) if (await checked(check(item))) await click(check(item));
   const reviewed = await plan(first,15864);
   await openConfirm();
   await shot('10-confirm-light');
@@ -173,6 +240,7 @@ async function paymentFlow(ctx) {
     const returned = r.body || r.data;
     assert.equal(returned.id,receipt.id,JSON.stringify(r));
   }
+  await call('Page.bringToFront');
   verify('two real tabs replay the same accepted request without a second payment','first');
   note('selected rows withstand filtering, source drawer returns focus, double confirmation yields one request');
   if (stage === 3) {
@@ -211,6 +279,7 @@ async function paymentFlow(ctx) {
     assert.ok((await request('/apply',{id:reviewed.id},root)).status >= 400);
     verify(name + ' rule declarations block plans and replays', 'zero', db, before);
   }
+  await require('./payment_edges.cjs').transactionChecks({...ctx,first,step,request,endpoint,tid});
   if (stage === 3) await require('./payment_recovery.cjs').restartAndReconcile({...ctx,first,connect,step,plan,toggleOrder,submit,row,request,endpoint});
 }
 module.exports = {paymentFlow};

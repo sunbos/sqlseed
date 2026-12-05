@@ -1845,5 +1845,53 @@
   "backend.payments.writable_columns": [
     "payments 的支付字段需要支持写入。",
     "The required payment columns must be writable."
+  ],
+  "backend.payments.keys": [
+    "请提供 1 至 100 个完整且不重复的租户和订单整数键。",
+    "Provide 1–100 distinct, complete tenant and order integer keys."
+  ],
+  "backend.payments.missing_order": [
+    "此租户下没有该订单",
+    "Order was not found for this tenant"
+  ],
+  "backend.payments.rejected": [
+    "租户 {tenant} 的订单 {order} 未通过预检：{reason}",
+    "Order {order} for tenant {tenant} failed preflight: {reason}"
+  ],
+  "backend.payments.total": [
+    "合计金额超过可精确审阅的范围。",
+    "The total exceeds the range that can be reviewed exactly."
+  ],
+  "backend.payments.stale": [
+    "目标、订单、结构或适用规则已变化，请重新审阅。",
+    "The target, orders, schema or rules have changed. Review a new plan."
+  ],
+  "backend.payments.task_name": [
+    "支付补录",
+    "Record payments"
+  ],
+  "backend.payments.write_failed": [
+    "Core 未能生成完整的支付批次。",
+    "Core could not generate the complete payment batch."
+  ],
+  "backend.payments.mismatch": [
+    "提交前逐单对账发现差异，整批已回滚。",
+    "Pre-commit reconciliation found a discrepancy. The entire batch was rolled back."
+  ],
+  "backend.payments.unknown": [
+    "支付可能已提交。请只读核对当前实收并检查原始记录。",
+    "The payments may have been committed. Verify the current captures and original records."
+  ],
+  "backend.payments.wrong_target": [
+    "当前连接与支付计划的目标不符。",
+    "This connection does not match the payment plan target."
+  ],
+  "backend.payments.not_ready": [
+    "此运行尚不能复核。",
+    "This run is not ready to verify."
+  ],
+  "backend.payments.busy": [
+    "目标正在处理另一操作，请检查该运行的状态。",
+    "The target is processing another request. Check the run status."
   ]
 }

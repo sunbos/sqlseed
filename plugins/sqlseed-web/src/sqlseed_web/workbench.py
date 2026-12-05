@@ -5,14 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import yaml
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
+from sqlseed_web import payment_execution
 from sqlseed_web.messages import MessageRoute
 from sqlseed_web.messages import message as tr
 from sqlseed_web.payment_scenario import payment_state
@@ -106,6 +107,50 @@ def _request_errors() -> Iterator[None]:
 def connection_schema(conn_id: str) -> dict[str, Any]:
     with _request_errors(), state.connection_operation(conn_id) as conn:
         return inspect_connection(conn)
+
+
+class PaymentPlanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    keys: list[list[StrictInt | StrictStr]] = Field(min_length=1, max_length=100)
+    receipt: Literal["detail", "tenant_summary"]
+    draft_id: str | None = Field(default=None, min_length=1, max_length=128)
+    revision: int | None = Field(default=None, ge=1, strict=True)
+
+
+class PaymentPlanIdentity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/payments/{conn_id}/plan")
+def payment_plan(conn_id: str, body: PaymentPlanRequest) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.prepare(conn_id, body.keys, body.receipt, body.draft_id, body.revision)
+
+
+@router.post("/payments/{conn_id}/cancel")
+def cancel_payment(conn_id: str, body: PaymentPlanIdentity) -> dict[str, bool]:
+    with _request_errors(), state.connection_operation(conn_id):
+        get_store().cancel_payment_plan(body.id, conn_id)
+        return {"ok": True}
+
+
+@router.post("/payments/{conn_id}/apply", status_code=202)
+def apply_payment(conn_id: str, body: PaymentPlanIdentity) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.apply(conn_id, body.id)
+
+
+@router.get("/payments/{conn_id}/runs/{run_id}")
+def payment_run(conn_id: str, run_id: str) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.get_payment_run(conn_id, run_id)
+
+
+@router.get("/payments/{conn_id}/runs/{run_id}/verify")
+def verify_payment(conn_id: str, run_id: str) -> dict[str, Any]:
+    with _request_errors():
+        return payment_execution.get_payment_run(conn_id, run_id, verify=True)
 
 
 @router.get("/payments/{conn_id}/state")

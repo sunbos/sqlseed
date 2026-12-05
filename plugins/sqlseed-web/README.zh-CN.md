@@ -42,7 +42,7 @@ sqlseed-web
 python -m pip install -e . -e ./plugins/sqlseed-web
 ```
 
-0.2.7 版本及其源码候选要求 Core `>=0.2.5.dev0,<0.3`，用于连接目标解析与诊断脱敏。请使用匹配的 Core 与 Web 版本，不要关闭依赖检查来保留旧 Core。
+支付工作台源码候选要求 Core `>=0.2.8.dev26,<0.3`，用于精确父键绑定和写入。请使用匹配的 Core 与 Web 版本，不要关闭依赖检查来保留旧 Core。
 
 ## 界面语言
 
@@ -77,7 +77,7 @@ python -m pip install -e . -e ./plugins/sqlseed-cli -e ./plugins/sqlseed-ai -e .
 ## 依赖
 
 - Python `>=3.10`
-- `sqlseed>=0.2.5.dev0,<0.3`
+- `sqlseed>=0.2.8.dev26,<0.3`
 - `fastapi>=0.110`
 - `uvicorn>=0.29`
 - `pyyaml>=6.0`

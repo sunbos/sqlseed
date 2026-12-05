@@ -49,10 +49,10 @@ def rule() -> dict[str, Any]:
 
 def read_rules(db: sqlite3.Connection, conn_id: str) -> tuple[list[dict[str, Any]], str | None]:
     """Read locally declared policy as plain text. Only the bundled rule has an executor."""
-    if not db.execute("SELECT 1 FROM main.sqlite_schema WHERE name='sqlseed_payment_rules'").fetchone():
+    if not db.execute("SELECT 1 FROM main.sqlite_schema WHERE name='sqlseed_payment_rules' COLLATE NOCASE").fetchone():
         return [rule()], None
     if not db.execute(
-        "SELECT 1 FROM main.sqlite_schema WHERE type='table' AND name='sqlseed_payment_rules'"
+        "SELECT 1 FROM main.sqlite_schema WHERE type='table' AND name='sqlseed_payment_rules' COLLATE NOCASE"
     ).fetchone():
         return [], tr("backend.payments.invalid_rules")
     columns = {row[0] for row in db.execute("SELECT name FROM pragma_table_info('sqlseed_payment_rules','main')")}
@@ -63,7 +63,7 @@ def read_rules(db: sqlite3.Connection, conn_id: str) -> tuple[list[dict[str, Any
     ).fetchall()
     if not 1 <= len(sources) <= 100:
         return [], tr("backend.payments.invalid_rules")
-    rules = []
+    rules: list[dict[str, Any]] = []
     modes = set()
     for rule_id, mode, source in sources:
         if any(not isinstance(value, str) or not value.strip() for value in (rule_id, mode, source)):
@@ -209,16 +209,10 @@ def payment_state(conn: Connection, *, offset: int = 0, limit: int = 100) -> dic
         "runs": [],
         "active_run": None,
     }
-    blocked: str | None
-    if target is None or target.kind != "sqlite":
-        blocked = tr("backend.payments.file_only")
-    elif connection_url(conn.target).query.get("mode") == "ro" or connection_url(conn.target).query.get(
-        "immutable"
-    ) in {"1", "yes", "true", "on"}:
-        blocked = tr("backend.payments.readonly")
-    else:
+    path, blocked = writable_file(conn)
+    if path is not None:
         try:
-            uri = Path(target.value).resolve(strict=True).as_uri() + "?mode=ro"
+            uri = path.resolve(strict=True).as_uri() + "?mode=ro"
             with closing(sqlite3.connect(uri, uri=True)) as db:
                 db.execute("BEGIN")
                 result["rules"], rule_block = read_rules(db, conn.conn_id)
@@ -229,3 +223,13 @@ def payment_state(conn: Connection, *, offset: int = 0, limit: int = 100) -> dic
             blocked = tr("backend.payments.unreadable")
     result.update(compatible=not blocked, blocked=blocked)
     return result
+
+
+def writable_file(conn: Connection) -> tuple[Path | None, str | None]:
+    target = sqlite_target(conn.target, conn.conn_id)
+    if target is None or target.kind != "sqlite":
+        return None, tr("backend.payments.file_only")
+    options = connection_url(conn.target).query
+    if options.get("mode") == "ro" or str(options.get("immutable", "")).lower() in {"1", "yes", "true", "on"}:
+        return None, tr("backend.payments.readonly")
+    return Path(target.value), None
