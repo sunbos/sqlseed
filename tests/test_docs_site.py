@@ -347,3 +347,14 @@ def test_missing_translation_fails_instead_of_silently_publishing_english(tmp_pa
     result = _build(tmp_path / "site", config)
     assert result.returncode != 0
     assert "guide.zh-CN.md" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("readme", "language"),
+    [("README.md", "en"), ("README.zh-CN.md", "zh-CN"), ("plugins/sqlseed-cli/README.md", "en")],
+)
+def test_readme_exact_key_example_links_to_the_published_guide(docs_site: Path, readme: str, language: str) -> None:
+    guide = _page_path(language, "guide/")
+    anchor = "exact-parent-keys"
+    assert f"]({SITE_URL}{guide}#{anchor})" in (ROOT / readme).read_text(encoding="utf-8")
+    assert anchor in _document(docs_site, guide).ids

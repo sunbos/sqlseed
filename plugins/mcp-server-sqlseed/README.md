@@ -59,7 +59,9 @@ When `yaml_config` is supplied, it must be a YAML mapping containing the request
 table. Empty documents, unknown tables, and configurations for a different table fail
 before generation. The UTF-8 size limit is 256 KiB. Tool arguments select the database,
 table, row count, and enrichment; YAML contributes only the matching table's column
-rules, seed, and `clear_before` setting. Top-level YAML `provider` and `locale`
+rules, seed, and `clear_before` setting. The source candidate also accepts
+`foreign_key_targets` to append one SQLite row per specified composite parent key,
+in input order. Set the tool's `count` to the number of keys. Top-level YAML `provider` and `locale`
 settings do not change this server's engine or locale.
 
 Shared YAML aliases are supported. Cyclic aliases anywhere in the supplied document
@@ -95,11 +97,11 @@ Its YAML tool is
 
 ## Requirements
 
-These metadata requirements apply to version 0.2.7 and its source candidates.
-Use local Core and plugins together when developing from source.
+The source candidate requires Core with support for exact parent keys. The released
+0.2.7 package used `sqlseed>=0.2.5.dev0,<0.3`.
 
 - Python `>=3.10`
-- `sqlseed>=0.2.5.dev0,<0.3`
+- `sqlseed>=0.2.8.dev26,<0.3`
 - `mcp>=1.0,<2`
 
 See the [user guide](https://sunbos.github.io/sqlseed/guide/),

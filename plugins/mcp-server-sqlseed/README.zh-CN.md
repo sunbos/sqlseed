@@ -54,7 +54,8 @@ Faker 和 `en_US` locale，与生成的模板一致；无需安装 Mimesis。
 提供 `yaml_config` 时，其内容必须为 YAML mapping，并包含所请求的表。
 空文档、未知目标表或不包含目标表的配置会在生成前失败；UTF-8 编码后上限为 256 KiB。
 工具参数决定数据库、表、生成行数和 enrich；YAML 仅提供匹配表的列规则、seed 与
-`clear_before`，不覆盖工具参数指定的范围。YAML 顶层的 `provider` 和 `locale`
+`clear_before`。当前源码候选还支持 `foreign_key_targets`，按列出的复合父键顺序向 SQLite 逐组追加一行。
+工具的 `count` 须等于键组数。YAML 顶层的 `provider` 和 `locale`
 不会改变此服务器使用的引擎或语言地区。
 
 支持非循环的共享 YAML 别名。所提供文档中任何位置的循环别名都会在清表或写入前
@@ -95,10 +96,10 @@ AI YAML 工具名为 `sqlseed_ai_generate_yaml`，命令入口为 `mcp-server-sq
 
 ## 依赖
 
-以下为 0.2.7 版本及其源码候选的依赖要求。源码开发时请在同一次解析中安装本地 Core 和插件。
+当前源码候选需要支持精确父键的 Core。已发布的 0.2.7 包使用 `sqlseed>=0.2.5.dev0,<0.3`。
 
 - Python `>=3.10`
-- `sqlseed>=0.2.5.dev0,<0.3`
+- `sqlseed>=0.2.8.dev26,<0.3`
 - `mcp>=1.0,<2`
 
 更多信息见[用户指南](https://sunbos.github.io/sqlseed/zh-CN/guide/)、
