@@ -14,7 +14,7 @@
 .wb-table-data-scroll td { padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top; max-width:28rem; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; font-family:var(--mono,monospace); }
 .wb-table-data-scroll tbody tr:last-child td { border-bottom:0; }
 .wb-table-data-scroll tbody tr:hover { background:var(--wash); }
-.wb-table-data-value summary { cursor:pointer; min-width:180px; color:var(--teal); }
+.wb-table-data-value summary { cursor:pointer; min-width:180px; color:var(--ink); }
 .wb-table-data-value pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; font:inherit; }
 .wb-table-data .wb-table-data-temporal > summary { min-block-size:24px; padding:2px 26px 2px 0; white-space:nowrap; color:var(--ink); font:inherit; }
 .wb-table-data .wb-table-data-temporal > summary::after { inset-inline-end:4px; }

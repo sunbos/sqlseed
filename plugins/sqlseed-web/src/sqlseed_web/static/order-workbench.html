@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="sqlseed Web 可交互订单工作台：固定玻璃顶栏、贴附转玻璃操作栏、三层独立滚动与字段规则抽屉">
+  <title>sqlseed · 订单工作台</title>
+  <script src="/static/js/theme.js"></script>
+  <script src="/static/js/theme-preview.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/neutral-components.css">
+  <link rel="stylesheet" href="/static/order-workbench.css">
+</head>
+<body id="order-workbench" class="wb-order-page wb-neutral">
+  <a class="wb-skip-link" href="#orders-workspace">跳至订单工作台</a>
+  <div id="app"></div>
+  <noscript>订单工作台需要 JavaScript。本页复用 sqlseed Web 共享 UI 组件，以同一份 retail.db / orders 只读样例演示交互。</noscript>
+  <script type="module" src="/static/js/order-workbench.js"></script>
+</body>
+</html>

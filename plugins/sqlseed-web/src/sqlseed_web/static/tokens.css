@@ -129,6 +129,13 @@
   --graph-reference-edge: #8ca5b1;
   --graph-grid: #60776d26;
   --graph-edge-default: #73878c;
+
+  --tok-key: #1f4f7a;
+  --tok-str: #25684f;
+  --tok-num: #984e18;
+  --tok-bool: #6246a6;
+  --tok-comment: #6e737b;
+  --tok-punct: #666a73;
 }
 
 /* ── Dark theme ────────────────────────────────────────────────────── */
@@ -216,6 +223,13 @@
   --graph-reference-edge: #8aaec4;
   --graph-grid: #abc4bf22;
   --graph-edge-default: #8da2ad;
+
+  --tok-key: #8ec1f4;
+  --tok-str: #8bd4b1;
+  --tok-num: #f0b878;
+  --tok-bool: #c2b2f5;
+  --tok-comment: #858893;
+  --tok-punct: #9ea2ad;
 }
 
 /* ── Reduced-transparency & unsupported backdrop-filter fallbacks ──── */

@@ -207,7 +207,7 @@ export function render() {
       replaceContent(models);
       setNotice(notice, tr('settings.reverted'));
     }
-  });
+  }, {text: true});
   storageInfo = h('details', {
     class: 'settings-storage'
   }, h('summary', {}, tr('settings.storageScope')));
@@ -320,6 +320,8 @@ export function render() {
   sections = [];
   for (const [id, label] of [['ai', tr('settings.aiService')], ['plugins', tr('settings.plugins')], ['generation', tr('settings.generation')], ['appearance', tr('settings.appearance')]]) {
     const tab = button(label, () => selectSection(id), {
+      plain: true,
+      class: 'wb-state-layer',
       id: `settings-tab-${id}`,
       role: 'tab',
       'aria-controls': `settings-${id}`
@@ -600,11 +602,11 @@ function populate({
   setText(serviceCard.querySelector('span'), config.available ? tr('settings.current') : tr('settings.savedService'));
   setAttr(serviceCard, 'aria-label', config.available ? tr('settings.currentAI') : tr('settings.savedAI'));
   setText(readinessNote, config.available ? serverText(config) || tr('settings.readinessHint') : '');
-  replaceContent(storageInfo, h('summary', {}, tr('settings.storageScope')), h('p', {}, tr('settings.sharedSettings')), h('p', {}, tr('settings.keyStorage')), ...(config.storage?.path ? [h('div', {
-    class: 'settings-storage-location'
-  }, h('strong', {}, tr('settings.settingsPath')), h('p', {
-    class: 'mono'
-  }, config.storage.path), h('p', {}, tr('settings.settingsPathHint')))] : []));
+  replaceContent(storageInfo, h('summary', {}, tr('settings.storageScope')),
+    h('div', {class: 'settings-disclosure-body'}, h('p', {}, tr('settings.sharedSettings')), h('p', {}, tr('settings.keyStorage')),
+      config.storage?.path ? h('div', {class: 'settings-storage-location'},
+        h('strong', {}, tr('settings.settingsPath')), h('p', {class: 'mono'}, config.storage.path),
+        h('p', {}, tr('settings.settingsPathHint'))) : null));
   const installation = aiPanel.querySelector('[data-ai-install]');
   installation.hidden = Boolean(config.available);
   if (!config.available) {
@@ -615,7 +617,8 @@ function populate({
       })) || broken) {
         return [h('details', {
           class: 'settings-package-help'
-        }, h('summary', {}, tr('settings.adminDiagnostics')), ...installationInstructions(config.installer, broken ? config.repair_command : config.install_command, broken ? config.repair_commands : config.install_commands))];
+        }, h('summary', {}, tr('settings.adminDiagnostics')),
+        h('div', {class: 'settings-disclosure-body'}, ...installationInstructions(config.installer, broken ? config.repair_command : config.install_command, broken ? config.repair_commands : config.install_commands)))];
       } else {
         return [];
       }
@@ -998,7 +1001,9 @@ function packageRow(item, installer) {
     appendContent(row, h('details', {
       class: 'settings-package-help',
       hidden: !item.installed && managedInstallAvailable(controls)
-    }, h('summary', {}, broken ? tr('settings.repairGuide') : tr('settings.adminInstall')), h('p', {}, serverText(item, 'guidance') || serverText(item) || tr('settings.checkEnvironment')), ...installationInstructions(installer, item.installed || requirement === 'builtin' ? item.repair_command : item.install_command, item.installed || requirement === 'builtin' ? item.repair_commands : item.install_commands)));
+    }, h('summary', {}, broken ? tr('settings.repairGuide') : tr('settings.adminInstall')),
+    h('div', {class: 'settings-disclosure-body'}, h('p', {}, serverText(item, 'guidance') || serverText(item) || tr('settings.checkEnvironment')),
+      ...installationInstructions(installer, item.installed || requirement === 'builtin' ? item.repair_command : item.install_command, item.installed || requirement === 'builtin' ? item.repair_commands : item.install_commands))));
   }
 }
 function showConnectionProbe(response) {

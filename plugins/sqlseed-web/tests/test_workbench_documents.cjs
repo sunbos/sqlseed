@@ -74,6 +74,23 @@ test('YAML editing separates file tools from the two configuration decisions', a
   assert.equal(ui.modelState().document.tables.length,0);
 });
 
+test('the official configuration editor preserves native Tab and Enter behavior', async () => {
+  const ui = harness(); await ui.mount();
+  await ui.button('编辑 YAML').click();
+  const dialog = ui.document.querySelector('.wb-modal');
+  const input = dialog.querySelector('textarea');
+  input.focus();
+  const text = input.value;
+  for (const [key, shiftKey] of [['Tab', false], ['Tab', true], ['Enter', false]]) {
+    let prevented = false;
+    await input.dispatchEvent({type:'keydown', key, shiftKey, preventDefault:() => {prevented = true;}});
+    assert.equal(prevented, false);
+    assert.equal(input.value, text);
+  }
+  await ui.button('取消', dialog).click();
+  ui.leave();
+});
+
 test('opening YAML keeps loading feedback inside the editor without inserting a page banner', async () => {
   const ui = harness(); await ui.mount();
   const banner = ui.root().querySelector('.wb-operation-status');

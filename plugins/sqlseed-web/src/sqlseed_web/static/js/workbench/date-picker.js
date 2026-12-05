@@ -250,18 +250,44 @@ export function createDatePicker({
       'aria-live': 'polite',
       'aria-atomic': 'true'
     });
-    const nav = (text, name, amount) => h('button', {
+    const navIcon = kind => {
+      const make = tag => (typeof document.createElementNS === 'function'
+        ? document.createElementNS('http://www.w3.org/2000/svg', tag)
+        : document.createElement(tag));
+      const svg = make('svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '15');
+      svg.setAttribute('height', '15');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.85');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      const path = make('path');
+      path.setAttribute('d', {
+        prevYear: 'm11 6-6 6 6 6m7-12-6 6 6 6',
+        prevMonth: 'm15 6-6 6 6 6',
+        nextMonth: 'm9 6 6 6-6 6',
+        nextYear: 'm6 6 6 6-6 6m7-12 6 6-6 6'
+      }[kind]);
+      svg.append(path);
+      return svg;
+    };
+    const nav = (kind, name, amount) => h('button', {
       type: 'button',
       class: 'wb-date-nav',
       'aria-label': name,
       onclick: () => move(shiftMonth(focused, amount), false)
-    }, text);
+    }, navIcon(kind));
     yearInput = h('input', {
       type: 'number',
       min: '1',
       max: '9999',
       step: '1',
+      placeholder: '1–9999',
       'data-calendar-year': '',
+      'aria-label': tr('datePicker.year'),
       'aria-describedby': `${id}-jump-error`
     });
     monthInput = h('input', {
@@ -269,11 +295,55 @@ export function createDatePicker({
       min: '1',
       max: '12',
       step: '1',
+      placeholder: '1–12',
       'data-calendar-month': '',
+      'aria-label': tr('datePicker.month'),
       'aria-describedby': `${id}-jump-error`
     });
-    for (const input of [yearInput, monthInput]) {
-      input.addEventListener('keydown', event => {
+    function validateJumpField(showMessage = true) {
+      const yearRaw = String(yearInput.value ?? '').trim();
+      const monthRaw = String(monthInput.value ?? '').trim();
+      const yearBad = Boolean(yearInput.validity?.badInput);
+      const monthBad = Boolean(monthInput.validity?.badInput);
+      const yearNum = Number(yearRaw);
+      const monthNum = Number(monthRaw);
+      const yearOk = !yearBad && (yearRaw === '' || (/^\d{1,4}$/.test(yearRaw) && yearNum >= 1 && yearNum <= 9999));
+      const monthOk = !monthBad && (monthRaw === '' || (/^\d{1,2}$/.test(monthRaw) && monthNum >= 1 && monthNum <= 12));
+      if (yearOk) {
+        yearInput.removeAttribute('aria-invalid');
+      } else {
+        setAttr(yearInput, 'aria-invalid', 'true');
+      }
+      if (monthOk) {
+        monthInput.removeAttribute('aria-invalid');
+      } else {
+        setAttr(monthInput, 'aria-invalid', 'true');
+      }
+      if (showMessage) {
+        setText(jumpError, !monthOk ? tr('datePicker.monthInvalid') : !yearOk ? tr('datePicker.yearInvalid') : '');
+      }
+      return { yearOk, monthOk };
+    }
+    function clampJumpInput(field, minVal, maxVal) {
+      if (field.validity?.badInput) {
+        return;
+      }
+      const raw = String(field.value ?? '').trim();
+      if (!raw || !/^-?\d+$/.test(raw)) {
+        return;
+      }
+      const num = Number(raw);
+      if (num < minVal || num > maxVal) {
+        field.value = String(Math.min(maxVal, Math.max(minVal, num)));
+        validateJumpField(true);
+      }
+    }
+    yearInput.addEventListener('input', () => validateJumpField(true));
+    monthInput.addEventListener('input', () => validateJumpField(true));
+    yearInput.addEventListener('blur', () => clampJumpInput(yearInput, 1, 9999));
+    monthInput.addEventListener('blur', () => clampJumpInput(monthInput, 1, 12));
+    for (const fieldEl of [yearInput, monthInput]) {
+      fieldEl.addEventListener('keydown', event => {
         if (event.key === 'Enter') {
           event.preventDefault();
           jump();
@@ -296,7 +366,7 @@ export function createDatePicker({
       class: 'wb-date-heading'
     }, heading), h('div', {
       class: 'wb-date-navigation'
-    }, nav('«', tr('datePicker.previousYear'), -12), nav('‹', tr('datePicker.previousMonth'), -1), h('span', {}, tr('datePicker.navigationHint')), nav('›', tr('datePicker.nextMonth'), 1), nav('»', tr('datePicker.nextYear'), 12)), h('div', {
+    }, nav('prevYear', tr('datePicker.previousYear'), -12), nav('prevMonth', tr('datePicker.previousMonth'), -1), h('span', {}, tr('datePicker.navigationHint')), nav('nextMonth', tr('datePicker.nextMonth'), 1), nav('nextYear', tr('datePicker.nextYear'), 12)), h('div', {
       class: 'wb-date-jump'
     }, h('label', {}, yearInput, tr('datePicker.year')), h('label', {}, monthInput, tr('datePicker.month')), h('button', {
       type: 'button',

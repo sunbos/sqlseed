@@ -3,6 +3,8 @@ import * as _numberControl from '../components/number-control.js';
 import * as _selectAll from '../components/select-all.js';
 import * as _disclosureCard from '../components/disclosure-card.js';
 import * as _scrollActivity from '../components/scroll-activity.js';
+import * as _glassDrawer from '../components/glass-drawer.js';
+import * as _codeEditor from '../components/code-editor.js';
 import { h } from '../api.js';
 
 export function icon(name) {
@@ -43,6 +45,38 @@ export function createDisclosureCard(options) {
 
 export function trackScrollActivity(target, options) {
   return _scrollActivity.trackScrollActivity(target, options);
+}
+
+export function createExclusiveScrollTracker(layers, options) {
+  return _scrollActivity.createExclusiveScrollTracker(layers, options);
+}
+
+export function trackPressState(options) {
+  return _actions.trackPressState(options);
+}
+
+export function brandMark(className) {
+  return _actions.brandMark(className);
+}
+
+export function trackStickyOverlap(options) {
+  return _scrollActivity.trackStickyOverlap(options);
+}
+
+export function createGlassDrawer(options) {
+  return _glassDrawer.createGlassDrawer(options);
+}
+
+export function createCodeEditor(options) {
+  return _codeEditor.createCodeEditor(options);
+}
+
+export function renderHighlightedCode(preEl, code, language, options) {
+  return _codeEditor.renderHighlightedCode(preEl, code, language, options);
+}
+
+export function createSearchControl(options) {
+  return _actions.createSearchControl(options);
 }
 
 export function download(name, text, type = 'application/json') {

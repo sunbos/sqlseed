@@ -1,16 +1,17 @@
-/* Configuration lifecycle uses the shared tokens and primitives from components.css. */
+/* Configuration layout uses the shared neutral surfaces and controls. */
 .configs-page .heading { align-items:flex-start; }
 .configs-page .heading-actions { flex-wrap:wrap; }
 .configs-page a.btn { text-decoration:none; }
-.config-toolbar { display:flex; align-items:end; gap:24px; padding:20px 24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper); }
-.config-search { display:flex; flex-direction:column; gap:7px; flex:1; min-width:200px; font-weight:var(--font-weight-emphasis); }
-.config-search input { width:100%; min-height:40px; padding:8px 12px; font-weight:400; }
+.config-toolbar { display:flex; align-items:end; gap:24px; padding:20px 24px; border:1px solid var(--rest-edge); border-radius:var(--wb-rail-radius); background:var(--shell-surface); }
+.config-search { display:flex; flex-direction:column; gap:7px; flex:1; min-width:200px; }
+.config-search label { font-weight:var(--font-weight-emphasis); }
+.config-search .search { width:100%; min-width:0; }
 .config-scope { min-width:160px; }
 .config-filter { display:flex; align-items:center; gap:8px; cursor:pointer; }
-.config-filter input { margin:0; accent-color:var(--teal); }
+.config-filter input { margin:0; accent-color:var(--accent); }
 .config-filter input:disabled { cursor:default; }
 .config-filter-hint { margin:5px 0 0; font-size:var(--text-caption); max-width:260px; overflow-wrap:anywhere; }
-.config-notice { margin:12px 0; color:var(--teal); }
+.config-notice { margin:12px 0; color:var(--ink); }
 .config-notice:empty { margin:0; }
 .config-count { margin:16px 0 10px; font-size:var(--text-caption); }
 .config-list { display:grid; gap:12px; }
@@ -18,11 +19,11 @@
 .config-selection-count { color:var(--muted); font-size:var(--text-caption); overflow-wrap:anywhere; }
 .config-bulk-actions { display:flex; gap:8px; margin-left:auto; }
 .config-card .config-select { flex:0 0 auto; align-self:flex-start; margin:4px 0 0; }
-.config-card.config-card-selected { background:var(--soft); }
-.config-delete-list { display:grid; gap:12px; max-height:280px; overflow:auto; padding:12px 20px 12px 28px; border-radius:var(--radius); background:var(--glass); }
+.config-card.config-card-selected { border-color:var(--control-selected-border); }
+.config-delete-list { display:grid; gap:12px; max-height:280px; overflow:auto; padding:12px 20px 12px 28px; border:1px solid var(--rest-edge); border-radius:var(--wb-disclosure-radius); background:var(--surface-inset); }
 .config-delete-list li { padding-left:4px; overflow-wrap:anywhere; }
 .config-delete-list li span { display:block; margin-top:4px; font-size:var(--text-caption); }
-.config-card { display:flex; align-items:center; gap:24px; padding:20px 24px; background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); }
+.config-card { display:flex; align-items:center; gap:24px; padding:20px 24px; background:var(--wb-card-face); border:1px solid var(--rest-edge); border-radius:var(--wb-disclosure-radius); }
 .config-card-main { flex:1; min-width:0; }
 .config-card-heading { display:flex; align-items:baseline; gap:10px; }
 .config-card h2 { margin:0; font-size:16px; line-height:1.5; overflow-wrap:anywhere; }
@@ -33,9 +34,8 @@
 .config-updated { margin:4px 0 0; font-size:var(--text-caption); }
 .config-card-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; max-width:460px; }
 .config-card-actions .btn { min-height:34px; padding:6px 12px; font-size:var(--text-body); }
-.config-card-actions a.btn { color:var(--teal); border-color:var(--glass-edge); background:var(--control-surface); }
-.config-card-actions a.btn:hover { background:var(--control-hover); box-shadow:var(--control-hover-shadow); }
-.config-empty { padding:42px 24px; margin:0; text-align:center; background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); }
+.config-empty { padding:42px 24px; margin:0; text-align:center; background:var(--wb-card-face); border:1px solid var(--rest-edge); border-radius:var(--wb-disclosure-radius); }
+:is(.config-toolbar,.config-card,.config-empty,.config-delete-list) { background-clip:padding-box; corner-shape:superellipse(1.25); }
 .config-empty h2 { font-size:18px; }
 .config-empty p { color:var(--muted); }
 .config-empty a { display:inline-flex; }
@@ -44,29 +44,7 @@
 .config-dialog .config-error { color:var(--danger); margin-top:12px; overflow-wrap:anywhere; }
 .config-dialog .config-error:empty { margin:0; }
 .config-delete-name { display:block; font-size:18px; overflow-wrap:anywhere; }
-/* Reuse the unified .btn.danger surface/border/hover contract across delete actions. */
-.config-bulk-toolbar .config-delete,
-.config-card-actions .config-delete,
-.config-dialog .config-delete-confirm {
-  color: var(--danger);
-  border-color: var(--danger-border);
-  background: var(--control-surface);
-}
-.config-bulk-toolbar .config-delete:not(:disabled):hover,
-.config-card-actions .config-delete:not(:disabled):hover,
-.config-dialog .config-delete-confirm:not(:disabled):hover {
-  background: var(--danger-bg);
-  border-color: var(--danger);
-  box-shadow: var(--control-hover-shadow);
-}
-.config-bulk-toolbar .config-delete:not(:disabled):active,
-.config-card-actions .config-delete:not(:disabled):active,
-.config-dialog .config-delete-confirm:not(:disabled):active {
-  background: var(--danger-bg);
-  border-color: var(--danger);
-  box-shadow: var(--control-inset-shadow);
-}
-.configs-page a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.configs-page a:focus-visible { outline:var(--wb-focus-outline); outline-offset:var(--wb-focus-offset); }
 @media (max-width:1000px) {
   .config-card { align-items:flex-start; flex-wrap:wrap; gap:14px; }
   .config-card-main { flex-basis:calc(100% - 40px); }
@@ -80,9 +58,5 @@
   .config-bulk-actions { margin-left:0; }
 }
 @media (forced-colors: active) {
-  .config-bulk-toolbar .config-delete,
-  .config-card-actions .config-delete,
-  .config-dialog .config-delete-confirm {
-    border-color: ButtonText;
-  }
+  .config-card.config-card-selected { border-color:Highlight; }
 }

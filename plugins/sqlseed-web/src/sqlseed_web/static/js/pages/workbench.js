@@ -18,9 +18,10 @@ import { nextStep } from '../workbench/guidance.js';
 import { clearRecoveryState, clearScopeCandidate } from '../workbench/clear-recovery.js';
 import { createRuleEditor } from '../workbench/editor.js';
 import { createSchemaGraph } from '../workbench/graph.js';
-import { button, icon, modal, download, valueText } from '../workbench/ui.js';
-import { createNumberControl } from '../components/number-control.js';
-import { trackScrollActivity } from '../components/scroll-activity.js';
+import {
+  button, createCodeEditor, createDisclosureCard, createExclusiveScrollTracker, createGlassDrawer,
+  createNumberControl, createSearchControl, icon, modal as openModal, download, trackStickyOverlap, valueText
+} from '../workbench/ui.js';
 
 // The approved v8 workbench is the product surface. Models and HTTP contracts
 // are reusable business logic; no legacy page, wizard or theme is mounted here.
@@ -52,8 +53,10 @@ let guidanceCollapsed = true;
 let guidanceIndicator = null;
 let directoryMedia = null;
 let countControlInstance = null;
-let sidebarScrollTracker = null;
-let bodyScrollTrackers = [];
+let scrollFeedback = null;
+let fieldDrawer = null;
+let fieldSearch = null;
+let fieldSticky = null;
 let providerMetadata = null,
   providerRequest = 0;
 try {
@@ -195,7 +198,8 @@ function syncBusy() {
   }
   const pending = pendingActions.get(session)?.get('database');
   const label = pending?.label;
-  const controls = [...root.querySelectorAll('[data-db-action]'), ...(openedModal?.el?.querySelectorAll('[data-db-action]') || [])];
+  const actionSelector = '[data-db-action], [data-db-action-step]';
+  const controls = [...root.querySelectorAll(actionSelector), ...(openedModal?.el?.querySelectorAll(actionSelector) || [])];
   for (const control of controls) {
     if (label) {
       if (!disabledBeforeBusy.has(control)) {
@@ -234,13 +238,33 @@ function readSchema(connId) {
   }
   return pendingSchemas.get(connId);
 }
+function trackWorkbenchScroll(event) {
+  const target = event.target;
+  if (target === document || target === document.documentElement) {
+    scrollFeedback.activate('page', document.documentElement);
+  } else if (root.contains(target) && target.matches?.('.wb-rules-scroll, .wb-table-list, .wb-preview-scroll')) {
+    scrollFeedback.activate('orders', target);
+  } else if (fieldDrawer?.el.contains(target) || openedModal?.el?.contains(target)) {
+    if (target.matches?.('textarea.wb-code, .wb-disclosure-card pre')) {
+      scrollFeedback.activate('json', target);
+    } else if (target.matches?.('.inspector-scroll, .wb-preview-scroll')) {
+      scrollFeedback.activate('orders', target);
+    }
+  }
+}
+function modal(title, options) {
+  fieldDrawer?.close();
+  return openModal(title, options);
+}
 function closeComponents() {
   countControlInstance?.destroy();
   countControlInstance = null;
-  for (const tracker of bodyScrollTrackers) {
-    tracker.destroy();
-  }
-  bodyScrollTrackers = [];
+  fieldDrawer?.close({ restoreFocus: false });
+  fieldSearch?.destroy();
+  fieldSearch = null;
+  fieldSticky?.destroy();
+  fieldSticky = null;
+  scrollFeedback?.clear();
   tablePreview?.destroy();
   tablePreview = null;
   if (graph?.getView && graphOwner) {
@@ -257,7 +281,7 @@ function validNavigation() {
   }
   return true;
 }
-function chooseTable(name, page = 'fields', graphMode = 'paths') {
+function chooseTable(name, page = 'fields', graphMode = 'paths', {reveal = true} = {}) {
   if (!validNavigation()) {
     return;
   }
@@ -273,14 +297,16 @@ function chooseTable(name, page = 'fields', graphMode = 'paths') {
   fieldQuery = '';
   columnName = '';
   selectedEdge = null;
-  if (compactDirectory()) {
+  const compact = compactDirectory();
+  if (reveal && compact) {
     const view = sidebarViews.get(model());
     if (view) view.directoryOpen = false;
     const directory = sidebar.querySelector('.wb-table-directory');
     if (directory) directory.open = false;
   }
   const rendered = drawBody();
-  if (compactDirectory()) {
+  if (!reveal) return rendered;
+  if (compact) {
     content.querySelector('.table-heading h2')?.focus({preventScroll:true});
     content.scrollIntoView({block:'start'});
   } else {
@@ -444,6 +470,10 @@ function showMountFailure(error, requestedHash) {
   }, errorText(error)), ...(mismatched ? [h('p', {}, tr("workbench.welcome.mismatchHelp"))] : []), h('div', {class:'wb-welcome-actions'}, ...actions)));
 }
 export async function mount() {
+  document.removeEventListener('scroll', trackWorkbenchScroll, true);
+  scrollFeedback?.destroy();
+  scrollFeedback = createExclusiveScrollTracker([], { root: document.body });
+  document.addEventListener('scroll', trackWorkbenchScroll, { capture: true, passive: true });
   directoryMedia?.removeEventListener?.('change', syncDirectoryLayout);
   directoryMedia = window.matchMedia?.('(max-width: 760px)') || null;
   directoryMedia?.addEventListener?.('change', syncDirectoryLayout);
@@ -604,8 +634,9 @@ function restorePreviewReturn(previewOrigin) {
 export function unmount() {
   directoryMedia?.removeEventListener?.('change', syncDirectoryLayout);
   directoryMedia = null;
-  sidebarScrollTracker?.destroy();
-  sidebarScrollTracker = null;
+  document.removeEventListener('scroll', trackWorkbenchScroll, true);
+  scrollFeedback?.destroy();
+  scrollFeedback = null;
   guidanceIndicator?.destroy();
   guidanceIndicator = null;
   active++;
@@ -861,7 +892,9 @@ function updateGuidance({animateStage = false} = {}) {
     chooseTable(currentSelected(), 'fields');
     [...content.querySelectorAll('.wb-rule-button')].find(control => !control.disabled)?.focus();
   };
-  const preview = () => m.document.tables.length > 1 ? refreshSamples() : chooseTable(currentSelected(), 'preview');
+  const preview = ({reveal = true} = {}) => m.document.tables.length > 1
+    ? refreshSamples()
+    : chooseTable(currentSelected(), 'preview', 'paths', {reveal});
   const handlers = {
     select: locateGenerationSelection,
     edit,
@@ -904,10 +937,9 @@ function updateGuidance({animateStage = false} = {}) {
       else if (m.errors.size) edit();
       else await handlers.check();
     } else if (index === 1) {
-      edit(); content.scrollIntoView({block:'nearest'});
+      chooseTable(currentSelected(), 'fields', 'paths', {reveal: false});
     } else if (index === 2) {
-      await handlers.preview();
-      if (m.document.tables.length === 1) content.querySelector('.wb-table-preview')?.scrollIntoView({block:'nearest'});
+      await handlers.preview({reveal: false});
     } else await handlers.generate();
     updateGuidance();
   };
@@ -1023,6 +1055,7 @@ async function openAI(initialScope = 'current', initialState = null, {
       return;
     }
   }
+  fieldDrawer?.close();
   openedModal = openAIAssistant({
     model: m,
     catalog,
@@ -1271,20 +1304,23 @@ function drawSidebar() {
   }, {
     small: true,
     disabled: !m.schema.tables.length
-  })), h('label', {
-    class: 'search wb-table-search'
-  }, icon('search'), h('input', {
-    type: 'search',
+  })), createSearchControl({
+    class: 'wb-table-search',
     placeholder: tr("workbench.scope.search"),
-    'aria-label': tr("workbench.scope.search"),
+    ariaLabel: tr("workbench.scope.search"),
+    clearLabel: tr('common.clearSearch'),
     disabled: !m.schema.tables.length,
     value: view.query,
-    oninput: event => {
-      view.query = event.target.value;
+    onInput: value => {
+      view.query = value;
+      filterTables();
+    },
+    onClear: () => {
+      view.query = '';
       filterTables();
     }
-  })), h('div', {
-    class: 'tables wb-table-list'
+  }).el, h('div', {
+    class: 'tables wb-table-list wb-scroll-layer'
   }, ...m.schema.tables.map(table => h('div', {
     class: `table-entry wb-table-entry${m.view.table === table.name ? ' active' : ''}`,
     'data-table': table.name
@@ -1333,8 +1369,6 @@ function drawSidebar() {
   filterTables();
   const tableList = sidebar.querySelector('.wb-table-list');
   tableList.scrollTop = scrollTop;
-  sidebarScrollTracker?.destroy();
-  sidebarScrollTracker = trackScrollActivity(tableList);
   const directoryContent = h('div', {class:'wb-table-directory-content'});
   directoryContent.append(...sidebar.childNodes);
   const directory = h('details', {
@@ -1366,6 +1400,7 @@ function viewCurrentData(tableName = null) {
     owner = session,
     m = model(),
     table = typeof tableName === 'string' ? tableName : m.view.table;
+  fieldDrawer?.close();
   const viewer = openTableData({
     connId: owner.connId,
     table,
@@ -1518,14 +1553,14 @@ function drawBody({
     'aria-labelledby': `wb-table-tab-${m.view.page}`
   });
   appendContent(content, panel);
-  drawTablePanel(table, viewbar, panel);
+  drawTablePanel(table, panel);
   appendStatus();
   updateStatus();
   if (autoPreview && m.view.page === 'preview' && !tablePreview?.cached) {
     return tablePreview?.refresh();
   }
 }
-function drawTablePanel(table, viewbar, panel) {
+function drawTablePanel(table, panel) {
   const m = model();
   // Leaf renderers append to the same table panel; the page header stays stable.
   const host = content;
@@ -1535,7 +1570,7 @@ function drawTablePanel(table, viewbar, panel) {
   } else if (m.view.page === 'preview') {
     drawTablePreview(table);
   } else {
-    drawFields(table, viewbar);
+    drawFields(table);
   }
   content = host;
 }
@@ -1672,44 +1707,50 @@ function sampleNode(value, allocated = false) {
   }, text);
 }
 const previewIssueTables = issue => [issue.table, ...(Array.isArray(issue.tables) ? issue.tables : [])].filter(Boolean);
-function drawFields(table, viewbar) {
+function drawFields(table) {
   const m = model();
   const rows = h('tbody'),
     previewNote = h('div', {
       class: 'wb-preview-notice',
       role: 'status'
     });
-  const search = h('input', {
-    type: 'search',
+  fieldSearch = createSearchControl({
     placeholder: tr("workbench.field.search"),
-    'aria-label': tr("workbench.field.search"),
+    ariaLabel: tr("workbench.field.search"),
+    clearLabel: tr('common.clearSearch'),
     value: fieldQuery,
-    oninput: e => {
-      if (e.isComposing) {
+    inputAttrs: {
+      oncompositionend: e => {
+        fieldQuery = e.target.value;
+        drawRows();
+      }
+    },
+    onInput: (value, e) => {
+      if (e?.isComposing) {
         return;
       }
-      fieldQuery = e.target.value;
+      fieldQuery = value;
       drawRows();
     },
-    oncompositionend: e => {
-      fieldQuery = e.target.value;
+    onClear: () => {
+      fieldQuery = '';
       drawRows();
     }
   });
-  appendContent(viewbar, h('label', {
-    class: 'search'
-  }, icon('search'), search));
+  const bar = h('div', { class: 'wb-sticky-bar' },
+    h('div', { class: 'sample-guide' }, h('span', {}, tr("workbench.field.tableHelp"))),
+    fieldSearch.el);
   if (!m.selected(table.name)) {
     appendContent(content, h('div', {
       class: 'view-only-note'
     }, tr("workbench.field.draftHelp")));
   }
   const rulesScroll = h('div', {
-    class: 'wb-rules-scroll',
+    class: 'wb-rules-scroll wb-scroll-overlap wb-scroll-layer',
     tabindex: 0,
     'aria-label': tr("workbench.field.scrollLabel", {table: table.name})
-  }, h('table', {
-    class: 'field-table wb-data'
+  }, h('div', { class: 'wb-sticky-dock' }, bar), h('table', {
+    class: 'field-table wb-data wb-sticky-table'
   }, h('colgroup', {}, h('col', {
     class: 'col-field'
   }), h('col', {
@@ -1717,10 +1758,9 @@ function drawFields(table, viewbar) {
   })), h('thead', {}, h('tr', {}, ...[tr("workbench.field.name"), tr("workbench.field.valueRule")].map(text => h('th', {
     scope: 'col'
   }, text)))), rows));
-  bodyScrollTrackers.push(trackScrollActivity(rulesScroll));
-  appendContent(content, h('div', {
-    class: 'sample-guide'
-  }, h('span', {}, tr("workbench.field.tableHelp"))), previewNote, rulesScroll);
+  appendContent(content, previewNote, rulesScroll);
+  const sticky = trackStickyOverlap({ viewport: rulesScroll, bar, boundarySelector: 'thead th' });
+  fieldSticky = sticky;
   function drawRows() {
     replaceContent(previewNote, ...(m.previewIssues || []).filter(issue => {
       const names = previewIssueTables(issue);
@@ -1734,7 +1774,9 @@ function drawFields(table, viewbar) {
     replaceContent(rows, ...table.columns.filter(c => c.name.toLowerCase().includes(fieldQuery.toLowerCase())).map(column => {
       const info = ruleDescription(table, column);
       const ruleButton = h('button', {
-        class: 'wb-rule-button',
+        type: 'button',
+        class: 'wb-rule-button wb-state-layer',
+        'aria-haspopup': 'dialog',
         'data-rule-column': column.name,
         onclick: () => openRule(table, column)
       }, h('span', {
@@ -1752,7 +1794,8 @@ function drawFields(table, viewbar) {
         openRule(table, column, 'information');
       }, {
         plain: true,
-        class: 'field-name wb-field-name'
+        class: 'field-name wb-field-name',
+        'aria-haspopup': 'dialog'
       }), h('small', {
         class: 'field-type'
       }, joinText([column.type, column.is_primary_key ? tr("workbench.field.pkSuffix") : '', info.fk ? tr("workbench.field.fkSuffix") : '', column.nullable ? tr("workbench.field.nullableSuffix") : tr("workbench.field.requiredSuffix")]))), h('td', {}, ruleButton));
@@ -1763,11 +1806,60 @@ function drawFields(table, viewbar) {
         class: 'empty'
       }, tr("workbench.field.noMatch"))));
     }
+    sticky.update();
   }
   if (!table.columns.some(c => c.name === columnName)) {
     columnName = table.columns[0]?.name || '';
   }
   drawRows();
+}
+function openFieldDrawer(table, column, { tabs, initialTab, onTabChange, onClose }) {
+  openedModal?.close();
+  openedModal = null;
+  const opener = document.activeElement;
+  const drawer = createGlassDrawer({
+    id: 'wb-field-drawer',
+    title: tr('workbench.field.details'),
+    dismiss: 'footer',
+    gripLabel: tr('workbench.field.resize'),
+    gripTitle: tr('workbench.field.resizeHelp'),
+    widthLabel: width => tr('workbench.field.drawerWidth', {width}),
+    scrollLabel: tr('workbench.field.details'),
+    tabsLabel: tr('workbench.field.details'),
+    initialTab,
+    tabs,
+    onTabChange,
+    defaultOpener: () => root.querySelector('.table-title h2')
+  });
+  drawer.el.classList.add('drawer', 'wb-rule-drawer');
+  drawer.el.setAttribute('aria-label', column.name);
+  drawer.setTitle(column.name);
+  drawer.pathEl.classList.add('drawer-subtitle');
+  drawer.setPath(`${table.name}.${column.name}`);
+  drawer.setType(column.type);
+  const keydown = event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !drawer.el.inert &&
+        !document.querySelector('[aria-modal="true"]')) {
+      close();
+    }
+  };
+  const close = options => {
+    if (!drawer.el.isConnected) return;
+    document.removeEventListener('keydown', keydown);
+    drawer.close(options);
+    drawer.destroy();
+    drawer.el.remove();
+    fieldDrawer = null;
+    scrollFeedback?.clear();
+    onClose();
+  };
+  (document.getElementById('app') || root).append(drawer.el);
+  document.addEventListener('keydown', keydown);
+  return fieldDrawer = {
+    ...drawer,
+    close,
+    open: () => drawer.open(opener)
+  };
 }
 function openRule(table, column, initialTab = 'rule', {
   onReturn,
@@ -1779,22 +1871,32 @@ function openRule(table, column, initialTab = 'rule', {
     version = active,
     current = ticket();
   let component,
+    constraints,
     error = null,
     changed = false,
     pending;
   const batchPreview = previewOrigin?.scope === 'selected';
-  const dialog = openedModal = modal(batchPreview ? tr("workbench.field.previewTitle", {column: column.name}) : column.name, {
-    dismiss: 'footer',
-    drawer: !batchPreview,
-    wide: batchPreview,
-    onClose: () => {
-      component?.destroy();
-      if (onReturn) {
-        return deferPreviewReturn(onReturn, () => intent === modalIntent);
-      }
+  fieldDrawer?.close();
+  const names = [
+    {id:'information', buttonId:'field-information-tab', panelId:'field-information', label:tr('workbench.field.information')},
+    {id:'rule', buttonId:'field-rule-tab', panelId:'field-rule', label:tr('workbench.field.valueRule')}
+  ];
+  const onClose = () => {
+    component?.destroy();
+    constraints?.destroy();
+    if (onReturn) {
+      return deferPreviewReturn(onReturn, () => intent === modalIntent);
     }
-  });
-  if (batchPreview) dialog.el.classList.add('wb-preview-rule');
+  };
+  const dialog = batchPreview
+    ? openedModal = modal(tr("workbench.field.previewTitle", {column: column.name}), {
+      dismiss: 'footer', wide: true, onClose
+    })
+    : openFieldDrawer(table, column, {tabs:names, initialTab, onTabChange: showTab, onClose});
+  const panels = names.map(tab => batchPreview ? h('section', {
+    id: tab.panelId, role: 'tabpanel', 'aria-labelledby': tab.buttonId
+  }) : dialog.getPanel(tab.id));
+  const [information, rules] = panels;
   const apply = button(batchPreview ? tr("workbench.field.applyReturn") : tr("workbench.field.apply"), () => {
     if (error) {
       return;
@@ -1810,88 +1912,74 @@ function openRule(table, column, initialTab = 'rule', {
     dialog.close();
     if (!onReturn) {
       drawBody();
-      content.querySelectorAll('.wb-rule-button').forEach(node => {
-        if (node.dataset.ruleColumn === column.name) {
-          node.focus();
-        }
-      });
+      const button = [...content.querySelectorAll('.wb-rule-button')]
+        .find(node => node.dataset.ruleColumn === column.name);
+      (button || content.querySelector('.table-title h2'))?.focus({ preventScroll: true });
     } else {
       updateStatus();
     }
     notify(changed ? tr("workbench.field.applied", {table: table.name, column: column.name}) : tr("workbench.field.unchanged"));
-  }, {
-    primary: true
-  });
-  appendContent(dialog.body, h('div', {
-    class: 'drawer-subtitle'
-  }, `${table.name}.${column.name} · ${column.type}`));
-  if (batchPreview) appendContent(dialog.body, h('p', {class:'wb-muted'}, tr("workbench.field.previewHelp")));
-  const tabs = h('div', {
+  }, {primary:true});
+  const tabs = batchPreview ? h('div', {
     class: 'wb-field-tabs',
     role: 'tablist',
     'aria-label': tr("workbench.field.details")
-  });
-  const information = h('section', {
-    id: 'field-information',
-    role: 'tabpanel',
-    'aria-labelledby': 'field-information-tab'
-  });
-  const rules = h('section', {
-    id: 'field-rule',
-    role: 'tabpanel',
-    'aria-labelledby': 'field-rule-tab'
-  });
+  }) : dialog.tablistEl;
   const info = ruleDescription(table, column),
     metadata = h('dl', {
       class: 'wb-field-facts'
     });
   renderColumnInformation();
-  const names = [['information', tr("workbench.field.information")], ['rule', tr("workbench.field.valueRule")]];
-  let currentTab = initialTab;
   function activate(name, focus = false) {
-    currentTab = name;
-    information.hidden = name !== 'information';
-    rules.hidden = name !== 'rule';
-    [...tabs.children].forEach(tab => {
-      const selected = tab.dataset.tab === name;
-      setAttr(tab, 'aria-selected', String(selected));
-      setAttr(tab, 'tabindex', selected ? '0' : '-1');
-      if (selected && focus) {
-        tab.focus();
+    if (batchPreview) {
+      information.hidden = name !== 'information';
+      rules.hidden = name !== 'rule';
+      for (const tab of tabs.children) {
+        const selected = tab.dataset.tab === name;
+        setAttr(tab, 'aria-selected', String(selected));
+        setAttr(tab, 'tabindex', selected ? '0' : '-1');
       }
-    });
-    replaceContent(dialog.actions, button(batchPreview ? tr("workbench.field.returnPreview") : tr("workbench.action.cancel"), dialog.close), name === 'information' ? button(tr("workbench.field.edit"), () => activate('rule', true), {
-      primary: true
-    }) : apply);
-    if (name === 'rule' && !component) {
+      showTab(name);
+    } else {
+      dialog.selectTab(name);
+    }
+    if (focus) {
+      [...tabs.children].find(tab => tab.dataset.tab === name)?.focus({ preventScroll:true });
+    }
+  }
+  function showTab(name) {
+    const editing = name === 'rule';
+    const closeLabel = batchPreview ? tr("workbench.field.returnPreview")
+      : editing || changed || error ? tr("workbench.action.cancel") : tr("common.close");
+    if (!batchPreview) dialog.actions.classList.toggle('wb-actions-equal', editing);
+    replaceContent(dialog.actions,
+      button(closeLabel, () => dialog.close()),
+      editing ? apply : null);
+    if (editing && !component) {
       mountEditor();
     }
   }
-  for (const [name, label] of names) {
-    appendContent(tabs, button(label, () => activate(name), {
-      plain: true,
-      id: `field-${name}-tab`,
-      role: 'tab',
-      'data-tab': name,
-      'aria-controls': name === 'rule' ? 'field-rule' : 'field-information',
-      onkeydown: event => {
-        if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-          event.preventDefault();
-          const ruleTabTarget = () => {
-            if (event.key === 'Home') {
-              return 'information';
-            } else if (event.key === 'End') {
-              return 'rule';
-            } else if (currentTab === 'rule') {
-              return 'information';
-            } else {
-              return 'rule';
-            }
-          };
-          activate(ruleTabTarget(), true);
+  if (batchPreview) {
+    dialog.el.classList.add('wb-preview-rule');
+    appendContent(dialog.body, h('div', {class:'drawer-subtitle'}, `${table.name}.${column.name} · ${column.type}`),
+      h('p', {class:'wb-muted'}, tr("workbench.field.previewHelp")), tabs, information, rules);
+    for (const tab of names) {
+      appendContent(tabs, button(tab.label, () => activate(tab.id), {
+        plain: true,
+        id: tab.buttonId,
+        role: 'tab',
+        'data-tab': tab.id,
+        'aria-controls': tab.panelId,
+        onkeydown: event => {
+          const peer = tab.id === 'information' ? 'rule' : 'information';
+          const next = {ArrowLeft:peer, ArrowRight:peer, Home:'information', End:'rule'}[event.key];
+          if (next) {
+            event.preventDefault();
+            activate(next, true);
+          }
         }
-      }
-    }));
+      }));
+    }
   }
   const eligibility = fieldAIEligibility(table, column, m.rule(table.name, column.name));
   if (!eligibility.eligible) {
@@ -1937,7 +2025,6 @@ function openRule(table, column, initialTab = 'rule', {
     class: 'wb-field-rule-ai'
   }, ai, aiHint));
   updateAI();
-  appendContent(dialog.body, tabs, information, rules);
   function mountEditor() {
     component = createRuleEditor({
       table,
@@ -1959,6 +2046,7 @@ function openRule(table, column, initialTab = 'rule', {
     appendContent(rules, component.el);
   }
   activate(initialTab);
+  if (!batchPreview) dialog.open();
   function renderColumnInformation() {
     for (const [label, value] of [[tr("workbench.field.name"), column.name], [tr("workbench.field.type"), column.type], [tr("workbench.field.nullable"), column.nullable ? tr("workbench.boolean.yes") : tr("workbench.boolean.no")], [tr("workbench.field.primaryKey"), column.is_primary_key ? tr("workbench.boolean.yes") : tr("workbench.boolean.no")], [tr("workbench.rule.default"), column.default ?? tr("workbench.field.unset")], [tr("workbench.rule.autoValue"), column.is_autoincrement || column.is_rowid_alias ? tr("workbench.field.assigned") : tr("workbench.boolean.no")]]) {
       appendContent(metadata, h('dt', {}, label), h('dd', {}, value));
@@ -1979,13 +2067,16 @@ function openRule(table, column, initialTab = 'rule', {
       }
     }
     if (table.checks?.length) {
-      appendContent(information, h('details', {
-        class: 'wb-field-constraints'
-      }, h('summary', {}, tr("workbench.field.checkConstraints")), h('p', {
-        class: 'muted'
-      }, tr("workbench.field.checkHelp")), ...table.checks.map(check => h('p', {
-        class: 'mono'
-      }, typeof check === 'string' ? check : check.sqltext || check.expression || JSON.stringify(check)))));
+      constraints = createDisclosureCard({
+        title: tr("workbench.field.checkConstraints"),
+        description: tr("workbench.field.checkHelp"),
+        code: table.checks.map(check => typeof check === 'string' ? check : check.sqltext || check.expression || JSON.stringify(check)).join('\n'),
+        language: 'plain',
+        class: 'wb-field-constraints',
+        preAttrs: {class:'wb-scroll-layer'},
+        scrollActivity: false
+      });
+      appendContent(information, constraints.el);
     }
   }
 }
@@ -2702,6 +2793,7 @@ async function refreshSamples(resume = null) {
     lifecycle = m.lifecycleVersion;
   const names = m.document.tables.map(item => item.name);
   const knownLimitation = generationLimitations(m.check).length ? m.check : null;
+  fieldDrawer?.close();
   const preview = openDataPreview({
     tables: previewTables(m),
     relationships: {edges:m.schema.edges, nodes:m.schema.nodes},
@@ -3043,32 +3135,41 @@ async function configDocument() {
   const opener = root.querySelector('.wb-config-document');
   const documentFeedback = {feedback: 'dialog', restoreFocusTo: () => opener};
   let formatControl;
+  let codeEditor;
   const dialog = openedModal = modal(tr("workbench.config.editYaml"), {
     dismiss: 'footer',
     wide: true,
-    onClose: () => formatControl?.destroy()
+    onClose: () => {
+      formatControl?.destroy();
+      codeEditor?.destroy();
+    }
   });
-  const text = h('textarea', {
-    class: 'wb-code',
+  let textVersion = 0,
+    requestVersion = 0;
+  codeEditor = createCodeEditor({
+    indentOnTab: false,
+    autoIndentOnEnter: false,
+    language: 'auto',
     rows: 20,
     spellcheck: false,
-    'aria-label': tr("workbench.yaml.label"),
-    'aria-busy': 'true',
+    ariaLabel: tr("workbench.yaml.label"),
+    placeholder: tr("workbench.yaml.loading"),
     disabled: true,
-    placeholder: tr("workbench.yaml.loading")
+    textareaAttrs: {
+      'aria-busy': 'true'
+    },
+    onInput: () => {
+      textVersion++;
+    }
   });
+  const text = codeEditor.textarea;
   const error = h('p', {
     class: 'wb-error',
     role: 'alert'
   });
-  let textVersion = 0,
-    requestVersion = 0;
-  text.addEventListener('input', () => {
-    textVersion++;
-  });
   appendContent(dialog.body, h('p', {
     class: 'muted'
-  }, tr("workbench.yaml.help")), text, error);
+  }, tr("workbench.yaml.help")), codeEditor.el, error);
   const file = h('input', {
     type: 'file',
     accept: '.yaml,.yml,.json',
@@ -3086,7 +3187,7 @@ async function configDocument() {
       try {
         const value = await selected.text();
         if (dialog.body.isConnected && version === textVersion) {
-          text.value = value;
+          codeEditor.setValue(value);
           textVersion++;
         }
       } catch (readError) {
@@ -3172,7 +3273,7 @@ async function configDocument() {
   }, file, readFile, h('label', {
     class: 'wb-document-format'
   }, tr("workbench.yaml.format"), formatControl.el), downloadFile);
-  dialog.body.insertBefore(toolbar, text);
+  dialog.body.insertBefore(toolbar, codeEditor.el);
   const apply = button(tr("workbench.yaml.apply"), action(async () => {
     try {
       const parsed = await parseVisible();
@@ -3199,9 +3300,10 @@ async function configDocument() {
       document: current.model.payload(current.name).document
     });
     if (!stillCurrent() || !dialog.body.isConnected) return;
-    text.value = exported.yaml;
+    codeEditor.setValue(exported.yaml);
     setAttr(text, 'placeholder', '');
-    text.disabled = readFile.disabled = false;
+    codeEditor.setDisabled(false);
+    readFile.disabled = false;
     setActionDisabled(downloadFile, false);
     setActionDisabled(apply, false);
     if (exported.credentials_omitted) {
@@ -3220,9 +3322,11 @@ async function configDocument() {
 }
 async function importStructure() {
   const current = modalTicket();
+  let graphEditor;
   const dialog = openedModal = modal(tr("workbench.schema.importGraph"), {
     dismiss: 'footer',
-    wide: true
+    wide: true,
+    onClose: () => graphEditor?.destroy()
   });
   const example = {
     format: 'sqlseed-schema-graph',
@@ -3242,12 +3346,15 @@ async function importStructure() {
       nullable: false
     }]
   };
-  const text = h('textarea', {
-    class: 'wb-code',
+  graphEditor = createCodeEditor({
+    indentOnTab: false,
+    autoIndentOnEnter: false,
+    language: 'json',
     rows: 10,
-    'aria-label': tr("workbench.graph.json"),
+    ariaLabel: tr("workbench.graph.json"),
     placeholder: tr("workbench.graph.placeholder")
   });
+  const text = graphEditor.textarea;
   const error = h('p', {
     class: 'wb-error',
     role: 'alert'
@@ -3268,7 +3375,7 @@ async function importStructure() {
       try {
         const value = await selected.text();
         if (dialog.body.isConnected) {
-          text.value = value;
+          graphEditor.setValue(value);
         }
       } catch (readError) {
         if (current() && dialog.body.isConnected) setText(error, errorText(readError));
@@ -3277,7 +3384,7 @@ async function importStructure() {
   });
   appendContent(dialog.body, h('p', {}, tr("workbench.graph.importHelp")), h('details', {}, h('summary', {}, tr("workbench.graph.formatHelp")), h('p', {}, tr("workbench.graph.formatDetails")), h('pre', {
     class: 'wb-import-help'
-  }, JSON.stringify(example, null, 2))), text, error);
+  }, JSON.stringify(example, null, 2))), graphEditor.el, error);
   appendContent(dialog.actions, file, button(tr("workbench.graph.template"), () => download('sqlseed-schema-template.json', JSON.stringify(example, null, 2))), button(tr("workbench.graph.selectFile"), () => file.click()), button(tr("workbench.action.cancel"), dialog.close), button(tr("workbench.graph.import"), () => {
     try {
       if (!current()) {

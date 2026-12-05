@@ -6,9 +6,9 @@
 
 - 正式主导航为“工作台 / 配置管理 / 运行记录 / 设置”；连接、首次空状态与切换目标使用同主题弹窗。`connect/wizard/browse/heal/meta` 历史页面保留文件，不在正式 router 中注册或动态加载，旧/未知 hash 回到工作台。
 - 保持清透玻璃 shell 与叶芽表格 SVG logo；一套设计通过共享 tokens 提供浅色/深色两种模式。`style.css` 在 `@layer components` 顶部按序导入 `tokens.css` 与 `components.css`，再引入各专题与页面样式；`workbench.css` 只补组件类，不定义第二套主题、body 或旧 Material 3 覆盖。中英文 UI 均使用随包分发的寒蝉圆黑 400/500，不再限定 CJK 范围；代码、字段标识、YAML、SQL 与路径保留 `--mono`，缺字沿系统字体栈回退。字体来源、转换与 OFL 许可证见 `fonts/chill-round-gothic/README.md`，不得依赖 CDN 或要求系统安装。玻璃作用于网页内部图层，数据区保留稳定阅读底色；固定表头使用当前模式的稳定实色底，减少透明度与不支持模糊时提供实色回退。
-- `theme.js` 在样式加载前恢复外观，`theme-control.js` 复用于正式“设置 → 外观”和样板页头。`light/dark/system` 默认 `light`；`sqlseed.theme.preference` 仅存浏览器本地，同源标签页通过 storage 事件同步，`system` 随系统明暗变化。存储不可用仍允许当前页切换；外观操作不发 AI 或业务请求，不改变生成配置。
+- `theme.js` 在样式加载前恢复外观，正式顶栏的明暗切换与 `theme-control.js` 的三态选择器共用同一主题状态。`light/dark/system` 默认 `light`；`sqlseed.theme.preference` 仅存浏览器本地，同源标签页通过 storage 事件同步，`system` 随系统明暗变化。存储不可用仍允许当前页切换；外观操作不发 AI 或业务请求，不改变生成配置。
 - 组件验收标准见 [清透组件矩阵](../../../../../docs/design-review/glass-workbench/component-standard.md)，Issue #54 规范与待测矩阵见 [Issue #54 补充规范](../../../../../docs/design-review/glass-workbench/issue-54-supplement.md)。新增正式组件复用 `tokens.css` / `components.css` 的文字、材质、选中/错误/危险/焦点 tokens 与共享原语；表名使用 UI 字体，代码与字段标识保留等宽。明暗模式均检查默认、键盘、禁用、错误和窄屏；复选/单选柔边保留形状、标记（含 `:indeterminate`）与独立焦点，fieldset 使用浅容器边缘，禁用输入不保留凸起阴影；下拉箭头复用 `disclosure.css` 的 SVG，不叠加文字或 CSS 边框箭头。图例和节点状态共用 tokens，当前查看外圈保持独立。
-- 可运行对照入口为 `/static/design-system.html`，复用正式 `style.css`、`workbench/ui.js` 与 `js/components/` 组件模块；`design-system.css` 仅承载样板 `.ds-*` 排版，不另定义主题或覆盖共享控件。固定样例不请求业务 API，也不表示真实库状态；新增或修改组件时同步对照与交互验收步骤。
+- 可运行对照入口为 `/static/design-system.html`，通过 `.wb-neutral` 接入 `neutral-components.css` 与 `style.css`、`workbench/ui.js`、`js/components/` 共享组件原语；`design-system.css` 仅承载样板 `.ds-*` 排版，不另定义主题或覆盖共享控件。固定样例不请求业务 API，也不表示真实库状态；新增或修改组件时同步对照与交互验收步骤。
 - 圆体 `@font-face` 使用字体 hhea/Win 度量（116% ascent、28.8% descent、0 line gap），避免 Windows 原生单行 input 按较短 typo 度量裁切 g/j/p/q/y。验收实际输入文字区域、重音和中文，不能仅用外框高或标签间距证明无裁切；字体二进制和已确认字形保持不变。
 - 复用后端、model/session 与图计算；重新设计 presentation 不得退回模拟数据或独立 YAML/表单状态。生成引擎和语言地区属于同一生成配置；连接仅绑定目标。
 - 表单标题提供“数据生成引擎 / Data generation engine”“数据语言与地区 / Data language and region”；保留 SQLite、Mimesis、Faker 等产品名。Locale 影响生成内容的语言与地区格式，不称“默认市场”，也不暗示改变界面语言。
@@ -18,10 +18,11 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| [index.html](index.html)、[style.css](style.css)、[tokens.css](tokens.css)、[components.css](components.css) | 玻璃页面 shell、共享明暗 tokens 与字体声明、基础 CSS 组件原语与布局入口 |
-| [design-system.html](design-system.html)、[design-system.css](design-system.css)、[js/design-system.js](js/design-system.js) | 零构建组件交互样板与回归基准页（固定样例，不调业务 API、不引用 `docs/`） |
-| [js/components/](js/components/) | 共享无构建 ES module UI 原语（`actions.js`、`number-control.js`、`select-all.js`、`disclosure-card.js`、`scroll-activity.js`），禁止 `export ... from` 语法 |
-| [js/theme.js](js/theme.js)、[js/theme-control.js](js/theme-control.js) | 浏览器外观偏好、系统跟随及共享外观选择器 |
+| [index.html](index.html)、[style.css](style.css)、[tokens.css](tokens.css)、[components.css](components.css)、[neutral-components.css](neutral-components.css) | 玻璃页面 shell、共享明暗 tokens 与字体声明、基础 CSS 组件原语及 `.wb-neutral` 中性共享组件层 |
+| [design-system.html](design-system.html)、[design-system.css](design-system.css)、[js/design-system.js](js/design-system.js) | 中性零构建共享 UI 组件库与交互样板（固定样例，不调业务 API、不引用 `docs/`） |
+| [order-workbench.html](order-workbench.html)、[order-workbench.css](order-workbench.css)、[js/order-workbench.js](js/order-workbench.js)、[js/order-workbench-fixture.js](js/order-workbench-fixture.js) | #52 订单工作台页面实现：复用 `.wb-neutral` 与共享原语提供固定玻璃顶栏、B 版贴附转玻璃操作栏、三层 700ms 独占滚动及非模态字段规则抽屉 |
+| [js/components/](js/components/) | 共享无构建 ES module UI 原语（`actions.js`、`number-control.js`、`select-all.js`、`disclosure-card.js`、`scroll-activity.js`、`glass-drawer.js`），禁止 `export ... from` 语法 |
+| [js/theme.js](js/theme.js)、[js/theme-preview.js](js/theme-preview.js)、[js/theme-control.js](js/theme-control.js) | 浏览器外观偏好、`?theme=light\|dark` 首绘预览、系统跟随及共享外观选择器 |
 | [js/generation-defaults.js](js/generation-defaults.js)、[js/generation-defaults-control.js](js/generation-defaults-control.js) | 仅用于新配置的五项浏览器偏好及其校验 |
 | [js/app.js](js/app.js)、[js/api.js](js/api.js) | hash router、HTTP/DOM helpers、共享连接 `store` 与恢复 |
 | [js/pages/](js/pages/) | 正式 workbench/configs/runs/settings；connect/wizard/browse/heal/meta 为历史模块，不由 router 加载 |
@@ -80,7 +81,7 @@
 - `preview.js` 的范围/行数仅属只读预览状态，不能改变正式生成数或勾选；关闭、改配置和过期响应不能重开结果。结果缺少的自增/默认值/计算字段按结构和当前规则解释，不虚构 ID；缺少关联样例保留具体问题和空表标签。
 - 预览缓存必须同时匹配 model、epoch 和 count，保留完整 ok/preview_complete/issues。结果接收与视图生命周期分开：在途离开/重入/remount或关闭批量窗口后，有效结果可在当前匹配的表内显示，但不能重开旧窗口或覆盖新的配置/无效输入。重建预览控件也须接入全局操作门禁。
 - 当前范围因能力限制无法生成新样例时直接解释，不把空结果当成渲染故障或要求反复重试；保留其他表已有的真实样例及只读“查看当前数据”入口。数据库现有记录与临时预览始终分开，不借现有数据冒充本次生成结果。
-- `preview.js` 重新预览保留上次 DOM、选中表和滚动；状态标明旧结果，失败保留旧结果。`preview.css` 只提供首载占位和状态高度。使用当前行为回归与实际浏览器尺寸核验，不能把历史测试数当成本轮验收。
+- `preview.js` 重新预览保留上次 DOM、选中表和滚动；状态标明旧结果，失败保留旧结果。`preview.css` 提供首载占位、状态高度与预览表框；左右边缘仅提示仍可滚动查看的列，保留表格原生滚动与键盘焦点。使用当前行为回归与实际浏览器尺寸核验，不能把历史测试数当成本轮验收。
 - 预览表头使用真实列元数据；就地编辑复用字段规则组件与同一 AI 助手，显式绑定 shownTable/column。批量预览使用同规格宽窗口，明确返回预览/应用并返回预览；内嵌预览仍用抽屉，不叠两个模态。取消保持配置，应用标记旧样例失效。批量标签按 result.order 且保留错误表。预览→AI→设置显式返回通过内存 handoff 携带预览上下文，沿用身份/epoch/schema/lifecycle 守卫，不持久化样例。
 - 预览引用说明只来自完整 schema.edges/nodes，展示成组列及只读外部节点。默认折叠当前表的父来源、子目标和自引用，按表保留展开状态；只有本批次有样例的已选关联表提供本地切换，不发请求、不扩大scope、不宣称不同表样例逐行对应。
 - `workbench/table-data.js` 是工作台与运行记录共享的只读分页面板。运行结果只承诺“数据库当前数据”，不伪称本次新增快照；运行入口按目标匹配连接，后端再次验证。关闭、切运行或离页后丢弃迟到响应。

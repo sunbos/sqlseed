@@ -106,8 +106,14 @@ test('new-generation defaults save locally only and leave AI drafts untouched', 
   assert.equal(t.calls.filter(call => call.method !== 'GET').length, 0);
   count.value = '0'; await count.dispatchEvent('input');
   assert.equal(t.find('保存偏好').disabled, true);
+  const increase = count.parentElement.querySelector('[aria-label="增加默认每表行数"]');
+  await increase.click();
+  assert.equal(count.value, '0');
+  assert.equal(t.find('保存偏好').disabled, true);
   await t.find('恢复默认值').click();
   assert.equal(count.value, '100');
+  await increase.click();
+  assert.equal(count.value, '101');
   assert.match(t.window.localStorage.getItem('sqlseed.generation.defaults.v1'), /250/);
   t.context.unmount();
 });

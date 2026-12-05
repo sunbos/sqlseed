@@ -50,7 +50,10 @@ html input[type=radio]:checked::before { opacity:1; transform:scale(1); }
 
 @media(prefers-reduced-motion:no-preference) {
   .segment-motion[data-segment-slide=true] > .segment-indicator {
-    transition:transform 160ms cubic-bezier(.2,.8,.2,1),width 160ms ease,height 160ms ease;
+    transition:
+      transform var(--wb-motion-selection, 160ms) var(--wb-ease, cubic-bezier(.2,.8,.2,1)),
+      width var(--wb-motion-selection, 160ms) var(--wb-ease, ease),
+      height var(--wb-motion-selection, 160ms) var(--wb-ease, ease);
   }
   html input:is([type=checkbox],[type=radio])::before {
     transition:opacity 130ms ease-out,transform 130ms ease-out;

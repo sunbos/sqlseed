@@ -8,6 +8,13 @@ const outerHeight=node=>{
 export function createPreviewScrollLayout({dialog,results,inline=false}) {
   const {el,body}=dialog;
   let table=null,closed=false,frame=null;
+  function updateHorizontalEdges() {
+    if(closed || !table)return;
+    const {clientWidth,scrollWidth,scrollLeft,parentElement}=table;
+    const overflow=scrollWidth-clientWidth;
+    parentElement.classList.toggle('has-more-left',overflow>1 && scrollLeft>1);
+    parentElement.classList.toggle('has-more-right',overflow-scrollLeft>1);
+  }
   function captureVertical() {
     if(closed || inline || !table || typeof getComputedStyle!=='function')return null;
     // Store one position per table, independent of the current scroll owner.
@@ -22,7 +29,11 @@ export function createPreviewScrollLayout({dialog,results,inline=false}) {
     table.scrollTop=ownScroll?position:0;
   }
   function update(preserve=true) {
-    if(closed || inline || !table || !el.isConnected || typeof getComputedStyle!=='function')return;
+    if(closed || !table || !el.isConnected)return;
+    if(inline || typeof getComputedStyle!=='function') {
+      updateHorizontalEdges();
+      return;
+    }
     const modalStyle=getComputedStyle(el),bodyStyle=getComputedStyle(body),resultStyle=getComputedStyle(results);
     // Use the modal's allowed height, not its current content height, so changing
     // the scroll owner cannot make this measurement oscillate.
@@ -54,24 +65,33 @@ export function createPreviewScrollLayout({dialog,results,inline=false}) {
       // vertical offset across instead of letting the old owner clamp it to 0.
       restoreVertical(position);
     }
+    updateHorizontalEdges();
   }
   function schedule() {
     if(closed || frame!==null)return;
     if(typeof requestAnimationFrame!=='function'){update();return;}
     frame=requestAnimationFrame(()=>{frame=null;update();});
   }
-  const observer=!inline && typeof ResizeObserver!=='undefined'?new ResizeObserver(schedule):null;
+  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(schedule):null;
   function setTable(node) {
     if(closed)return;
-    if(table && table!==node)table.style.maxHeight='';
+    if(table) {
+      table.style.maxHeight='';
+      table.removeEventListener('scroll',updateHorizontalEdges);
+    }
     table=node;
     observer?.disconnect();
-    if(inline) {
-      table?.classList.toggle('wb-preview-long',(table.querySelector('tbody')?.children.length || 0)>10);
-      return;
-    }
     el.classList.remove('wb-preview-table-scroll');
     if(!table)return;
+    table.addEventListener('scroll',updateHorizontalEdges,{passive:true});
+    observer?.observe(table);
+    const data=table.querySelector('table');
+    if(data)observer?.observe(data);
+    if(inline) {
+      table.classList.toggle('wb-preview-long',(table.querySelector('tbody')?.children.length || 0)>10);
+      updateHorizontalEdges();
+      return;
+    }
     // Direct children include status, errors and wrapping table tabs. Observe
     // their actual heights as well as the rows used for the readable minimum.
     for(const node of [el,...el.children,...body.children,table.querySelector('thead'),
@@ -80,14 +100,17 @@ export function createPreviewScrollLayout({dialog,results,inline=false}) {
     }
     update(false);
   }
-  if(!inline)window.addEventListener('resize',schedule);
+  window.addEventListener('resize',schedule);
   function destroy() {
     closed=true;
     observer?.disconnect();
     if(frame!==null)cancelAnimationFrame(frame);
     frame=null;
-    if(!inline)window.removeEventListener('resize',schedule);
-    if(table)table.style.maxHeight='';
+    window.removeEventListener('resize',schedule);
+    if(table) {
+      table.style.maxHeight='';
+      table.removeEventListener('scroll',updateHorizontalEdges);
+    }
     el.classList.remove('wb-preview-table-scroll');
     table=null;
   }

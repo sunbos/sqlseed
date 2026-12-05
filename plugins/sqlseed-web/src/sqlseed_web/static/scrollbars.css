@@ -46,6 +46,7 @@
   .wb-table-data-scroll,
   .run-table-scroll[tabindex="0"],
   .wb-scroll-box[tabindex="0"],
+  .wb-scroll-layer[tabindex="0"],
   .wb-scroll-region[tabindex="0"]
 ):focus-visible {
   outline: 2px solid var(--focus);
@@ -126,6 +127,7 @@
   padding: 2px 8px;
   border-radius: 8px;
   background: transparent;
+  background-clip: padding-box;
   color: var(--muted);
   touch-action: manipulation;
 }
@@ -139,9 +141,17 @@
   cursor: default;
 }
 
-.dropdown-scroll-button:not(:disabled):hover {
-  background: var(--option-hover);
-  color: var(--teal);
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-wb-direct]) .dropdown-scroll-button:not(:disabled):hover {
+    background-color: var(--option-hover);
+    color: var(--teal);
+  }
+}
+
+html:not([data-wb-direct]) .dropdown-scroll-button:not(:disabled):active,
+.dropdown-scroll-button:not(:disabled)[data-wb-pressed] {
+  background-color: var(--control-selected);
+  color: var(--ink);
 }
 
 .dropdown-scroll-button > span {
@@ -217,6 +227,7 @@ html.wb-scroll-locked {
     .wb-table-data-scroll,
     .run-table-scroll[tabindex="0"],
     .wb-scroll-box[tabindex="0"],
+    .wb-scroll-layer[tabindex="0"],
     .wb-scroll-region[tabindex="0"]
   ):focus-visible {
     outline-color: Highlight;

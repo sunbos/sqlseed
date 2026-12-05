@@ -301,13 +301,75 @@ test('derived editing validates references, preserves constraints and excludes s
 
 test('advanced JSON constraints keep invalid text and accept full constraint options', async () => {
   const ui = harness();
+  const input = ui.field('constraints');
+  const code = input.closest('.wb-code-editor');
+  assert.ok(code);
+  assert.equal(code.querySelector('.wb-code-highlight').getAttribute('data-language'), 'json');
+  assert.equal(input.getAttribute('aria-label'), '约束');
+  const press = async (key, modifiers = {}) => {
+    const event = {type: 'keydown', key, ...modifiers, preventDefault() { this.defaultPrevented = true; }};
+    await input.dispatchEvent(event);
+    return Boolean(event.defaultPrevented);
+  };
+  const initial = '{"unique":true}';
+  input.value = initial;
+  input.selectionStart = input.selectionEnd = 0;
+  assert.equal(await press('Tab'), true);
+  assert.equal(input.value, '  ' + initial);
+  assert.equal(input.selectionStart, 2);
+  assert.equal(ui.changes.length, 1, 'one indentation emits one update');
+  assert.equal(await press('Tab', {shiftKey: true}), true);
+  assert.equal(input.value, initial);
+  const help = code.querySelector('.wb-code-tab-help');
+  assert.equal(input.getAttribute('aria-describedby'), help.getAttribute('id'));
+  assert.equal(await press('m', {code: 'KeyM', ctrlKey: true}), true);
+  assert.match(help.textContent, /Tab 移动焦点/);
+  assert.equal(await press('Tab'), false);
+  assert.equal(await press('Tab', {shiftKey: true}), false);
+  assert.equal(input.value, initial);
+  assert.equal(await press('m', {code: 'KeyM', ctrlKey: true}), true);
+  assert.match(help.textContent, /Tab 缩进/);
+  assert.equal(await press('Enter'), false);
   const node = await ui.input('constraints', '{"regex":"^A","max_retries":0,"min_value":2}');
+  assert.equal(code.querySelector('.wb-code-highlight').textContent, node.value);
   assert.deepEqual(ui.changes.at(-1).constraints, {regex: '^A', max_retries: 0, min_value: 2});
   const count = ui.changes.length;
   await ui.input('constraints', '[]');
   assert.equal(node.value, '[]');
   assert.equal(ui.changes.length, count);
   assert.match(String(ui.validity.at(-1)), /JSON 对象/);
+});
+
+test('switching to derived mode requires input without marking pristine fields invalid', async () => {
+  const ui = harness({rule: {generator: 'integer'}});
+  await ui.choose('mode', '派生');
+  const summary = ui.editor.el.querySelector('.wb-editor-error');
+  assert.equal(summary.textContent, '');
+  assert.match(ui.editor.el.querySelector('.wb-editor-derived-hint').textContent, /填写来源字段和派生表达式后即可应用/);
+  assert.ok(ui.validity.at(-1));
+  assert.equal(ui.changes.length, 0);
+  for (const field of ['derive_from', 'expression']) {
+    assert.equal(ui.field(field).getAttribute('aria-invalid'), null);
+  }
+  await ui.field('derive_from').dispatchEvent('blur');
+  assert.equal(ui.field('derive_from').getAttribute('aria-invalid'), 'true');
+  assert.equal(ui.field('expression').getAttribute('aria-invalid'), null);
+  assert.match(summary.textContent, /至少一个来源字段/);
+  await ui.input('derive_from', 'missing');
+  assert.match(summary.textContent, /不存在/);
+  await ui.input('derive_from', 'left');
+  assert.equal(summary.textContent, '');
+  assert.ok(ui.validity.at(-1));
+  await ui.input('expression', 'value');
+  assert.equal(ui.validity.at(-1), null);
+  assert.equal(ui.changes.at(-1).derive_from, 'left');
+  assert.equal(ui.changes.at(-1).expression, 'value');
+});
+
+test('an incomplete imported derived rule reports the missing field immediately', () => {
+  const ui = harness({rule: {derive_from: 'left'}});
+  assert.equal(ui.field('expression').getAttribute('aria-invalid'), 'true');
+  assert.match(ui.editor.el.querySelector('.wb-editor-error').textContent, /请填写派生表达式/);
 });
 
 test('weekday metadata uses semantic controls and retains an explicit selection', async () => {

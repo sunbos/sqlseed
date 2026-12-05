@@ -14,7 +14,7 @@ export function createSegmentIndicator(group, {selected} = {}) {
   const current = selected || (() => buttons.find(button =>
     button.getAttribute('aria-pressed') === 'true' || button.getAttribute('aria-current') === 'step'));
 
-  function update({animate = false, resized = false} = {}) {
+  function update({animate = false} = {}) {
     if (destroyed) return;
     const target = current();
     const bounds = group.getBoundingClientRect();
@@ -33,7 +33,10 @@ export function createSegmentIndicator(group, {selected} = {}) {
       width: box.width,
       height: box.height
     };
-    if (!resized && geometry && Object.keys(next).every(key => next[key] === geometry[key])) return;
+    if (geometry && Object.keys(next).every(key => next[key] === geometry[key])) {
+      if (preference?.matches) group.dataset.segmentSlide = 'false';
+      return;
+    }
     // CSS transitions continue from their current painted position on reversal.
     // Resizing, restoring a hidden group and first layout align immediately.
     group.dataset.segmentSlide = String(Boolean(animate && !preference?.matches &&
@@ -45,7 +48,7 @@ export function createSegmentIndicator(group, {selected} = {}) {
     group.dataset.segmentReady = '';
     geometry = next;
   }
-  const align = () => update({resized: true});
+  const align = () => update();
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
   resize?.observe(group);
   buttons.forEach(button => resize?.observe(button));

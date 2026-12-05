@@ -76,9 +76,11 @@ test('all component modules and ui.js re-exports link via native ESM with expect
     const ui = load(path.join(root, 'js/workbench/ui.js'));
     await ui.link((specifier, parent) => load(path.resolve(path.dirname(parent.identifier), specifier)));
     const expected = [
-      'icon', 'button', 'createActionGroup', 'pairedActions', 'modal',
+      'icon', 'brandMark', 'button', 'createActionGroup', 'pairedActions', 'modal', 'trackPressState',
       'guardNumberWheel', 'createNumberControl', 'createSelectAllController',
-      'createDisclosureCard', 'trackScrollActivity', 'download', 'valueText'
+      'createDisclosureCard', 'renderHighlightedCode', 'createCodeEditor', 'createSearchControl',
+      'trackScrollActivity', 'createExclusiveScrollTracker',
+      'trackStickyOverlap', 'createGlassDrawer', 'download', 'valueText'
     ];
     const exported = Object.keys(ui.namespace);
     console.log(JSON.stringify({exported, expected}));
@@ -411,6 +413,80 @@ test('trackScrollActivity throttles data-scrolling, clears after 650ms idle, res
   assert.equal(media.listeners.get('change')?.size ?? 0, 0);
 });
 
+test('createExclusiveScrollTracker emphasizes only the active layer and clears after 700ms idle', async () => {
+  const {document, window, media} = domWithFocus({reducedMotion: false});
+  const timers = fakeTimers();
+  const sa = loadFrontend('components/scroll-activity.js', {document, window, ...timers});
+  const root = document.createElement('div');
+  const orders = document.createElement('section');
+  const json = document.createElement('pre');
+  document.body.append(root, orders, json);
+
+  const exclusive = sa.createExclusiveScrollTracker([
+    {name: 'page', target: window, element: document.documentElement},
+    {name: 'orders', target: orders},
+    {name: 'json', target: json}
+  ], {root, idleMs: 700});
+
+  await orders.dispatchEvent('scroll');
+  assert.equal(root.getAttribute('data-scroll-active'), 'orders');
+  assert.equal(orders.getAttribute('data-scrolling'), 'true');
+  assert.equal(json.getAttribute('data-scrolling'), null);
+  assert.equal(document.documentElement.getAttribute('data-scrolling'), null);
+  assert.equal([...timers.active.values()][0].delay, 700);
+
+  await json.dispatchEvent('scroll');
+  assert.equal(root.getAttribute('data-scroll-active'), 'json');
+  assert.equal(json.getAttribute('data-scrolling'), 'true');
+  assert.equal(orders.getAttribute('data-scrolling'), null);
+
+  timers.runAll();
+  assert.equal(root.getAttribute('data-scroll-active'), null);
+  assert.equal(json.getAttribute('data-scrolling'), null);
+
+  await window.dispatchEvent('scroll');
+  assert.equal(root.getAttribute('data-scroll-active'), 'page');
+  assert.equal(document.documentElement.getAttribute('data-scrolling'), 'true');
+  media.matches = true;
+  await media.dispatchEvent('change');
+  assert.equal(root.getAttribute('data-scroll-active'), null);
+  assert.equal(document.documentElement.getAttribute('data-scrolling'), null);
+
+  exclusive.destroy();
+  assert.equal(orders.listeners.get('scroll')?.size ?? 0, 0);
+  assert.equal(json.listeners.get('scroll')?.size ?? 0, 0);
+});
+
+test('workbench scroll feedback follows the live rule list and JSON editor exclusively', async () => {
+  const {harness} = require('./workbench_harness.cjs');
+  const timers = fakeTimers();
+  const ui = harness({timers});
+  await ui.mount();
+  const table = ui.root().querySelector('.wb-rules-scroll');
+  assert.ok(table.querySelector('.wb-sticky-bar'));
+  await ui.openRule('metadata');
+  const code = ui.field('schema');
+  const scroll = target => ui.document.dispatchEvent({type:'scroll', target});
+  await scroll(ui.document);
+  assert.equal(ui.document.body.getAttribute('data-scroll-active'), 'page');
+  assert.equal(ui.document.documentElement.getAttribute('data-scrolling'), 'true');
+  await scroll(table);
+  assert.equal(ui.document.body.getAttribute('data-scroll-active'), 'orders');
+  assert.equal(table.getAttribute('data-scrolling'), 'true');
+  assert.equal(ui.document.documentElement.getAttribute('data-scrolling'), null);
+  await scroll(code);
+  assert.equal(ui.document.body.getAttribute('data-scroll-active'), 'json');
+  assert.equal(code.getAttribute('data-scrolling'), 'true');
+  assert.equal(table.getAttribute('data-scrolling'), null);
+  timers.runAll();
+  assert.equal(code.getAttribute('data-scrolling'), null);
+  assert.equal(ui.document.body.getAttribute('data-scroll-active'), null);
+  await scroll(code);
+  ui.leave();
+  assert.equal(code.getAttribute('data-scrolling'), null);
+  assert.equal(ui.document.listeners.get('scroll').size, 0);
+});
+
 test('editor and generation-defaults-control guard focused wheel events and badInput without mutating drafts', async () => {
   const {document, window} = domWithFocus();
   const labels = loadFrontend('labels.js', {document, window});
@@ -616,4 +692,447 @@ test('workbench generationCountControl attaches wheel guard and cleans up on unm
   assert.equal(input.listeners.get('wheel')?.size ?? 0, 1);
   ui.leave();
   assert.equal(input.listeners.get('wheel')?.size ?? 0, 0);
+});
+
+test('createGlassDrawer handles tabs, ArrowLeft resize, and focus restoration cleanly', async () => {
+  const {document, window} = domWithFocus();
+  const baseCreate = document.createElement.bind(document);
+  document.createElement = tag => {
+    const el = baseCreate(tag);
+    el.clientWidth = 1080;
+    el.clientHeight = 320;
+    el.scrollHeight = 320;
+    const styleStore = {};
+    el.style = {
+      setProperty: (k, v) => { styleStore[k] = String(v); },
+      getPropertyValue: k => styleStore[k] ?? ''
+    };
+    el.getBoundingClientRect = () => ({
+      width: Number.parseFloat(el.style.getPropertyValue('--panel-width') || '484'),
+      top: 0,
+      bottom: 320
+    });
+    el.toggleAttribute = (n, f) => (f ? el.setAttribute(n, '') : el.removeAttribute(n));
+    Object.defineProperty(el, 'inert', {
+      get: () => el.getAttribute('inert') !== null,
+      set: v => (v ? el.setAttribute('inert', '') : el.removeAttribute('inert'))
+    });
+    Object.defineProperty(el, 'hidden', {
+      get: () => el.getAttribute('hidden') !== null,
+      set: v => (v ? el.setAttribute('hidden', '') : el.removeAttribute('hidden'))
+    });
+    return el;
+  };
+  const ui = loadFrontend('workbench/ui.js', {document, window, innerWidth: 1440});
+  const opener = ui.h('button', {}, 'open');
+  document.body.append(opener);
+
+  const infoNode = ui.h('p', {}, 'info body');
+  const rulesNode = ui.h('p', {}, 'rules body');
+  const drawer = ui.createGlassDrawer({
+    id: 'test-drawer',
+    initialTab: 'rules',
+    tabs: [
+      {id: 'info', label: '信息', content: infoNode},
+      {id: 'rules', label: '规则', content: rulesNode}
+    ]
+  });
+  document.body.append(drawer.el);
+  assert.equal(drawer.isOpen(), false);
+  drawer.open(opener);
+  assert.equal(drawer.isOpen(), true);
+  assert.equal(document.activeElement, drawer.closeBtn);
+
+  drawer.selectTab('info');
+  assert.equal(drawer.getActiveTab(), 'info');
+  assert.equal(drawer.getPanel('info').hidden, false);
+  assert.equal(drawer.getPanel('rules').hidden, true);
+
+  const beforeWidth = Number.parseFloat(drawer.el.style.getPropertyValue('--panel-width'));
+  await drawer.gripEl.dispatchEvent({type: 'keydown', key: 'ArrowLeft'});
+  const afterWidth = Number.parseFloat(drawer.el.style.getPropertyValue('--panel-width'));
+  assert.equal(afterWidth, beforeWidth + 24);
+
+  drawer.close({restoreFocus: true});
+  assert.equal(drawer.isOpen(), false);
+  assert.equal(document.activeElement, opener);
+  drawer.destroy();
+});
+
+test('trackStickyOverlap toggles data-overlap only when scrolled content crosses sticky bar', async () => {
+  const {document, window} = domWithFocus();
+  const baseCreate = document.createElement.bind(document);
+  document.createElement = tag => {
+    const el = baseCreate(tag);
+    el.offsetHeight = 58;
+    el.clientWidth = 760;
+    el.scrollTop = 0;
+    el.style = {setProperty: () => {}};
+    el.toggleAttribute = (n, f) => (f ? el.setAttribute(n, '') : el.removeAttribute(n));
+    return el;
+  };
+  const ui = loadFrontend('workbench/ui.js', {document, window});
+  const bar = ui.h('div', {class: 'bar'});
+  bar.getBoundingClientRect = () => ({top: 0, bottom: 60});
+  const row = ui.h('tr', {});
+  row.getBoundingClientRect = () => ({top: 100, bottom: 140});
+  const viewport = ui.h('div', {}, bar, ui.h('table', {}, ui.h('tbody', {}, row)));
+
+  const tracker = ui.trackStickyOverlap({viewport, bar});
+  assert.equal(viewport.getAttribute('data-overlap'), null);
+
+  viewport.scrollTop = 48;
+  row.getBoundingClientRect = () => ({top: 40, bottom: 80});
+  await viewport.dispatchEvent('scroll');
+  assert.equal(viewport.getAttribute('data-overlap'), '');
+
+  viewport.scrollTop = 0;
+  row.getBoundingClientRect = () => ({top: 100, bottom: 140});
+  await viewport.dispatchEvent('scroll');
+  assert.equal(viewport.getAttribute('data-overlap'), null);
+  tracker.destroy();
+});
+
+test('trackPressState clears data-wb-pressed when elementFromPoint returns null and cleans up listeners', async () => {
+  const {document, window} = domWithFocus();
+  const baseCreate = document.createElement.bind(document);
+  document.createElement = tag => {
+    const el = baseCreate(tag);
+    el.toggleAttribute = (name, force) => {
+      const on = force === undefined ? el.getAttribute(name) === null : Boolean(force);
+      if (on) el.setAttribute(name, '');
+      else el.removeAttribute(name);
+      return on;
+    };
+    return el;
+  };
+  document.documentElement.toggleAttribute = (name, force) => {
+    const on = force === undefined ? document.documentElement.getAttribute(name) === null : Boolean(force);
+    if (on) document.documentElement.setAttribute(name, '');
+    else document.documentElement.removeAttribute(name);
+    return on;
+  };
+
+  let hitTarget = null;
+  document.elementFromPoint = () => hitTarget;
+
+  const actions = loadFrontend('components/actions.js', {document, window});
+  const btn = document.createElement('button');
+  const inner = document.createElement('span');
+  const outside = document.createElement('div');
+  btn.append(inner);
+  document.body.append(btn, outside);
+
+  const tracker = actions.trackPressState({document, window});
+
+  // Touch pointerdown marks direct mode and sets data-wb-pressed on enclosing button.
+  hitTarget = inner;
+  await document.dispatchEvent({
+    type: 'pointerdown',
+    isPrimary: true,
+    button: 0,
+    pointerType: 'touch',
+    pointerId: 7,
+    target: inner
+  });
+  assert.equal(document.documentElement.getAttribute('data-wb-direct'), '');
+  assert.equal(btn.getAttribute('data-wb-pressed'), '');
+
+  // Pointer moves outside viewport -> elementFromPoint returns null: must not throw and must clear pressed state.
+  hitTarget = null;
+  await document.dispatchEvent({
+    type: 'pointermove',
+    pointerType: 'touch',
+    pointerId: 7,
+    clientX: -10,
+    clientY: -10
+  });
+  assert.equal(btn.getAttribute('data-wb-pressed'), null);
+
+  // Moving back over the control restores data-wb-pressed, then moving over sibling clears it.
+  hitTarget = btn;
+  await document.dispatchEvent({
+    type: 'pointermove',
+    pointerType: 'touch',
+    pointerId: 7,
+    clientX: 12,
+    clientY: 12
+  });
+  assert.equal(btn.getAttribute('data-wb-pressed'), '');
+
+  hitTarget = outside;
+  await document.dispatchEvent({
+    type: 'pointermove',
+    pointerType: 'touch',
+    pointerId: 7,
+    clientX: 200,
+    clientY: 200
+  });
+  assert.equal(btn.getAttribute('data-wb-pressed'), null);
+
+  // Mouse pointermove clears direct-touch flag; pointerup clears contact.
+  hitTarget = btn;
+  await document.dispatchEvent({
+    type: 'pointermove',
+    pointerType: 'touch',
+    pointerId: 7,
+    clientX: 12,
+    clientY: 12
+  });
+  assert.equal(btn.getAttribute('data-wb-pressed'), '');
+  await document.dispatchEvent({type: 'pointermove', pointerType: 'mouse', pointerId: 1});
+  assert.equal(document.documentElement.getAttribute('data-wb-direct'), null);
+  await document.dispatchEvent({type: 'pointerup', pointerId: 7});
+  assert.equal(btn.getAttribute('data-wb-pressed'), null);
+
+  // Re-press then destroy clears state and detaches listeners.
+  await document.dispatchEvent({
+    type: 'pointerdown',
+    isPrimary: true,
+    button: 0,
+    pointerType: 'pen',
+    pointerId: 9,
+    target: btn
+  });
+  assert.equal(btn.getAttribute('data-wb-pressed'), '');
+  tracker.destroy();
+  assert.equal(btn.getAttribute('data-wb-pressed'), null);
+  assert.equal(document.documentElement.getAttribute('data-wb-direct'), null);
+  for (const name of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+    assert.equal(document.listeners.get(name)?.size ?? 0, 0);
+  }
+  for (const name of ['blur', 'pagehide']) {
+    assert.equal(window.listeners.get(name)?.size ?? 0, 0);
+  }
+});
+
+test('renderHighlightedCode and disclosure code header preserve raw pre textContent', async () => {
+  const { document } = domWithFocus();
+  const timers = fakeTimers();
+  const copied = [];
+  const navigator = {
+    clipboard: { writeText: async text => { copied.push(text); } }
+  };
+  const codeMod = loadFrontend('components/code-editor.js', {
+    document, navigator, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout
+  });
+  const yamlSample = [
+    '# schema config',
+    'provider: faker',
+    'seed: 42',
+    'enabled: true',
+    'tables:',
+    '  - name: users'
+  ].join('\n');
+  const yamlTokens = codeMod.tokenizeCode(yamlSample, 'auto');
+  assert.equal(yamlTokens.language, 'yaml');
+  assert.equal(yamlTokens.lines[0][0].type, 'comment');
+  assert.equal(yamlTokens.lines[1][0].type, 'key');
+  assert.equal(yamlTokens.lines[2].at(-1).type, 'number');
+  assert.equal(yamlTokens.lines[3].at(-1).type, 'bool');
+  assert.equal(yamlTokens.lines[5].find(t => t.text === '- ')?.type, 'punct');
+
+  const pre = document.createElement('pre');
+  const detectedJson = codeMod.renderHighlightedCode(pre, '{\n  "count": 10,\n  "active": false\n}');
+  assert.equal(detectedJson, 'json');
+  assert.equal(pre.getAttribute('data-language'), 'json');
+  assert.equal(pre.textContent, '{\n  "count": 10,\n  "active": false\n}');
+  assert.ok(pre.querySelectorAll('.wb-tok-key').length >= 2);
+  assert.ok(pre.querySelector('.wb-tok-number'));
+  assert.ok(pre.querySelector('.wb-tok-bool'));
+
+  const disclosureMod = loadFrontend('components/disclosure-card.js', {
+    document, navigator, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout
+  });
+  const card = disclosureMod.createDisclosureCard({
+    title: '配置文件',
+    content: yamlSample
+  });
+  assert.ok(card.el.querySelector('.wb-disclosure-code-head'));
+  assert.equal(card.pre.textContent, yamlSample);
+  assert.equal(card.pre.getAttribute('data-language'), 'yaml');
+  const copyBtn = card.el.querySelector('.wb-code-tool');
+  assert.ok(copyBtn);
+  assert.equal(copyBtn.tagName, 'BUTTON');
+  await copyBtn.click();
+  assert.deepEqual(copied, [yamlSample]);
+  timers.runAll();
+
+  card.setContent('{"provider": "faker"}');
+  assert.equal(card.pre.getAttribute('data-language'), 'json');
+  assert.equal(card.pre.textContent, '{"provider": "faker"}');
+  card.destroy();
+});
+
+test('large code keeps its complete source and restores highlighting after being shortened', () => {
+  const { document } = domWithFocus();
+  const codeModule = loadFrontend('components/code-editor.js', {document});
+  const code = JSON.stringify({choices: Array.from({length: 70_000}, (_, index) => index)}, null, 2);
+  const editor = codeModule.createCodeEditor({value: code, language: 'json'});
+  const highlight = editor.el.querySelector('.wb-code-highlight');
+  assert.equal(highlight.textContent, code);
+  assert.equal(editor.getValue(), code);
+  assert.equal(highlight.getAttribute('data-plain-code'), '');
+  assert.equal(editor.el.querySelector('.wb-code-gutter').hidden, true);
+  editor.setValue('{"choices": [1]}');
+  assert.equal(highlight.getAttribute('data-plain-code'), null);
+  assert.ok(highlight.querySelector('.wb-tok-key'));
+  assert.equal(editor.el.querySelector('.wb-code-gutter').hidden, false);
+  editor.destroy();
+});
+
+test('code tools only show copy feedback after clipboard writes succeed', async () => {
+  const { document } = domWithFocus();
+  const timers = fakeTimers();
+  const navigator = {
+    languages: ['en'],
+    clipboard: {writeText: async () => { throw new Error('Clipboard denied'); }}
+  };
+  const bindings = {document, navigator, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout};
+  const codeEditor = loadFrontend('components/code-editor.js', bindings).createCodeEditor({value: '{}'});
+  const disclosure = loadFrontend('components/disclosure-card.js', bindings)
+    .createDisclosureCard({title: 'Snapshot', code: '{}'});
+  for (const copy of [codeEditor.toolbar.querySelectorAll('button').at(-1), disclosure.el.querySelector('.wb-code-tool')]) {
+    await copy.click();
+    assert.equal(copy.textContent, 'Copy');
+  }
+  assert.equal(timers.active.size, 0);
+  codeEditor.destroy();
+  disclosure.destroy();
+});
+
+test('createCodeEditor supports Tab indent, Shift+Tab outdent, Enter auto-indent, format, copy, and destroy', async () => {
+  const { document } = domWithFocus();
+  const timers = fakeTimers();
+  const copied = [];
+  const navigator = {
+    languages: ['zh-CN'],
+    clipboard: { writeText: async text => { copied.push(text); } }
+  };
+  const codeMod = loadFrontend('components/code-editor.js', {
+    document, navigator, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout
+  });
+  const inputs = [];
+  const editor = codeMod.createCodeEditor({
+    value: 'tables:\n- name: users',
+    language: 'yaml',
+    ariaLabel: 'YAML 代码测试',
+    onInput: val => inputs.push(val)
+  });
+
+  document.body.append(editor.el);
+  assert.equal(editor.el.querySelector('.wb-code-lang').textContent, 'YAML');
+  assert.equal(editor.el.querySelector('.wb-code-cursor').textContent, '行 1, 列 1');
+  assert.equal(editor.el.querySelectorAll('.wb-code-gutter-num').length, 2);
+
+  // Tab indents second line when caret is at start of line 2.
+  editor.textarea.selectionStart = 8;
+  editor.textarea.selectionEnd = 8;
+  await editor.textarea.dispatchEvent({ type: 'keydown', key: 'Tab', shiftKey: false, preventDefault() {} });
+  assert.equal(editor.getValue(), 'tables:\n  - name: users');
+
+  // Enter at end of `tables:` (index 7) auto-indents with 2 spaces.
+  editor.textarea.selectionStart = 7;
+  editor.textarea.selectionEnd = 7;
+  await editor.textarea.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {} });
+  assert.equal(editor.getValue(), 'tables:\n  \n  - name: users');
+  assert.equal(editor.el.querySelectorAll('.wb-code-gutter-num').length, 3);
+  assert.equal(editor.el.querySelector('.wb-code-gutter-num.is-active').textContent, '2');
+
+  // Shift+Tab outdents selected lines.
+  editor.textarea.selectionStart = 0;
+  editor.textarea.selectionEnd = editor.getValue().length;
+  await editor.textarea.dispatchEvent({ type: 'keydown', key: 'Tab', shiftKey: true, preventDefault() {} });
+  assert.equal(editor.getValue(), 'tables:\n\n- name: users');
+  assert.ok(inputs.length >= 3);
+
+  // Format converts leading tabs in YAML to two spaces and warns beforehand.
+  editor.setValue('root:\n\tchild: 1');
+  assert.equal(editor.el.querySelector('.wb-code-status').classList.contains('is-warning'), true);
+  const [formatBtn, copyBtn] = editor.toolbar.querySelectorAll('button');
+  await formatBtn.click();
+  assert.equal(editor.getValue(), 'root:\n  child: 1');
+  assert.equal(editor.el.querySelector('.wb-code-status').classList.contains('is-warning'), false);
+
+  copyBtn.focus();
+  await copyBtn.click();
+  assert.deepEqual(copied, ['root:\n  child: 1']);
+  assert.equal(copyBtn.textContent, '已复制');
+  codeMod.setLanguage('en');
+  assert.equal(copyBtn.textContent, 'Copied');
+  assert.equal(document.activeElement, copyBtn);
+  assert.match(editor.el.querySelector('.wb-code-cursor').textContent, /^Line 1, column 1$/);
+  timers.runAll();
+  assert.equal(copyBtn.textContent, 'Copy');
+
+  editor.destroy();
+  assert.equal(timers.active.size, 0);
+  for (const ev of ['input', 'scroll', 'keydown', 'click', 'keyup', 'select']) {
+    assert.equal(editor.textarea.listeners.get(ev)?.size ?? 0, 0);
+  }
+});
+
+test('createSearchControl toggles clearButton, clears on click and Escape, restores focus, and cleans up', async () => {
+  const { document } = domWithFocus();
+  const ui = loadFrontend('workbench/ui.js', { document });
+  const events = [];
+  let clears = 0;
+  const ctrl = ui.createSearchControl({
+    placeholder: '筛选名称',
+    ariaLabel: '筛选名称',
+    clearLabel: '清空筛选',
+    class: 'custom-search',
+    onInput: v => events.push(['input', v]),
+    onClear: () => { clears += 1; }
+  });
+  document.body.append(ctrl.el);
+
+  assert.equal(ctrl.el.classList.contains('search'), true);
+  assert.equal(ctrl.el.classList.contains('custom-search'), true);
+  assert.equal(ctrl.el.classList.contains('is-filled'), false);
+  assert.equal(ctrl.clearButton.hidden, true);
+  assert.equal(ctrl.input.getAttribute('type'), 'search');
+  assert.equal(ctrl.clearButton.getAttribute('aria-label'), '清空筛选');
+
+  // Typing text exposes clearButton and sets .is-filled.
+  ctrl.input.value = 'orders';
+  await ctrl.input.dispatchEvent('input');
+  assert.equal(ctrl.el.classList.contains('is-filled'), true);
+  assert.equal(ctrl.clearButton.hidden, false);
+  assert.deepEqual(events, [['input', 'orders']]);
+
+  // Clicking clearButton clears text, invokes onClear, notifies input listeners, and restores focus.
+  await ctrl.clearButton.click();
+  assert.equal(ctrl.getValue(), '');
+  assert.equal(ctrl.clearButton.hidden, true);
+  assert.equal(ctrl.el.classList.contains('is-filled'), false);
+  assert.equal(clears, 1);
+  assert.equal(document.activeElement, ctrl.input);
+  assert.equal(events.at(-1)[1], '');
+
+  // Escape key clears non-empty input and stops propagation.
+  ctrl.setValue('users');
+  assert.equal(ctrl.clearButton.hidden, false);
+  let stopped = false;
+  await ctrl.input.dispatchEvent({
+    type: 'keydown',
+    key: 'Escape',
+    preventDefault() {},
+    stopPropagation() { stopped = true; }
+  });
+  assert.equal(stopped, true);
+  assert.equal(ctrl.getValue(), '');
+  assert.equal(ctrl.clearButton.hidden, true);
+  assert.equal(clears, 2);
+
+  // Disabled hides clearButton and preserves disabled state.
+  ctrl.setValue('locked');
+  ctrl.setDisabled(true);
+  assert.equal(ctrl.clearButton.hidden, true);
+  assert.equal(ctrl.el.classList.contains('is-disabled'), true);
+
+  ctrl.destroy();
+  assert.equal(ctrl.input.listeners.get('input')?.size ?? 0, 0);
+  assert.equal(ctrl.input.listeners.get('keydown')?.size ?? 0, 0);
+  assert.equal(ctrl.clearButton.listeners.get('click')?.size ?? 0, 0);
 });

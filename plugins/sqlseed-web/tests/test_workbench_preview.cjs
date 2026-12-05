@@ -84,6 +84,34 @@ test('creates the modal immediately and generates only when its guarded refresh 
   assert.deepEqual(t.resultOptions,[{scope:'current',count:10,table:'orders'}]);
 });
 
+test('the preview steppers respect draft validation and the in-flight database guard',async()=>{
+  const pending=deferred();
+  const t=harness({generate:()=>pending.promise});
+  const increment=t.find('每表增加 1 行预览');
+  const decrement=t.find('每表减少 1 行预览');
+  const controls=t.document.querySelector('.wb-preview-controls');
+  assert.deepEqual(controls.querySelectorAll('button[data-db-action]'),[t.find('重新预览')]);
+  await increment.click();
+  assert.equal(t.count().value,'11');
+  assert.deepEqual(t.changes,[{scope:'current',count:11}]);
+  t.count().value='';
+  await t.count().dispatchEvent('input');
+  await decrement.click();
+  assert.equal(t.count().value,'');
+  assert.equal(t.count().getAttribute('aria-invalid'),'true');
+  t.count().value='11';
+  await t.count().dispatchEvent('input');
+  const refresh=t.component.refresh();
+  assert.equal(increment.disabled,true);
+  assert.equal(decrement.disabled,true);
+  assert.deepEqual(t.requests,[{scope:'current',count:11,table:'orders'}]);
+  pending.resolve({ok:true,samples:{orders:[]},issues:[]});
+  await refresh;
+  assert.equal(increment.disabled,false);
+  assert.equal(decrement.disabled,false);
+  t.component.dialog.close();
+});
+
 test('UI language switches preserve preview rows, count, scroll and request state while translating server issues',async()=>{
   const t=harness({generate:async()=>({ok:false,preview_complete:false,samples:{orders:[{code:'客户原文',amount:7,extra:'姓名'}]},issues:[{
     table:'orders',message:'诊断原文',message_key:'backend.preview_language_test',message_params:{table:'用户表'},severity:'warning',
@@ -453,6 +481,29 @@ test('refresh keeps changed-rule samples visibly stale and blocks column edits u
   await t.component.refresh();
   assert.equal(t.component.getView().stale,false);
   assert.doesNotMatch(t.document.querySelector('.wb-preview-status').textContent,/旧样例/);
+});
+
+test('wide preview edges follow the available columns and clear once all columns fit',async()=>{
+  let width=300;
+  const t=harness({layout:element=>element.classList.contains('wb-preview-scroll')
+    ?{clientWidth:width,scrollWidth:600}:null});
+  await t.component.refresh();
+  const viewport=t.document.querySelector('.wb-preview-scroll');
+  const frame=viewport.parentElement;
+  assert.equal(viewport.getAttribute('tabindex'),'0');
+  assert.equal(frame.classList.contains('wb-preview-frame'),true);
+  assert.equal(frame.classList.contains('has-more-left'),false);
+  assert.equal(frame.classList.contains('has-more-right'),true);
+  viewport.scrollLeft=299.5;
+  await viewport.dispatchEvent('scroll');
+  assert.equal(frame.classList.contains('has-more-left'),true);
+  assert.equal(frame.classList.contains('has-more-right'),false);
+  width=600;
+  viewport.scrollLeft=0;
+  await viewport.dispatchEvent('scroll');
+  assert.equal(frame.classList.contains('has-more-left'),false);
+  assert.equal(frame.classList.contains('has-more-right'),false);
+  t.component.dialog.close();
 });
 
 test('switching tables restores independent scroll positions and clamps after fewer refreshed rows',async()=>{

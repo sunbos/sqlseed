@@ -1,9 +1,10 @@
 /* Shared native disclosures and disclosure cards in product pages and overlays. */
-:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control, .wb-disclosure-card) {
+:is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control, .wb-disclosure-card, .wb-editor-advanced) {
   --disclosure-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary,
+details.wb-editor-advanced > summary,
 details.wb-disclosure-card > summary {
   position: relative;
   display: flex;
@@ -25,16 +26,19 @@ details.wb-disclosure-card > summary {
 }
 
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::marker,
+details.wb-editor-advanced > summary::marker,
 details.wb-disclosure-card > summary::marker {
   content: "";
 }
 
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::-webkit-details-marker,
+details.wb-editor-advanced > summary::-webkit-details-marker,
 details.wb-disclosure-card > summary::-webkit-details-marker {
   display: none;
 }
 
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::after,
+details.wb-editor-advanced > summary::after,
 details.wb-disclosure-card > summary::after,
 .wb-page details.wb-structure-menu[open] > summary::after,
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay, .theme-control, .language-control) .dropdown-btn::after {
@@ -49,6 +53,7 @@ details.wb-disclosure-card > summary::after,
 }
 
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details > summary::after,
+details.wb-editor-advanced > summary::after,
 details.wb-disclosure-card > summary::after {
   position: absolute;
   inset-inline-end: 10px;
@@ -57,6 +62,7 @@ details.wb-disclosure-card > summary::after {
 }
 
 :is(.wb-page, .settings-page, .configs-page, .runs-page, .wb-overlay) details[open] > summary::after,
+details.wb-editor-advanced[open] > summary::after,
 details.wb-disclosure-card[open] > summary::after {
   transform: translateY(-50%) rotate(180deg);
 }

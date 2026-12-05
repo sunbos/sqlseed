@@ -115,12 +115,30 @@ test('polling keeps the current snapshot disclosure, code scroll and focused act
   assert.equal(updated.querySelector('pre').scrollTop, 160);
   assert.equal(updated.querySelector('pre').scrollLeft, 55);
   assert.equal(ui.document.activeElement, updated.querySelector('summary'));
-  assert.notEqual(ui.document.activeElement, previousSummary);
-  assert.equal(ui.document.activeElement.focusOptions.preventScroll, true);
+  assert.equal(updated, snapshot);
+  assert.equal(ui.document.activeElement, previousSummary);
+  const copy = updated.querySelector('.wb-code-tool');
+  copy.focus(); await ui.fire();
+  assert.equal(ui.document.activeElement, copy);
+  assert.equal(updated.querySelector('.wb-code-tool'), copy);
+  assert.ok(copy.isConnected);
   const exported = updated.querySelector('[data-run-focus="export-snapshot"]');
   exported.focus(); await ui.fire();
   assert.equal(ui.document.activeElement.getAttribute('data-run-focus'), 'export-snapshot');
   assert.ok(ui.document.activeElement.isConnected);
+
+  const tableScroll = ui.root().querySelector('.run-table-scroll');
+  tableScroll.scrollLeft = 180;
+  tableScroll.focus();
+  await ui.fire();
+  const updatedTableScroll = ui.root().querySelector('.run-table-scroll');
+  assert.equal(updatedTableScroll.scrollLeft, 180);
+  assert.equal(ui.document.activeElement, updatedTableScroll);
+  assert.equal(updatedTableScroll.focusOptions.preventScroll, true);
+
+  ui.root().querySelector('.run-snapshot').querySelector('pre').focus();
+  await ui.fire();
+  assert.equal(ui.document.activeElement, ui.root().querySelector('.run-snapshot').querySelector('pre'));
   ui.leave();
 });
 

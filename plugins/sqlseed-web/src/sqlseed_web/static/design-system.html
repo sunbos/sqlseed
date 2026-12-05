@@ -3,22 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="sqlseed Web 零构建共享 UI 组件交互样板与验收基准页面">
-  <title>sqlseed · 组件交互样板</title>
+  <meta name="description" content="sqlseed Web 中性共享 UI 组件库与交互样板：固定雾面顶栏、贴附转玻璃操作栏、三层独立滚动、非模态玻璃抽屉与表单控件">
+  <title>sqlseed · 中性组件库</title>
   <script src="/static/js/theme.js"></script>
+  <script src="/static/js/theme-preview.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/neutral-components.css">
   <link rel="stylesheet" href="/static/design-system.css">
 </head>
-<body>
-  <a class="ds-skip-link" href="#design-reference">跳至组件样板内容</a>
-  <header class="top ds-header">
-    <a class="brand ds-brand" href="/#/workbench" aria-label="sqlseed 正式工作台"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="12" width="26" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20h24M11 13v15" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/><path d="M18 13V9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 10C11 10 11 3 11 3c7 0 8 4 7 7Z" fill="currentColor" opacity=".55"/><path d="M18 8c0-6 8-7 8-7 0 6-3 9-8 7Z" fill="currentColor"/></svg>sqlseed</a>
-    <span class="muted">组件交互样板</span>
-    <div class="top-end"><div data-theme-control></div><a class="btn small" href="/#/workbench">进入正式工作台</a></div>
-  </header>
-  <main id="app">
+<body id="design-system" class="wb-neutral ds-shell">
+  <a class="wb-skip-link" href="#design-reference">跳至组件样板内容</a>
+  <div id="glass-nav-root"></div>
+  <main id="app" class="wb-work-area">
     <div id="design-reference" class="page wb-page ds-page" tabindex="-1">
-      <noscript>组件交互样板需要 JavaScript。正式工作台与本页共用同一套组件源码，无业务 API 调用。</noscript>
+      <noscript>中性组件库需要 JavaScript。订单工作台与本组件库共用同一套共享样式与组件源码，无业务 API 调用。</noscript>
     </div>
   </main>
   <script type="module" src="/static/js/design-system.js"></script>

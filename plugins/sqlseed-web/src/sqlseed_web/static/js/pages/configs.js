@@ -1,7 +1,7 @@
 import {tr, t, joinText, formatNumber, formatDate, setText, setAttr, appendContent, replaceContent, errorText} from '../i18n.js';
 import '../i18n/messages/configurations.js';
 import { h, get, api, store, safeTargetLabel } from '../api.js';
-import { button, modal, download, icon } from '../workbench/ui.js';
+import { button, createSearchControl, modal, download, icon } from '../workbench/ui.js';
 import { createSelectAllController } from '../components/select-all.js';
 import { trackScrollActivity } from '../components/scroll-activity.js';
 let root, list, notice, count, search, currentFilter, connectionHint, selectAll, selectAllController, selectionLabel, selectionCount, clearSelection, deleteSelection;
@@ -41,13 +41,14 @@ export function render() {
     role: 'list',
     'aria-label': tr('configurations.saved')
   });
-  search = h('input', {
-    type: 'search',
-    value: '',
-    'aria-label': tr('configurations.search'),
+  search?.destroy();
+  search = createSearchControl({
+    ariaLabel: tr('configurations.search'),
+    clearLabel: tr('common.clearSearch'),
     placeholder: tr('configurations.searchPlaceholder'),
-    oninput: () => {
-      query = search.value;
+    inputAttrs: {id: 'configs-search'},
+    onInput: value => {
+      query = value;
       drawList();
     }
   });
@@ -80,7 +81,7 @@ export function render() {
     isDisabled: () => loading || bulkPending,
     onChange: () => updateSelection()
   });
-  clearSelection = button(tr('configurations.clearSelection'), () => {selected.clear(); updateSelection();}, {small: true});
+  clearSelection = button(tr('configurations.clearSelection'), () => {selected.clear(); updateSelection();}, {small: true, text: true});
   deleteSelection = button(tr('configurations.deleteSelected'), deleteSelectedConfigs, {danger: true, class: 'config-delete', disabled: true});
   root = h('div', {
     class: 'page configs-page'
@@ -93,9 +94,9 @@ export function render() {
   }, workbenchLink(tr('configurations.import'), 'new=1&import=1', false, 'upload'), workbenchLink(tr('configurations.new'), 'new=1', true))), h('section', {
     class: 'config-toolbar',
     'aria-label': tr('configurations.searchAndFilter')
-  }, h('label', {
+  }, h('div', {
     class: 'config-search'
-  }, h('span', {}, tr('configurations.search')), search), h('div', {
+  }, h('label', {for: 'configs-search'}, tr('configurations.search')), search.el), h('div', {
     class: 'config-scope'
   }, h('label', {
     class: 'config-filter'
@@ -114,6 +115,8 @@ export function mount() {
 export function unmount() {
   version++;
   sequence++;
+  search?.destroy();
+  search = null;
   selectAllController?.destroy();
   selectAllController = null;
   dialog?.close();
@@ -254,7 +257,7 @@ function drawList() {
       class: 'config-card-actions',
       role: 'group',
       'aria-label': tr('configurations.recordActions', {name: record.name})
-    }, workbenchLink(tr('configurations.open'), `draft=${encodeURIComponent(record.id)}`), button(tr('configurations.copy'), () => editName(record, true), {'data-config-mutation': true}), button(tr('configurations.rename'), () => editName(record, false), {'data-config-mutation': true}), button(tr('configurations.export'), () => exportConfig(record), {
+    }, workbenchLink(tr('configurations.open'), `draft=${encodeURIComponent(record.id)}`), button(tr('configurations.copy'), () => editName(record, true), {text: true, 'data-config-mutation': true}), button(tr('configurations.rename'), () => editName(record, false), {text: true, 'data-config-mutation': true}), button(tr('configurations.export'), () => exportConfig(record), {
       glyph: 'download'
     }), button(tr('configurations.delete'), () => deleteConfig(record), {
       danger: true, class: 'config-delete', 'data-config-mutation': true

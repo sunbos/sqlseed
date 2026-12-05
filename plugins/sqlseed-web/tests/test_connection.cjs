@@ -115,7 +115,14 @@ test('PostgreSQL validation identifies missing fields and an invalid port and re
   port.value = '70000'; await ui.buttons('连接数据库')[0].click();
   assert.equal(port.getAttribute('aria-invalid'), 'true');
   assert.match(ui.document.getElementById(port.getAttribute('aria-describedby')).textContent, /1 到 65535/);
+  const decrease = ui.document.querySelector('[aria-label="减少端口"]');
+  const increase = ui.document.querySelector('[aria-label="增加端口"]');
+  await decrease.click();
+  assert.equal(port.value, '70000');
+  assert.equal(port.getAttribute('aria-invalid'), 'true');
   port.value = '5432'; await port.dispatchEvent('input');
+  await increase.click();
+  assert.equal(port.value, '5433');
   assert.equal(port.getAttribute('aria-invalid'), null);
   assert.equal(ui.document.querySelector('.connection-error').textContent, '');
   assert.equal(ui.requests.some(request => request.method === 'POST'), false);
@@ -332,6 +339,32 @@ test('nonempty directory results do not append a literal null node and selecting
   await ui.buttons('demo.db')[0].click();
   assert.equal(ui.document.querySelector('[name="db_path"]').value, '/temporary/demo.db');
   assert.equal(browser.hidden, true);
+});
+
+test('Go and parent keep the path toolbar and previous directory on screen until the requested directory is ready', async () => {
+  const child=deferred(), up=deferred();
+  const initial={path:'/temporary',parent:null,entries:[{name:'child',path:'/temporary/child',is_dir:true}]};
+  const ui=harness({browse:url => url.includes('%2Fchild') ? child.promise : url.includes('?') ? up.promise : initial});
+  await flush(); await ui.buttons('选择文件')[0].click();
+  const browser=ui.document.querySelector('.connection-browser');
+  const input=browser.querySelector('.connection-file-path').querySelector('input');
+  const go=ui.buttons('转到')[0], parent=ui.buttons('上一级')[0];
+  input.value='/temporary/child';
+  const going=go.click(); await flush();
+  assert.equal(browser.querySelector('input') === input, true);
+  assert.equal(ui.buttons('child').length, 1);
+  child.resolve({path:'/temporary/child',parent:'/temporary',entries:[{name:'child.db',path:'/temporary/child/child.db',is_dir:false}]});
+  await going;
+  assert.equal(ui.buttons('转到')[0] === go, true);
+  assert.equal(ui.buttons('上一级')[0] === parent, true);
+  const returning=parent.click(); await flush();
+  assert.equal(browser.querySelector('input') === input, true);
+  assert.equal(ui.buttons('child.db').length, 1);
+  up.resolve(initial); await returning;
+  assert.equal(input.value, '/temporary');
+  assert.equal(ui.buttons('child').length, 1);
+  assert.equal(parent.disabled, true);
+  ui.dialog.close();
 });
 
 test('adding a connection has operation-specific feedback and guards every action during the request', async () => {

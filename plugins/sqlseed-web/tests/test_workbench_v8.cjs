@@ -39,6 +39,45 @@ test('rule drawer applies atomically and cancel leaves the document unchanged', 
   assert.equal(ui.modelState().document.tables.length, 0);
 });
 
+test('the field rule drawer keeps the workspace operable and drops drafts when changing tables', async () => {
+  const ui = harness(); await ui.mount();
+  const before = plain(ui.modelState().rule('users', 'amount'));
+  const drawer = await ui.openRule('amount');
+  assert.ok(drawer.classList.contains('wb-glass-drawer'));
+  assert.equal(drawer.getAttribute('aria-modal'), 'false');
+  assert.equal(drawer.querySelector('[data-close-drawer]'), null);
+  assert.equal(ui.document.activeElement, drawer.querySelector('h2'));
+  assert.ok(!ui.root().inert);
+  await ui.edit('max_value', '44');
+  await ui.root().querySelector('[data-table="orders"]').querySelector('.wb-table-name').click();
+  assert.equal(ui.document.querySelector('.drawer'), null);
+  assert.equal(ui.modelState().view.table, 'orders');
+  assert.deepEqual(plain(ui.modelState().rule('users', 'amount')), before);
+  ui.leave();
+});
+
+test('Escape dismisses the connection dialog before the field draft', async () => {
+  const ui = harness();
+  const app = ui.document.createElement('main');
+  app.setAttribute('id', 'app');
+  ui.document.body.append(app);
+  ui.routes.set('/api/connections', () => ({connections: []}));
+  await ui.mount();
+  app.append(ui.root());
+  const drawer = await ui.openRule('amount');
+  const input = await ui.edit('max_value', '44');
+  await vm.runInContext('openConnectionDialog()', ui.context);
+  assert.equal(app.inert, true);
+  assert.ok(ui.document.querySelector('.connection-modal'));
+  await ui.document.dispatchEvent({type:'keydown', key:'Escape'});
+  assert.equal(ui.document.querySelector('.connection-modal'), null);
+  assert.equal(ui.document.querySelector('.drawer'), drawer);
+  assert.equal(input.value, '44');
+  await ui.document.dispatchEvent({type:'keydown', key:'Escape'});
+  assert.equal(ui.document.querySelector('.drawer'), null);
+  ui.leave();
+});
+
 test('invalid drawer input blocks Apply, but Cancel does not trap table navigation', async () => {
   const ui = harness(); await ui.mount(); await ui.openRule('metadata');
   assert.ok(ui.document.querySelector('.drawer'));

@@ -1,0 +1,559 @@
+@layer components {
+  /* Order Workbench page layout, catalog, and orders table rules built on neutral-components.css. */
+
+  #order-workbench .wb-layout {
+    display: grid;
+    grid-template-columns: 219px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  #order-workbench .wb-catalog {
+    background: var(--shell-surface);
+    background-clip: padding-box;
+    border: 1px solid var(--rest-edge);
+    border-radius: var(--wb-rail-radius);
+    padding: 23px 12px 14px;
+    color: var(--ink);
+    box-shadow: none;
+  }
+
+  @media (min-width: 700px) {
+    #order-workbench .wb-catalog {
+      position: sticky;
+      top: calc(var(--bar-bottom) + 12px);
+    }
+  }
+
+  #order-workbench .wb-catalog h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 11px 15px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  #order-workbench .wb-catalog h2 span {
+    font: 12px/1.4 var(--wb-code);
+    color: var(--quiet);
+  }
+
+  #order-workbench .wb-catalog-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    min-height: var(--wb-control-height);
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    background-clip: padding-box;
+    --wb-state-radius: calc(var(--control-radius) - var(--wb-edge-width));
+    text-align: left;
+  }
+
+  #order-workbench .wb-catalog .wb-item[aria-current] {
+    background-color: var(--wb-nav-active-bg);
+    border-color: var(--wb-nav-active-edge);
+    box-shadow: var(--wb-nav-active-shadow);
+    color: var(--active-label);
+    font-weight: 500;
+  }
+
+  #order-workbench .wb-catalog-row .table-tick {
+    margin-left: auto;
+    color: inherit;
+  }
+
+  #order-workbench .wb-scope-note {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    margin: 16px 7px 0;
+    padding: 15px 2px 1px;
+    border-top: 1px solid var(--divider);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  #order-workbench .wb-scope-note small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--quiet);
+  }
+
+  #order-workbench .wb-sheet {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    background: transparent;
+    padding: 6px 0 0;
+  }
+
+  #order-workbench .wb-table-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 0;
+    padding: 0 0 18px;
+  }
+
+  #order-workbench .wb-crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+
+  #order-workbench .wb-crumb .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  #order-workbench .wb-crumb span {
+    opacity: 0.58;
+  }
+
+  #order-workbench .wb-table-heading h1 {
+    margin: 5px 0 0;
+    font-family: var(--wb-ui);
+    font-size: clamp(34px, 3.6vw, 47px);
+    font-weight: 500;
+    line-height: 1.09;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+  }
+
+  #order-workbench .wb-table-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-top: 8px;
+    color: var(--quiet);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #order-workbench .wb-table-meta i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--quiet);
+  }
+
+  #order-workbench .wb-table-meta output {
+    color: var(--ink);
+  }
+
+  #order-workbench .wb-head-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #order-workbench .wb-orders-viewport {
+    position: relative;
+    height: clamp(330px, 50dvh, 460px);
+    overflow: auto;
+    scroll-padding-block-start: 116px;
+    padding-bottom: calc(16px + 2 * var(--wb-orders-bar-height, 60px));
+    overscroll-behavior-y: contain;
+  }
+
+  #order-workbench .wb-bar-inputs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px clamp(12px, 2.5vw, 24px);
+    min-width: 0;
+  }
+
+  #order-workbench .wb-bar-field {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    gap: 0 6px;
+    min-width: 0;
+  }
+
+  #order-workbench .wb-bar-field > label {
+    color: var(--quiet);
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  #order-workbench .wb-bar-field small {
+    color: var(--quiet);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  #order-workbench #count-error {
+    grid-column: 1 / -1;
+    color: var(--wb-error);
+    margin-top: 3px;
+  }
+
+  #order-workbench #count-error:empty {
+    display: none;
+  }
+
+  #order-workbench .wb-bar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  #order-workbench .wb-orders-fields {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 16px;
+    padding: 8px 0 0;
+    margin: 8px 0 0;
+    border: 0;
+    border-top: 1px solid var(--divider);
+  }
+
+  #order-workbench .wb-orders-fields legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #order-workbench .wb-check-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  #order-workbench .wb-check-row.wb-parent {
+    font-weight: 500;
+  }
+
+  #order-workbench .wb-check-row.wb-unavailable {
+    cursor: default;
+    color: var(--quiet);
+  }
+
+  #order-workbench .wb-check-row.wb-unavailable span {
+    font-size: 12px;
+  }
+
+  #order-workbench .wb-orders-table-wrap {
+    margin: 0 0 16px;
+  }
+
+  #order-workbench .wb-orders-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    font: 14px/1.35 var(--wb-code);
+    white-space: nowrap;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  #order-workbench .wb-orders-table th,
+  #order-workbench .wb-orders-table td {
+    text-align: left;
+    height: 41px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--fine);
+  }
+
+  #order-workbench .wb-orders-table td.ui-col {
+    font-family: var(--wb-ui);
+  }
+
+  #order-workbench .wb-orders-table th.money,
+  #order-workbench .wb-orders-table td.money {
+    text-align: right;
+  }
+
+  #order-workbench .wb-orders-table .row-number {
+    width: 42px;
+    color: var(--quiet);
+  }
+
+  #order-workbench .wb-orders-table td.row-number {
+    font-size: 12px;
+  }
+
+  #order-workbench .wb-col-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 7px;
+    padding: 5px 6px;
+    margin-inline: -6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  #order-workbench .wb-col-trigger[aria-expanded='true'] {
+    color: var(--ink);
+    background: var(--selection);
+  }
+
+  #order-workbench .wb-col-trigger .icon {
+    width: 13px;
+    height: 13px;
+    color: var(--quiet);
+  }
+
+  #order-workbench .wb-orders-empty {
+    margin: 12px 0;
+    padding: 28px 16px;
+    border-block: 1px solid var(--divider);
+    color: var(--quiet);
+    line-height: 1.65;
+  }
+
+  #order-workbench #sample-response {
+    position: sticky;
+    left: 0;
+    width: min(100%, var(--wb-orders-viewport-width, 100%));
+  }
+
+  #order-workbench .wb-orders-viewport:has(.wb-fields-toggle[aria-expanded='true']) #sample-response pre {
+    max-height: 7lh;
+  }
+
+  #order-workbench .wb-guide-facts {
+    margin: 0;
+    padding: 0 14px 4px;
+  }
+
+  #order-workbench .wb-guide-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--divider);
+    font-size: 13px;
+  }
+
+  #order-workbench .wb-guide-facts > div:last-child {
+    border-bottom: 0;
+  }
+
+  #order-workbench .wb-guide-facts dt {
+    color: var(--quiet);
+    flex-shrink: 0;
+  }
+
+  #order-workbench .wb-guide-facts dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  #order-workbench .wb-sheet-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    color: var(--quiet);
+    font-size: 12px;
+  }
+
+  #order-workbench .wb-sheet-foot .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  #order-workbench .wb-route-view {
+    margin: 0 auto;
+    max-width: 740px;
+    padding: 24px 28px;
+    min-width: 0;
+    background: var(--shell-surface);
+    background-clip: padding-box;
+    border: 1px solid var(--rest-edge);
+    border-radius: var(--wb-rail-radius);
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  #order-workbench .wb-route-view h1 {
+    font-size: 32px;
+    margin: 0 0 22px;
+  }
+
+  #order-workbench .wb-route-view h2 {
+    font-size: 18px;
+    margin: 20px 0 8px;
+  }
+
+  #order-workbench .wb-route-view p {
+    color: var(--quiet);
+    margin: 0 0 12px;
+  }
+
+  #order-workbench .wb-route-view .plan-facts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+
+  #order-workbench .wb-route-view > .wb-action.is-quiet {
+    margin-top: 4px;
+  }
+
+  #order-workbench .wb-route-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 16px;
+  }
+
+  @supports (corner-shape: superellipse(1.25)) {
+    #order-workbench .wb-route-view {
+      corner-shape: superellipse(1.25);
+    }
+  }
+
+  @media (forced-colors: active) {
+    #order-workbench .wb-route-view {
+      background: Canvas;
+      color: CanvasText;
+      border-color: CanvasText;
+      box-shadow: none;
+    }
+
+    #order-workbench .wb-catalog .wb-item[aria-current] {
+      background: ButtonFace;
+      color: ButtonText;
+      border-color: Highlight;
+      box-shadow: none;
+    }
+
+    #order-workbench .wb-col-trigger[aria-expanded='true']:not(:focus-visible) {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    #order-workbench .wb-route-view {
+      padding: 18px 16px;
+    }
+
+    #order-workbench .wb-route-view h1 {
+      font-size: 26px;
+      margin-bottom: 16px;
+    }
+  }
+
+  @media (min-width: 700px) and (max-width: 1120px) {
+    #order-workbench .wb-layout {
+      grid-template-columns: 168px minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 730px) {
+    #order-workbench .wb-orders-bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 10px;
+      padding: 8px 10px;
+    }
+
+    #order-workbench .wb-bar-inputs {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-content: space-between;
+    }
+
+    #order-workbench .wb-orders-fields {
+      grid-row: 3;
+    }
+
+    #order-workbench .wb-fields-toggle {
+      justify-self: start;
+    }
+
+    #order-workbench .wb-bar-actions .wb-action {
+      padding-inline: 10px;
+    }
+  }
+
+  @media (max-width: 699px) {
+    #order-workbench .wb-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    #order-workbench .wb-catalog {
+      width: 100%;
+      padding: 5px 9px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      border-radius: 13px;
+    }
+
+    #order-workbench .wb-catalog h2 {
+      flex: none;
+      font-size: 12px;
+      margin: 0 4px;
+    }
+
+    #order-workbench .wb-catalog h2 span,
+    #order-workbench .wb-catalog-row:not(.selected),
+    #order-workbench .wb-scope-note {
+      display: none;
+    }
+
+    #order-workbench .wb-catalog-row.selected {
+      width: auto;
+      min-height: 32px;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      --wb-state-radius: calc(8px - var(--wb-edge-width));
+    }
+
+    #order-workbench .wb-table-heading {
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+    }
+
+    #order-workbench .wb-head-actions {
+      gap: 6px;
+    }
+
+    #order-workbench .config-pop > .plan-facts {
+      left: 0;
+      right: auto;
+      max-width: calc(100vw - 2 * var(--bar-inset) - 4px);
+    }
+
+    #order-workbench .wb-head-actions .wb-action {
+      padding-inline: 10px;
+      font-size: 13px;
+    }
+  }
+}

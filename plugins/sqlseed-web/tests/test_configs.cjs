@@ -68,7 +68,11 @@ test('search matches configuration names and targets without reloading or changi
   assert.equal(ui.card('A'), null); assert.ok(ui.card('B'));
   await ui.edit('查找配置', '不存在');
   assert.match(ui.root().textContent, /没有匹配的配置/);
-  await ui.edit('查找配置', '');
+  const clear = ui.root().querySelector('.wb-search-clear');
+  assert.equal(clear.hidden, false);
+  await clear.click();
+  assert.equal(clear.hidden, true);
+  assert.equal(ui.document.activeElement, ui.root().querySelector('input[type="search"]'));
   assert.equal(ui.root().querySelectorAll('[data-config-id]').length, 2);
   assert.equal(ui.requests.length, 1);
 });

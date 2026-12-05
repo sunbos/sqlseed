@@ -1,5 +1,8 @@
 {
   "workbench": {
+    "field.resize": ["调整字段抽屉宽度", "Resize field drawer"],
+    "field.resizeHelp": ["拖动左缘或使用方向键调整宽度", "Drag the left edge or use the arrow keys to resize"],
+    "field.drawerWidth": ["{width} 像素", "{width} pixels"],
     "scope.viewing": ["当前查看：{table}", "Viewing: {table}"],
     "scope.noTable": ["暂无表", "No table"],
     "scope.selectedCount": ["已选 {count} 张表用于生成", {"one":"{count} table selected for generation", "other":"{count} tables selected for generation"}],
@@ -848,10 +851,6 @@
     "field.returnPreview": [
       "返回预览",
       "Return to preview"
-    ],
-    "field.edit": [
-      "编辑取值规则",
-      "Edit value rule"
     ],
     "field.ai": [
       "用 AI 调整",

@@ -18,7 +18,7 @@ body > header.top > .top-end { justify-self:end; min-width:0; max-width:100%; ma
 .language-control .dropdown-btn-label { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal; }
 body > header.top #connection-button { flex:0 1 auto; min-width:0; max-width:100%; }
 body > header.top #connection-label { min-width:0; }
-#nav {
+#nav:where(:not(.wb-main-nav)) {
   display:flex;
   align-items:center;
   justify-self:center;
@@ -27,7 +27,7 @@ body > header.top #connection-label { min-width:0; }
   padding:4px;
   overflow:visible;
 }
-#nav button {
+#nav:where(:not(.wb-main-nav)) button {
   position:relative;
   display:inline-flex;
   align-items:center;
@@ -44,7 +44,7 @@ body > header.top #connection-label { min-width:0; }
   white-space:nowrap;
   transition:color 160ms ease-out,background-color 160ms ease-out;
 }
-#nav button::after {
+#nav:where(:not(.wb-main-nav)) button::after {
   content:'';
   position:absolute;
   bottom:4px;
@@ -55,11 +55,38 @@ body > header.top #connection-label { min-width:0; }
   background:transparent;
   transition:background-color 160ms ease-out;
 }
-#nav button:hover { color:var(--ink); background:var(--wash); }
-#nav button.active { color:var(--teal); background:var(--soft); }
-#nav button.active::after { background:var(--teal); }
-#nav button:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+#nav:where(:not(.wb-main-nav)) button:hover { color:var(--ink); background:var(--wash); }
+#nav:where(:not(.wb-main-nav)) button.active { color:var(--teal); background:var(--soft); }
+#nav:where(:not(.wb-main-nav)) button.active::after { background:var(--teal); }
+#nav:where(:not(.wb-main-nav)) button:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
 #app > .page-enter { animation:page-enter 180ms ease-out; }
+.wb-neutral.wb-product > .glass-nav {
+  /* Center the fixed bar in the window, retaining clearance for the scrollbar. */
+  inset-inline-start: calc(var(--bar-inset) + 50vw - 50%);
+  inset-inline-end: auto;
+  inline-size: calc(100% - 2 * var(--bar-inset));
+  padding-inline: var(--bar-inset);
+}
+.wb-product .wb-nav-end { min-width:0; }
+.wb-product #connection-button { min-width:0; }
+.wb-product #connection-button .icon { flex:none; }
+.wb-product #connection-label {
+  min-width:0;
+  max-width:12rem;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+@media(min-width:700px) and (max-width:1120px) {
+  .wb-product .wb-main-nav button:not([aria-current]) [data-nav-label] { display:none; }
+}
+@media(max-width:699px) {
+  .wb-product .wb-main-nav .wb-item { min-width:0; gap:2px; }
+  .wb-product .language-control { flex-basis:82px; width:82px; }
+  .wb-product .language-control .dropdown-btn { gap:4px; padding-inline:6px; }
+  .wb-product #connection-button { padding-inline:4px; gap:4px; font-size:12px; }
+  .wb-product #connection-label { max-width:16vw; }
+}
 @keyframes page-enter {
   from { opacity:.65; }
   to { opacity:1; }
@@ -73,7 +100,7 @@ body > header.top #connection-label { min-width:0; }
   }
   body > header.top > .brand { grid-column:1; grid-row:1; min-height:54px; }
   body > header.top > .top-end { grid-column:2; grid-row:1; min-height:54px; }
-  #nav {
+  #nav:where(:not(.wb-main-nav)) {
     grid-column:1 / -1;
     grid-row:2;
     justify-self:stretch;
@@ -83,21 +110,21 @@ body > header.top #connection-label { min-width:0; }
     padding:6px 4px 8px;
     border-top:1px solid var(--line);
   }
-  #nav button { min-width:0; width:100%; padding:9px 4px; }
+  #nav:where(:not(.wb-main-nav)) button { min-width:0; width:100%; padding:9px 4px; }
 }
 @media(max-width:480px) {
   body > header.top { padding:0 10px; grid-template-columns:auto minmax(0,1fr); }
   body > header.top .brand { font-size:20px; }
   body > header.top #connection-button { max-width:145px; min-width:0; }
-  #nav { grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding-inline:0; }
-  #nav button { flex-direction:column; min-height:54px; padding:6px 2px; white-space:normal; gap:3px; font-size:12px; line-height:16px; }
-  #nav button .icon { flex-shrink:0; }
+  #nav:where(:not(.wb-main-nav)) { grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding-inline:0; }
+  #nav:where(:not(.wb-main-nav)) button { flex-direction:column; min-height:54px; padding:6px 2px; white-space:normal; gap:3px; font-size:12px; line-height:16px; }
+  #nav:where(:not(.wb-main-nav)) button .icon { flex-shrink:0; }
 }
 @media(prefers-reduced-motion:reduce) {
-  #nav button,#nav button::after { transition:none; }
+  #nav:where(:not(.wb-main-nav)) button,#nav:where(:not(.wb-main-nav)) button::after { transition:none; }
   #app > .page-enter { animation:none; }
 }
 @media(forced-colors:active) {
-  #nav button.active::after { background:ButtonText; forced-color-adjust:none; }
-  #nav button:focus-visible { outline:2px solid Highlight; outline-offset:2px; }
+  #nav:where(:not(.wb-main-nav)) button.active::after { background:ButtonText; forced-color-adjust:none; }
+  #nav:where(:not(.wb-main-nav)) button:focus-visible { outline:2px solid Highlight; outline-offset:2px; }
 }
